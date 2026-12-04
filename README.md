@@ -1,0 +1,73 @@
+# Nina
+
+Nina is a desktop-first, voice-first personal AI assistant built on the Self-Programming System (SPS) ten-layer architecture.
+
+## First milestone
+
+The first demonstrable milestone is a real desktop voice assistant:
+
+1. Capture microphone audio.
+2. Transcribe speech through a replaceable speech-to-text adapter.
+3. Route the turn through Nina's conversation service and the SPS runtime.
+4. Generate a response through the replaceable Brain boundary.
+5. Synthesize and play the response through a replaceable text-to-speech adapter.
+6. Display live listening, thinking, speaking, transcript, mute and interruption states in the desktop UI.
+
+This is a real voice pipeline, not a simulated UI. Provider choice and model configuration will be finalized during implementation.
+
+## Architecture boundaries
+
+- `sps/`: the canonical ten-layer framework, its contracts and cross-layer runtime.
+- `brain/`: replaceable reasoning/model boundary. The Brain is explicitly outside the ten SPS layers.
+- `modules/`: Nina product capabilities such as voice assistant and conversation. These can use multiple SPS layers.
+- `interfaces/`: desktop presentation and interaction. UI code does not own business logic.
+- `integrations/`: concrete adapters for AI, STT, TTS, audio and operating-system services.
+- `platform/`: shared technical services such as configuration, event bus, logging, persistence and dependency injection.
+- `tests/`: unit, contract, integration and acceptance tests.
+- `docs/`: architecture decisions and development documentation.
+
+## Canonical SPS layers
+
+The names and responsibilities below follow the SPS-CA architecture:
+
+| Layer | Canonical name | Responsibility |
+|---|---|---|
+| L1 | Software DNA | Contracts, invariants, capability shape and system identity |
+| L2 | Governance | Risk, authorization, policy, approval and rollback gates |
+| L3 | Cognitive | Reasoning, intent interpretation, planning and Brain integration |
+| L4 | Knowledge | Project facts, code context, snapshots and validation knowledge |
+| L5 | Experience | Execution outcomes, disagreements, traces and feedback evidence |
+| L6 | Meta-Learning | Capability evaluation, strategy selection and learning from evidence |
+| L7 | Adaptation | Environment-specific adaptation and controlled behavioral adjustment |
+| L8 | Evolution | Growth decisions, capability evolution and governed self-programming |
+| L9 | Verification | Validation, testing, sandbox checks and evidence quality |
+| L10 | Execution | Authorized actions, execution adapters and delivery |
+
+Layers are the top-level SPS modules. Each layer owns its own modules, submodules and components. Cross-layer orchestration belongs to the SPS runtime; it is not an extra layer.
+
+## Module hierarchy
+
+- Layer package: `layer_04_knowledge/`
+- Layer-owned module: `modules/code_knowledge_graph/`
+- Submodules and components live inside their owning module.
+- Product modules live under `nina/modules/` and are not forced into one SPS layer.
+- Shared infrastructure and external integrations stay outside the SPS layer tree.
+
+## Initial implementation status
+
+The repository scaffold establishes boundaries and package locations only. Placeholder packages are not implemented capabilities. Implementation proceeds incrementally, beginning with the desktop shell and end-to-end voice conversation, while SPS contracts, layer interfaces and tests grow alongside it.
+
+## Naming conventions
+
+- Python packages and modules: `snake_case`
+- Classes and protocols: `PascalCase`
+- Functions and variables: `snake_case`
+- Constants: `UPPER_SNAKE_CASE`
+- SPS layers: `layer_NN_canonical_name`
+- Layer-owned modules: descriptive capability names under each layer's `modules/`
+- Product modules: descriptive names under `src/nina/modules/`
+- Tests: `test_<subject>.py`
+
+## Development
+
+Python packaging and developer commands are defined in `pyproject.toml`. Keep runtime state, recordings, downloaded models, credentials and local databases out of Git. See `docs/architecture/README.md` before adding a new module or dependency.
