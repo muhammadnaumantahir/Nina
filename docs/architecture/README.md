@@ -7,7 +7,7 @@
 | `sps/` | Canonical ten layers, contracts and SPS runtime | Desktop UI, concrete AI vendors, audio-device implementations |
 | `brain/` | Replaceable reasoning/model boundary | SPS layer identity or product UI |
 | `modules/` | User-facing product capabilities such as voice and conversation | Duplicated SPS policy, registry or verification logic |
-| `interfaces/` | Desktop windows, views, widgets, themes and assets | Conversation reasoning or provider orchestration |
+| `interfaces/desktop/` | PySide6 + Qt Quick/QML windows, views, widgets, themes and assets | Conversation reasoning or provider orchestration |
 | `integrations/` | Concrete AI/STT/TTS/audio/OS adapters | Product workflow decisions |
 | `platform/` | Configuration, event bus, logging, persistence, DI, diagnostics and security primitives | Domain-specific assistant behavior |
 | `tests/` | Unit, contract, integration and acceptance verification | Runtime product behavior |
@@ -60,11 +60,21 @@ Initial modules:
 
 The voice assistant uses Speech-to-Text and Text-to-Speech adapters from `integrations/`, the Brain boundary for response generation, and the SPS runtime for governed conversation processing.
 
-## 5. Desktop UI boundary
+## 5. Desktop UI and platform decision
 
-`interfaces/desktop/` owns presentation only. It subscribes to application/module state and dispatches user intents. It must not call model vendors, write application memory directly, or bypass the voice/conversation services.
+**V1 is a desktop application, not a Web UI.**
 
-Initial UI target: a desktop voice console with listening, thinking, speaking, muted, error and disconnected states; transcript; microphone/device controls; stop/interrupt; and settings.
+- Desktop framework: **PySide6**.
+- UI technology: **Qt Quick/QML**, chosen for fluid animation, custom visual components and a polished voice-first experience.
+- Audio/device layer: **Qt Multimedia**, wrapped behind Nina-owned audio interfaces.
+- Application/backend logic: Python modules, independent of QML.
+- Packaging: keep the app structure suitable for desktop distribution; validate Windows first during local development, without coupling SPS or business logic to Windows.
+
+The `interfaces/desktop/` package owns presentation only. QML views render application state and emit user intents. Python desktop controllers/view-models connect QML to product module application services. QML must not call model vendors, write application memory directly, or bypass voice/conversation services.
+
+The initial desktop voice console includes listening, thinking, speaking, muted, error and disconnected states; transcript; microphone/device controls; stop/interrupt; and settings.
+
+A Web UI is explicitly outside V1 scope. The backend, SPS framework, Brain and product modules remain UI-independent so a web client can be introduced later as a separate interface without rewriting core functionality.
 
 ## 6. Code Knowledge Graph
 
@@ -75,7 +85,7 @@ Its planned submodules are parsing, indexing, storage, relationships and queries
 
 ## 7. Dependency direction
 
-- Desktop interface -> product module application services.
+- Desktop QML/views -> Python desktop presentation adapters -> product module application services.
 - Product modules -> SPS public runtime/contracts and Brain port contracts.
 - SPS layer modules -> SPS contracts and platform abstractions.
 - Concrete integrations -> implement ports defined by SPS, Brain or product modules.
@@ -85,6 +95,7 @@ Rules:
 - No circular imports.
 - No SPS layer imports desktop UI.
 - No core module imports a concrete provider vendor.
+- QML contains presentation behavior only; business workflows live in Python application modules.
 - Concrete integrations are selected at the application composition root.
 - Cross-layer orchestration stays in `sps/runtime/`; it is not an eleventh layer.
 - Governance (L2) decides permission; Execution (L10) performs only authorized work.
@@ -93,12 +104,12 @@ Rules:
 
 ## 8. Voice-first delivery sequence
 
-1. Desktop shell and visual states.
-2. Audio input/output abstractions and device selection.
+1. PySide6 desktop shell and Qt Quick/QML visual states.
+2. Qt Multimedia audio input/output abstractions and device selection.
 3. Speech-to-Text and Text-to-Speech provider adapters.
 4. Conversation module and replaceable Brain integration.
 5. End-to-end voice turn pipeline with interruption handling.
 6. SPS contracts/runtime integration and focused automated tests.
-7. Supervisor demo acceptance checks.
+7. Windows desktop packaging and supervisor demo acceptance checks.
 
 The repository scaffold does not imply these capabilities are already implemented.

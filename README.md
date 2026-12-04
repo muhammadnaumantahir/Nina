@@ -2,6 +2,12 @@
 
 Nina is a desktop-first, voice-first personal AI assistant built on the Self-Programming System (SPS) ten-layer architecture.
 
+## Platform decision
+
+**V1 platform: Desktop application.** The primary interface is built with **PySide6 + Qt Quick/QML**, using a Python application backend and Qt Multimedia for microphone capture, audio playback and device handling. The UI is presentation-only; voice, conversation, SPS and provider logic stay in independent modules.
+
+A Web UI is not part of V1. The boundaries remain UI-independent so another client can be added later without rewriting the SPS framework or Brain.
+
 ## First milestone
 
 The first demonstrable milestone is a real desktop voice assistant:
@@ -20,7 +26,7 @@ This is a real voice pipeline, not a simulated UI. Provider choice and model con
 - `sps/`: the canonical ten-layer framework, its contracts and cross-layer runtime.
 - `brain/`: replaceable reasoning/model boundary. The Brain is explicitly outside the ten SPS layers.
 - `modules/`: Nina product capabilities such as voice assistant and conversation. These can use multiple SPS layers.
-- `interfaces/`: desktop presentation and interaction. UI code does not own business logic.
+- `interfaces/desktop/`: PySide6 + Qt Quick/QML presentation and interaction. UI code does not own business logic.
 - `integrations/`: concrete adapters for AI, STT, TTS, audio and operating-system services.
 - `platform/`: shared technical services such as configuration, event bus, logging, persistence and dependency injection.
 - `tests/`: unit, contract, integration and acceptance tests.
@@ -71,4 +77,4 @@ The repository scaffold establishes boundaries and package locations only. Place
 
 ## Development
 
-Python packaging and developer commands are defined in `pyproject.toml`. Keep runtime state, recordings, downloaded models, credentials and local databases out of Git. See `docs/architecture/README.md` before adding a new module or dependency.
+Python packaging and developer commands are defined in `pyproject.toml`. The desktop dependency is installed with `python -m pip install -e ".[desktop,dev]"`. Keep runtime state, recordings, downloaded models, credentials and local databases out of Git. See `docs/architecture/README.md` before adding a new module or dependency.
