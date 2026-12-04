@@ -1,0 +1,76 @@
+{
+  "catalog_version": 1,
+  "providers": [
+    {
+      "provider_id": "ollama",
+      "display_name": "Ollama",
+      "adapter": "ollama",
+      "provider_type": "local",
+      "credential_required": false
+    },
+    {
+      "provider_id": "openai",
+      "display_name": "OpenAI",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "groq",
+      "display_name": "Groq",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "openrouter",
+      "display_name": "OpenRouter",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "together",
+      "display_name": "Together AI",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "deepseek",
+      "display_name": "DeepSeek",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "mistral",
+      "display_name": "Mistral",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "anthropic",
+      "display_name": "Anthropic",
+      "adapter": "anthropic",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "google_gemini",
+      "display_name": "Google Gemini",
+      "adapter": "google_gemini",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "custom_openai_compatible",
+      "display_name": "Custom OpenAI-compatible endpoint",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": false
+    }
+  ],
+  "note": "Illustrative provider catalog only. Provider-specific compatibility, endpoints, models and supported features must be validated by each adapter."
+}

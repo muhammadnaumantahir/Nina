@@ -2,10 +2,10 @@
 
 ## Setup
 
-Use a supported Python version declared in `pyproject.toml`. Install the desktop extra and development tools when beginning UI implementation:
+Install the desktop, AI transport and development extras:
 
 ```bash
-python -m pip install -e ".[desktop,dev]"
+python -m pip install -e ".[desktop,ai,dev]"
 ```
 
 ## Run tests
@@ -24,16 +24,25 @@ python -m pytest
 - SPS layer IDs and order: L1-L10 in `src/nina/sps/architecture.py`.
 - Layer-owned modules: descriptive capability name under that layer's `modules/`
 - Product modules: under `src/nina/modules/`
-- Provider-specific code: under `src/nina/integrations/`
+- Gateway modules: under `src/nina/model_gateway/`
+- Provider-specific code: under `src/nina/integrations/ai/providers/`
 
 ## Adding a module
 
-1. Identify whether the capability belongs to an SPS layer, is a Nina product module, is an integration adapter, or is shared platform infrastructure.
+1. Identify whether the capability belongs to an SPS layer, a Nina product module, the Model Gateway, an integration adapter, or shared platform infrastructure.
 2. Add it only to the owning package.
 3. Define its public contract and dependencies before implementation.
 4. Add unit tests for local behavior and contract tests for boundaries.
 5. Add integration tests when it crosses packages.
-6. Update the owning layer/module README and architecture docs when ownership changes.
+6. Update the owning module README and architecture docs when ownership changes.
+
+## Provider and credential rules
+
+- Do not put API keys in source files, JSON/TOML config, SQLite, logs or test fixtures.
+- Store secrets through `platform/security/secret_store/`; normal configuration contains only a secret reference and display metadata.
+- Test routing with fake providers and deterministic health states; live credentials are not required for unit tests.
+- A local-only request must never be routed to a remote provider.
+- Provider errors and route traces must redact authorization data and sensitive prompt content.
 
 ## Repository hygiene
 

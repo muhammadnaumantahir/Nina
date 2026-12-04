@@ -1,0 +1,8 @@
+{
+  "profile_id": "cloud_first",
+  "display_name": "Cloud First",
+  "description": "Prefer configured remote providers while respecting privacy restrictions, provider health and user-defined budgets.",
+  "strategy": "cloud_first",
+  "remote_fallback": "require_governance_approval",
+  "require_governance_approval_for_remote": true
+}
