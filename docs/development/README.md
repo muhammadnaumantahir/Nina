@@ -20,7 +20,8 @@ python -m pytest
 - Classes/protocols: `PascalCase`
 - Constants: `UPPER_SNAKE_CASE`
 - Tests: `test_<subject>.py`
-- SPS layers: `layer_NN_canonical_name`
+- SPS layer directories: canonical names without numeric prefixes (for example `knowledge/`, `software_dna/`).
+- SPS layer IDs and order: L1-L10 in `src/nina/sps/architecture.py`.
 - Layer-owned modules: descriptive capability name under that layer's `modules/`
 - Product modules: under `src/nina/modules/`
 - Provider-specific code: under `src/nina/integrations/`

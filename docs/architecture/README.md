@@ -31,6 +31,20 @@ Canonical names are immutable identifiers:
 
 The authoritative code manifest is `src/nina/sps/architecture.py`. Per-layer `README.md` files define ownership and planned module boundaries.
 
+Layer folders use their canonical names without numeric prefixes:
+- `sps/layers/software_dna/`
+- `sps/layers/governance/`
+- `sps/layers/cognitive/`
+- `sps/layers/knowledge/`
+- `sps/layers/experience/`
+- `sps/layers/meta_learning/`
+- `sps/layers/adaptation/`
+- `sps/layers/evolution/`
+- `sps/layers/verification/`
+- `sps/layers/execution/`
+
+Layer ordering and stable IDs remain L1-L10 in `src/nina/sps/architecture.py`; folder names do not duplicate that numbering.
+
 ## 3. Brain boundary
 
 The Brain is a replaceable reasoning subsystem at `src/nina/brain/`, deliberately outside the ten-layer count. L3 integrates with the Brain through an explicit port/contract. Concrete model clients belong under `src/nina/integrations/ai/`; switching model providers must not change the SPS layer structure.
@@ -55,7 +69,7 @@ Initial UI target: a desktop voice console with listening, thinking, speaking, m
 ## 6. Code Knowledge Graph
 
 The repository code graph belongs to L4 Knowledge:
-`sps/layers/layer_04_knowledge/modules/code_knowledge_graph/`.
+`sps/layers/knowledge/modules/code_knowledge_graph/`.
 
 Its planned submodules are parsing, indexing, storage, relationships and queries. It indexes source metadata and symbols; indexed source files are not executed. Keep graph policy and knowledge semantics in L4, with generic persistence mechanics delegated to platform ports.
 

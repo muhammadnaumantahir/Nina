@@ -16,7 +16,8 @@ Nina is being restarted as a desktop-first, voice-first personal assistant. It m
 5. Keep Nina product capabilities such as voice assistant and conversation outside the SPS layer tree. They consume SPS contracts/runtime and can span multiple layers.
 6. Keep desktop presentation, concrete provider integrations and shared platform services in independent packages.
 7. Keep the code knowledge graph inside the Layer 4 Knowledge module `code_knowledge_graph`.
-8. Add implementation incrementally. Scaffold folders do not represent completed functionality.
+8. Use canonical layer names as folder names without numeric prefixes (for example, `knowledge/` and `software_dna/`). The stable L1-L10 ordering belongs in the SPS architecture manifest.
+9. Add implementation incrementally. Scaffold folders do not represent completed functionality.
 
 ## Consequences
 

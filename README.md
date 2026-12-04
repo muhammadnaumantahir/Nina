@@ -47,10 +47,10 @@ Layers are the top-level SPS modules. Each layer owns its own modules, submodule
 
 ## Module hierarchy
 
-- Layer package: `layer_04_knowledge/`
-- Layer-owned module: `modules/code_knowledge_graph/`
+- Layer package: `knowledge/` under `src/nina/sps/layers/`.
+- Layer-owned module: `modules/code_knowledge_graph/`.
 - Submodules and components live inside their owning module.
-- Product modules live under `nina/modules/` and are not forced into one SPS layer.
+- Product modules live under `src/nina/modules/` and are not forced into one SPS layer.
 - Shared infrastructure and external integrations stay outside the SPS layer tree.
 
 ## Initial implementation status
@@ -63,9 +63,10 @@ The repository scaffold establishes boundaries and package locations only. Place
 - Classes and protocols: `PascalCase`
 - Functions and variables: `snake_case`
 - Constants: `UPPER_SNAKE_CASE`
-- SPS layers: `layer_NN_canonical_name`
-- Layer-owned modules: descriptive capability names under each layer's `modules/`
-- Product modules: descriptive names under `src/nina/modules/`
+- SPS layer folders: canonical names without numeric prefixes (for example `knowledge/`, `software_dna/`).
+- SPS layer IDs and ordering: authoritative in `src/nina/sps/architecture.py` as L1-L10.
+- Layer-owned modules: descriptive capability names under each layer's `modules/`.
+- Product modules: descriptive names under `src/nina/modules/`.
 - Tests: `test_<subject>.py`
 
 ## Development
