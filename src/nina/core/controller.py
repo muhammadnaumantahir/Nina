@@ -11,6 +11,8 @@ State flow::
                           └────── interrupt ─────────┘
     any state ──error──▶ error ──dismiss──▶ idle
 """
+import getpass
+
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 from .interfaces import AIProvider, SpeechRecognizer, SpeechSynthesizer
@@ -72,6 +74,18 @@ class AssistantController(QObject):
             self._meter.level.connect(self._on_mic_level)
 
     # ---- properties -----------------------------------------------------
+    @Property(str, constant=True)
+    def userName(self) -> str:
+        try:
+            name = getpass.getuser()
+        except Exception:
+            name = ""
+        return name.split(".")[0].capitalize() if name else "there"
+
+    @Property(str, constant=True)
+    def userInitials(self) -> str:
+        return (self.userName[:2] or "N").upper()
+
     @Property(str, notify=stateChanged)
     def state(self) -> str:
         return self._state.value
