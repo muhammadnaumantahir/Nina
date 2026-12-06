@@ -1,0 +1,310 @@
+"""AssistantController — the single source of truth for the voice experience.
+
+QML binds to its properties and calls its slots. All logic lives here, in
+Python; QML only presents state (design spec: "Python for logic, QML for
+presentation").
+
+State flow::
+
+    initializing → idle ⇄ listening → thinking → speaking → idle
+                          ↑                          │
+                          └────── interrupt ─────────┘
+    any state ──error──▶ error ──dismiss──▶ idle
+"""
+from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
+
+from .interfaces import AIProvider, SpeechRecognizer, SpeechSynthesizer
+from .state import State
+
+
+class AssistantController(QObject):
+    stateChanged = Signal()
+    mutedChanged = Signal()
+    levelChanged = Signal()
+    elapsedChanged = Signal()
+    partialTextChanged = Signal()
+    userTextChanged = Signal()
+    replyTextChanged = Signal()
+    progressChanged = Signal()
+    pausedChanged = Signal()
+    errorChanged = Signal()
+
+    def __init__(
+        self,
+        recognizer: SpeechRecognizer,
+        provider: AIProvider,
+        synthesizer: SpeechSynthesizer,
+        level_meter=None,
+        init_delay_ms: int = 700,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self._rec, self._ai, self._tts = recognizer, provider, synthesizer
+        self._meter = level_meter
+        self._init_delay = init_delay_ms
+
+        self._state = State.INITIALIZING
+        self._muted = False
+        self._level = 0.0
+        self._elapsed = 0
+        self._partial = ""
+        self._user = ""
+        self._reply = ""
+        self._spoken = 0
+        self._total = 0
+        self._paused = False
+        self._error = ""
+
+        self._clock = QTimer(self)
+        self._clock.setInterval(1000)
+        self._clock.timeout.connect(self._on_clock)
+
+        self._rec.partial.connect(self._on_partial)
+        self._rec.final.connect(self._on_final)
+        self._rec.failed.connect(self._fail)
+        self._ai.reply.connect(self._on_reply)
+        self._ai.failed.connect(self._fail)
+        self._tts.progress.connect(self._on_progress)
+        self._tts.level.connect(self._on_tts_level)
+        self._tts.finished.connect(self._on_speech_finished)
+        self._tts.failed.connect(self._fail)
+        if self._meter is not None:
+            self._meter.level.connect(self._on_mic_level)
+
+    # ---- properties -----------------------------------------------------
+    @Property(str, notify=stateChanged)
+    def state(self) -> str:
+        return self._state.value
+
+    @Property(bool, notify=mutedChanged)
+    def muted(self) -> bool:
+        return self._muted
+
+    @Property(float, notify=levelChanged)
+    def level(self) -> float:
+        return self._level
+
+    @Property(int, notify=elapsedChanged)
+    def elapsedSeconds(self) -> int:
+        return self._elapsed
+
+    @Property(str, notify=elapsedChanged)
+    def elapsedText(self) -> str:
+        return f"{self._elapsed // 60:02d}:{self._elapsed % 60:02d}"
+
+    @Property(str, notify=partialTextChanged)
+    def partialText(self) -> str:
+        return self._partial
+
+    @Property(str, notify=userTextChanged)
+    def userText(self) -> str:
+        return self._user
+
+    @Property(str, notify=replyTextChanged)
+    def replyText(self) -> str:
+        return self._reply
+
+    @Property(int, notify=progressChanged)
+    def spokenWords(self) -> int:
+        return self._spoken
+
+    @Property(int, notify=progressChanged)
+    def totalWords(self) -> int:
+        return self._total
+
+    @Property(float, notify=progressChanged)
+    def progress(self) -> float:
+        return self._spoken / self._total if self._total else 0.0
+
+    @Property(bool, notify=pausedChanged)
+    def paused(self) -> bool:
+        return self._paused
+
+    @Property(str, notify=errorChanged)
+    def errorMessage(self) -> str:
+        return self._error
+
+    # ---- lifecycle ------------------------------------------------------
+    @Slot()
+    def start(self) -> None:
+        """Finish initialization (devices, provider checks) without blocking the UI."""
+        QTimer.singleShot(self._init_delay, self._finish_init)
+
+    def _finish_init(self) -> None:
+        if self._state is State.INITIALIZING:
+            self._set_state(State.IDLE)
+
+    # ---- user actions ---------------------------------------------------
+    @Slot()
+    def toggleMicrophone(self) -> None:
+        """Hero button: start listening / send / interrupt depending on state."""
+        if self._state is State.IDLE:
+            self._begin_listening()
+        elif self._state is State.LISTENING:
+            self.stopAndSend()
+        elif self._state is State.SPEAKING:
+            self.interrupt()
+
+    @Slot()
+    def stopAndSend(self) -> None:
+        if self._state is not State.LISTENING:
+            return
+        self._clock.stop()
+        self._stop_meter()
+        self._rec.stop()  # emits final → _on_final
+
+    @Slot()
+    def cancel(self) -> None:
+        """Discard listening, or cancel a pending request."""
+        if self._state is State.LISTENING:
+            self._clock.stop()
+            self._stop_meter()
+            self._rec.cancel()
+            self._partial = ""
+            self.partialTextChanged.emit()
+            self._set_state(State.IDLE)
+        elif self._state is State.THINKING:
+            self._ai.cancel()
+            self._set_state(State.IDLE)
+
+    @Slot()
+    def toggleMute(self) -> None:
+        self._muted = not self._muted
+        self.mutedChanged.emit()
+        if self._state is State.LISTENING:
+            if self._muted:
+                self._stop_meter()
+                self._set_level(0.0)
+            else:
+                self._start_meter()
+
+    @Slot()
+    def interrupt(self) -> None:
+        """Talk over Nina: stop speaking and go straight back to listening."""
+        if self._state is State.SPEAKING:
+            self._tts.stop()
+            self._set_paused(False)
+            self._begin_listening()
+
+    @Slot()
+    def togglePause(self) -> None:
+        if self._state is not State.SPEAKING:
+            return
+        if self._paused:
+            self._tts.resume()
+        else:
+            self._tts.pause()
+        self._set_paused(not self._paused)
+
+    @Slot()
+    def stopSpeaking(self) -> None:
+        if self._state is State.SPEAKING:
+            self._tts.stop()
+            self._set_paused(False)
+            self._set_level(0.0)
+            self._set_state(State.IDLE)
+
+    @Slot(str)
+    def submitText(self, text: str) -> None:
+        text = text.strip()
+        if not text or self._state not in (State.IDLE, State.ERROR):
+            return
+        self._error = ""
+        self._begin_thinking(text)
+
+    @Slot()
+    def dismissError(self) -> None:
+        if self._state is State.ERROR:
+            self._error = ""
+            self.errorChanged.emit()
+            self._set_state(State.IDLE)
+
+    # ---- internals ------------------------------------------------------
+    def _begin_listening(self) -> None:
+        self._partial = ""
+        self.partialTextChanged.emit()
+        self._elapsed = 0
+        self.elapsedChanged.emit()
+        self._set_state(State.LISTENING)
+        self._rec.start()
+        self._clock.start()
+        if not self._muted:
+            self._start_meter()
+
+    def _begin_thinking(self, text: str) -> None:
+        self._user = text
+        self.userTextChanged.emit()
+        self._set_state(State.THINKING)
+        self._ai.request(text)
+
+    def _on_partial(self, text: str) -> None:
+        if self._state is State.LISTENING:
+            self._partial = text
+            self.partialTextChanged.emit()
+
+    def _on_final(self, text: str) -> None:
+        if self._state is State.LISTENING or self._state is State.THINKING:
+            self._begin_thinking(text)
+
+    def _on_reply(self, text: str) -> None:
+        if self._state is not State.THINKING:
+            return
+        self._reply = text
+        self.replyTextChanged.emit()
+        self._spoken, self._total = 0, len(text.split())
+        self.progressChanged.emit()
+        self._set_state(State.SPEAKING)
+        self._tts.speak(text)
+
+    def _on_progress(self, spoken: int, total: int) -> None:
+        self._spoken, self._total = spoken, total
+        self.progressChanged.emit()
+
+    def _on_speech_finished(self) -> None:
+        if self._state is State.SPEAKING:
+            self._set_level(0.0)
+            self._set_state(State.IDLE)
+
+    def _on_clock(self) -> None:
+        self._elapsed += 1
+        self.elapsedChanged.emit()
+
+    def _on_mic_level(self, v: float) -> None:
+        if self._state is State.LISTENING and not self._muted:
+            self._set_level(v)
+
+    def _on_tts_level(self, v: float) -> None:
+        if self._state is State.SPEAKING:
+            self._set_level(v)
+
+    def _fail(self, message: str) -> None:
+        self._clock.stop()
+        self._stop_meter()
+        self._set_level(0.0)
+        self._error = message or "Something went wrong."
+        self.errorChanged.emit()
+        self._set_state(State.ERROR)
+
+    def _start_meter(self) -> None:
+        if self._meter is not None:
+            self._meter.start()
+
+    def _stop_meter(self) -> None:
+        if self._meter is not None:
+            self._meter.stop()
+
+    def _set_level(self, v: float) -> None:
+        v = max(0.0, min(1.0, v))
+        if abs(v - self._level) > 0.002:
+            self._level = v
+            self.levelChanged.emit()
+
+    def _set_paused(self, p: bool) -> None:
+        if p != self._paused:
+            self._paused = p
+            self.pausedChanged.emit()
+
+    def _set_state(self, s: State) -> None:
+        if s is not self._state:
+            self._state = s
+            self.stateChanged.emit()
