@@ -1,0 +1,8 @@
+{
+  "profile_id": "local_first",
+  "display_name": "Local First",
+  "description": "Prefer local models. Never send data to a cloud provider unless the user explicitly enables an approved remote fallback.",
+  "strategy": "local_first",
+  "remote_fallback": "disabled",
+  "require_governance_approval_for_remote": true
+}

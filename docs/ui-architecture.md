@@ -1,4 +1,8 @@
-# Architecture
+# Desktop UI architecture
+
+This describes the current PySide6 + QML application (`nina.app`, `nina.core`, `nina.audio`, `nina.qml`). It sits
+alongside the repository-wide module boundaries in [architecture/README.md](architecture/README.md). Moving it under
+`interfaces/desktop/` and splitting the conversation store into a product module is a planned follow-up.
 
 ## Principle
 

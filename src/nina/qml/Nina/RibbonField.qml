@@ -8,7 +8,7 @@ import QtQuick
 //
 // This Canvas implementation is the portable v1. The performance-optimal path
 // (a single ShaderEffect fragment shader fed with the same uniforms) is
-// described in docs/ARCHITECTURE.md.
+// described in docs/ui-architecture.md.
 Canvas {
     id: cv
     property string vizState: "idle"

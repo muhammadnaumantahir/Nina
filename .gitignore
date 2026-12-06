@@ -1,9 +1,55 @@
+# Python
 __pycache__/
 *.py[cod]
-.venv/
-venv/
-dist/
-build/
+*.pyd
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Build and packaging
+build/
+dist/
+wheelhouse/
+
+# Local runtime data
+.nina-data/
+nina-data/
+data/
+runtime-data/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Audio recordings and generated media
+recordings/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+
+# Downloaded models and caches
+models/
+model_cache/
+.cache/
+huggingface/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Qt tooling
 .qmlls.ini

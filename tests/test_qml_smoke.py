@@ -7,7 +7,7 @@ from nina.core.controller import AssistantController
 from nina.core.conversations import ConversationsController
 from nina.core.demo import DemoProvider, DemoRecognizer, DemoSynthesizer
 from nina.core.store import ConversationStore
-from test_controller import wait_for
+from tests.test_controller import wait_for
 
 
 def test_ui_loads_and_runs_voice_flow(qapp):

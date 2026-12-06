@@ -1,3 +1,3 @@
-"""Nina — voice-first personal AI assistant."""
+"""Nina — desktop-first, voice-first personal AI assistant."""
 
 __version__ = "0.1.0"

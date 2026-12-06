@@ -1,0 +1,8 @@
+{
+  "profile_id": "balanced",
+  "display_name": "Balanced",
+  "description": "Prefer suitable local models; remote models may be used only when the user enables remote processing and governance permits it.",
+  "strategy": "capability_aware",
+  "remote_fallback": "require_user_opt_in_and_governance",
+  "require_governance_approval_for_remote": true
+}
