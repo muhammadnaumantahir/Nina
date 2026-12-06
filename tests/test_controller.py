@@ -1,13 +1,13 @@
 import pytest
-from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+from PySide6.QtCore import QEventLoop, QTimer
 
 from nina.core.controller import AssistantController
 from nina.core.demo import DemoProvider, DemoRecognizer, DemoSynthesizer
 
 
 @pytest.fixture(scope="module")
-def app():
-    return QCoreApplication.instance() or QCoreApplication([])
+def app(qapp):
+    return qapp
 
 
 def wait_for(cond, timeout_ms=4000):
