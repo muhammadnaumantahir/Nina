@@ -20,6 +20,25 @@ The controller exposes `state`, `level`, `muted`, `elapsedText`, `partialText`, 
 `spokenWords/totalWords/progress`, `paused` and `errorMessage`, and the slots `toggleMicrophone`, `stopAndSend`,
 `cancel`, `toggleMute`, `interrupt`, `togglePause`, `stopSpeaking`, `submitText`, `dismissError`.
 
+## Conversations and persistence
+
+```
+AssistantController ──record(role, text)──▶ ConversationsController ──▶ ConversationStore (SQLite)
+                                                   │
+                                   QML: Conversations.conversations / .messages (list models)
+```
+
+- `core/store.py` is pure stdlib (no Qt): schema versioned with `PRAGMA user_version`, cascade delete, search over
+  titles and message text (wildcards are escaped, so `%` and `_` match literally).
+- `core/conversations.py` holds the *current* conversation. The first message creates it lazily, and its title comes
+  from the first user message. `newConversation()` detaches so the next message starts a new one; `open(id)` makes an
+  older one current so Home and voice keep appending to it.
+- The assistant only needs an object with `record(role, text)` (`recorder=`). A failing recorder is swallowed, so a
+  disk problem never interrupts the voice flow. Both the user's request and Nina's reply are recorded; a request that
+  is cancelled while thinking keeps only the user's message.
+- QML receives the controller as the context property `Conversations`, next to `Assistant` and `Devices`.
+- The database location comes from `QStandardPaths.AppDataLocation`; tests pass `:memory:` so they never touch real data.
+
 ## Plugging in real services
 
 Implement the abstract classes in `nina/core/interfaces.py` (`SpeechRecognizer`, `AIProvider`, `SpeechSynthesizer`)
@@ -45,8 +64,8 @@ Lower `segments` or `fps`, or enable `reduceMotion`, on weak hardware.
 
 ## Next steps
 
-1. Conversations screen with transcript persistence.
-2. History with search.
+1. History view (grouped by day, bulk delete) on top of the existing store and search.
+2. Export / import of conversations; retention setting.
 3. Settings: Voice & Audio (device selection via `AudioDevices`), AI Configuration, General.
 4. First-launch onboarding.
 5. Real speech and AI providers behind the interfaces.

@@ -22,7 +22,11 @@ QtObject {
         "check": "M5 12.5l4.5 4.5L19 7",
         "alert": "M12 3.5l9.5 16.5h-19z M12 10v4.5 M12 17.5v.3",
         "right": "M9 6l6 6-6 6",
-        "down": "M6 9l6 6 6-6"
+        "down": "M6 9l6 6 6-6",
+        "plus": "M12 5v14 M5 12h14",
+        "search": "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M20 20l-4.8-4.8",
+        "trash": "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6",
+        "edit": "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"
     })
     function get(name) { return paths[name] || "" }
 }

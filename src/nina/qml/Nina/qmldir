@@ -16,5 +16,8 @@ RibbonField 1.0 RibbonField.qml
 AmbientWash 1.0 AmbientWash.qml
 ResizeHandles 1.0 ResizeHandles.qml
 HomeScreen 1.0 HomeScreen.qml
+MessageBubble 1.0 MessageBubble.qml
+ConversationRow 1.0 ConversationRow.qml
+ConversationsScreen 1.0 ConversationsScreen.qml
 PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml

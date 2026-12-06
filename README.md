@@ -7,6 +7,8 @@ Development is incremental; this first slice delivers the foundation and the Hom
 
 ![Home — idle](docs/screenshots/home-idle.png)
 
+![Conversations](docs/screenshots/conversations.png)
+
 ## Status
 
 | Area | State |
@@ -18,7 +20,8 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | Assistant state machine (`AssistantController`) | Done, unit-tested |
 | Microphone level meter + device info (Qt Multimedia) | Done |
 | Speech recognition, speech synthesis, AI provider | **Demo stubs** behind interfaces |
-| Conversations, History, Settings (Voice & Audio, AI, General), Onboarding | Next steps (placeholders in navigation) |
+| **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
+| History, Settings (Voice & Audio, AI, General), Onboarding | Next steps (placeholders in navigation) |
 
 Nothing here is wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
 voice flow can be seen and tested. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -33,6 +36,12 @@ python -m nina          # or: nina
 
 Keyboard: `Space` talk / send / interrupt · `Esc` cancel or stop · `Ctrl+K` focus the text input.
 
+## Data
+
+Conversations are stored in a local SQLite database (`conversations.db` in the per-user app data folder, e.g.
+`%APPDATA%/Nina/Nina` on Windows). Everything is kept on the device. Deleting a conversation in the app removes it
+from the database; `Conversations.clearAll()` removes all of them.
+
 ## Test
 
 ```bash
@@ -44,7 +53,8 @@ pytest          # state machine + offscreen QML smoke test (no display or audio 
 ```
 src/nina/
   app.py                 entry point and wiring
-  core/                  state machine, service interfaces, demo services
+  core/                  state machine, service interfaces, demo services,
+                         conversation store (SQLite) and Qt models
   audio/                 level meter, device info (Qt Multimedia)
   qml/Main.qml           window, navigation, shortcuts
   qml/Nina/              QML module: Theme, components, RibbonField, HomeScreen

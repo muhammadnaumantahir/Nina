@@ -15,7 +15,22 @@ def load_fonts() -> None:
         QFontDatabase.addApplicationFont(str(f))
 
 
-def build_controller(parent=None):
+def default_db_path() -> Path:
+    """Per-user location of the conversation database."""
+    from PySide6.QtCore import QStandardPaths
+
+    base = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation) or str(Path.home() / ".nina")
+    return Path(base) / "conversations.db"
+
+
+def build_conversations(parent=None, path=None):
+    from nina.core.conversations import ConversationsController
+    from nina.core.store import ConversationStore
+
+    return ConversationsController(ConversationStore(path or default_db_path()), parent)
+
+
+def build_controller(parent=None, conversations=None):
     """Compose the default (demo) services. Swap these for real providers later."""
     from nina.audio.level import LevelMeter
     from nina.core.controller import AssistantController
@@ -26,11 +41,12 @@ def build_controller(parent=None):
         DemoProvider(parent),
         DemoSynthesizer(parent),
         level_meter=LevelMeter(parent),
+        recorder=conversations,
         parent=parent,
     )
 
 
-def create_engine(app, controller=None):
+def create_engine(app, controller=None, conversations=None):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
@@ -41,10 +57,12 @@ def create_engine(app, controller=None):
     # children of the application. Qt deletes children in creation order, so
     # the QML items are torn down before the objects they bind to.
     engine = QQmlApplicationEngine(app)
-    controller = controller or build_controller(app)
+    conversations = conversations or build_conversations(app)
+    controller = controller or build_controller(app, conversations)
     devices = AudioDevices(app)
     ctx = engine.rootContext()
     ctx.setContextProperty("Assistant", controller)
+    ctx.setContextProperty("Conversations", conversations)
     ctx.setContextProperty("Devices", devices)
     engine.addImportPath(str(QML_DIR))
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))

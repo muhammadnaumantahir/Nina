@@ -38,11 +38,14 @@ class AssistantController(QObject):
         synthesizer: SpeechSynthesizer,
         level_meter=None,
         init_delay_ms: int = 700,
+        recorder=None,
         parent=None,
     ):
         super().__init__(parent)
         self._rec, self._ai, self._tts = recognizer, provider, synthesizer
         self._meter = level_meter
+        # Optional transcript sink with ``record(role, text)``; see ConversationsController.
+        self._recorder = recorder
         self._init_delay = init_delay_ms
 
         self._state = State.INITIALIZING
@@ -245,7 +248,16 @@ class AssistantController(QObject):
         if not self._muted:
             self._start_meter()
 
+    def _record(self, role: str, text: str) -> None:
+        if self._recorder is not None:
+            try:
+                self._recorder.record(role, text)
+            except Exception:  # persistence must never break the voice flow
+                pass
+
     def _begin_thinking(self, text: str) -> None:
+        if self._state is not State.THINKING:  # a repeated final must not duplicate the entry
+            self._record("user", text)
         self._user = text
         self.userTextChanged.emit()
         self._set_state(State.THINKING)
@@ -264,6 +276,7 @@ class AssistantController(QObject):
         if self._state is not State.THINKING:
             return
         self._reply = text
+        self._record("assistant", text)
         self.replyTextChanged.emit()
         self._spoken, self._total = 0, len(text.split())
         self.progressChanged.emit()

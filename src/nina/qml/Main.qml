@@ -37,7 +37,7 @@ ApplicationWindow {
         Loader {
             id: pageLoader
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.page === "home" ? homeComp : placeholderComp
+            sourceComponent: win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -49,6 +49,10 @@ ApplicationWindow {
     Component {
         id: homeComp
         HomeScreen {}
+    }
+    Component {
+        id: conversationsComp
+        ConversationsScreen {}
     }
     Component {
         id: placeholderComp

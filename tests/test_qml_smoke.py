@@ -4,7 +4,9 @@ from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 
 import nina.app as app_mod
 from nina.core.controller import AssistantController
+from nina.core.conversations import ConversationsController
 from nina.core.demo import DemoProvider, DemoRecognizer, DemoSynthesizer
+from nina.core.store import ConversationStore
 from test_controller import wait_for
 
 
@@ -21,10 +23,12 @@ def test_ui_loads_and_runs_voice_flow(qapp):
     old = qInstallMessageHandler(handler)
     try:
         app_mod.load_fonts()
+        conv = ConversationsController(ConversationStore(":memory:"))
         ctl = AssistantController(
-            DemoRecognizer(word_ms=10), DemoProvider(delay_ms=40), DemoSynthesizer(word_ms=5), init_delay_ms=10
+            DemoRecognizer(word_ms=10), DemoProvider(delay_ms=40), DemoSynthesizer(word_ms=5),
+            init_delay_ms=10, recorder=conv,
         )
-        engine = app_mod.create_engine(qapp, ctl)
+        engine = app_mod.create_engine(qapp, ctl, conv)
         assert engine.rootObjects(), "Main.qml failed to load"
         win = engine.rootObjects()[0]
         assert wait_for(lambda: ctl.state == "idle")
@@ -37,6 +41,22 @@ def test_ui_loads_and_runs_voice_flow(qapp):
         assert wait_for(lambda: ctl.state == "speaking")
         wait_for(lambda: False, 120)
         assert wait_for(lambda: ctl.state == "idle")
+        assert conv.messageCount == 2  # the spoken exchange was saved
+
+        # open the Conversations screen and render it with data, a search and a rename
+        win.setProperty("page", "conversations")
+        wait_for(lambda: False, 200)
+        assert not win.grabWindow().isNull()
+        conv.query = "week"
+        conv.rename(conv.currentId, "Weekly plan")
+        wait_for(lambda: False, 120)
+        conv.query = "zzz-no-match"
+        wait_for(lambda: False, 120)
+        assert not win.grabWindow().isNull()
+        conv.query = ""
+        conv.newConversation()
+        wait_for(lambda: False, 120)
+        assert not win.grabWindow().isNull()
     finally:
         qInstallMessageHandler(old)
     assert problems == [], problems
