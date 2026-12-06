@@ -43,6 +43,17 @@ AssistantController ──record(role, text)──▶ ConversationsController �
 - QML receives the controller as the context property `Conversations`, next to `Assistant` and `Devices`.
 - The database location comes from `QStandardPaths.AppDataLocation`; tests pass `:memory:` so they never touch real data.
 
+## History
+
+`core/history.py` (`HistoryController`, exposed to QML as `History`) is a second view over the same store. It keeps its own
+search query, groups entries by day (`Today`, `Yesterday`, weekday, then dates) and supports a select mode.
+
+- Search and select-all apply to what is currently visible; selections that a new search hides are dropped, so a
+  bulk delete never touches rows the user cannot see.
+- All deletes go through `ConversationsController.removeMany` / `clearAll`, so the open conversation and the
+  Conversations screen stay consistent; the history list refreshes from the controller's `listChanged` signal.
+- Clicking a row opens it on the Conversations screen (`HistoryScreen.openConversation` → `Conversations.open`).
+
 ## Plugging in real services
 
 Implement the abstract classes in `nina/core/interfaces.py` (`SpeechRecognizer`, `AIProvider`, `SpeechSynthesizer`)
@@ -68,9 +79,8 @@ Lower `segments` or `fps`, or enable `reduceMotion`, on weak hardware.
 
 ## Next steps
 
-1. History view (grouped by day, bulk delete) on top of the existing store and search.
-2. Export / import of conversations; retention setting.
-3. Settings: Voice & Audio (device selection via `AudioDevices`), AI Configuration, General.
-4. First-launch onboarding.
-5. Real speech and AI providers behind the interfaces.
-6. Shader-based ribbons.
+1. Export / import of conversations; retention setting.
+2. Settings: Voice & Audio (device selection via `AudioDevices`), AI Configuration, General.
+3. First-launch onboarding.
+4. Real speech and AI providers behind the interfaces.
+5. Shader-based ribbons.

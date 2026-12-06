@@ -19,5 +19,6 @@ HomeScreen 1.0 HomeScreen.qml
 MessageBubble 1.0 MessageBubble.qml
 ConversationRow 1.0 ConversationRow.qml
 ConversationsScreen 1.0 ConversationsScreen.qml
+HistoryScreen 1.0 HistoryScreen.qml
 PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml

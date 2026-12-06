@@ -37,7 +37,7 @@ ApplicationWindow {
         Loader {
             id: pageLoader
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : placeholderComp
+            sourceComponent: win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -53,6 +53,12 @@ ApplicationWindow {
     Component {
         id: conversationsComp
         ConversationsScreen {}
+    }
+    Component {
+        id: historyComp
+        HistoryScreen {
+            onOpenConversation: function (id) { Conversations.open(id); win.page = "conversations" }
+        }
     }
     Component {
         id: placeholderComp

@@ -103,6 +103,8 @@ Development is incremental; this first slice delivers the foundation and the Hom
 
 ![Conversations](docs/screenshots/conversations.png)
 
+![History](docs/screenshots/history.png)
+
 ### Status
 
 | Area | State |
@@ -115,7 +117,8 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | Microphone level meter + device info (Qt Multimedia) | Done |
 | Speech recognition, speech synthesis, AI provider | **Demo stubs** behind interfaces |
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
-| History, Settings (Voice & Audio, AI, General), Onboarding | Next steps (placeholders in navigation) |
+| **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
+| Settings (Voice & Audio, AI, General), Onboarding | Next steps (placeholders in navigation) |
 
 Nothing here is wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
 voice flow can be seen and tested. See [docs/ui-architecture.md](docs/ui-architecture.md).

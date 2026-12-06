@@ -157,6 +157,10 @@ class ConversationsController(QObject):
     def visibleCount(self) -> int:
         return self._list.rowCount()
 
+    def search(self, query: str = "") -> list[dict]:
+        """Stored conversations (newest first) whose title or messages match ``query``."""
+        return self._store.list_conversations(query)
+
     # ---- recording (called by the assistant) ---------------------------
     def record(self, role: str, text: str) -> None:
         text = text.strip()
@@ -196,6 +200,17 @@ class ConversationsController(QObject):
                 self._current = -1
                 self._reload_current()
             self._refresh_list()
+
+    @Slot("QVariantList")
+    def removeMany(self, ids) -> None:
+        """Delete several conversations at once (used by History bulk delete)."""
+        removed = [i for i in (int(x) for x in ids) if self._store.delete(i)]
+        if not removed:
+            return
+        if self._current in removed:
+            self._current = -1
+            self._reload_current()
+        self._refresh_list()
 
     @Slot()
     def clearAll(self) -> None:

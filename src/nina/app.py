@@ -52,6 +52,7 @@ def create_engine(app, controller=None, conversations=None):
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
     from nina.audio.devices import AudioDevices
+    from nina.core.history import HistoryController
 
     # The engine is created first and the backend objects after it, both as
     # children of the application. Qt deletes children in creation order, so
@@ -63,6 +64,7 @@ def create_engine(app, controller=None, conversations=None):
     ctx = engine.rootContext()
     ctx.setContextProperty("Assistant", controller)
     ctx.setContextProperty("Conversations", conversations)
+    ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)
     engine.addImportPath(str(QML_DIR))
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))

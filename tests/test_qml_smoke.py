@@ -57,6 +57,29 @@ def test_ui_loads_and_runs_voice_flow(qapp):
         conv.newConversation()
         wait_for(lambda: False, 120)
         assert not win.grabWindow().isNull()
+
+        # History: grouped list, select mode, search and the "nothing here" state
+        hist = engine.rootContext().contextProperty("History")
+        win.setProperty("page", "history")
+        wait_for(lambda: False, 200)
+        assert not win.grabWindow().isNull()
+        hist.setSelectMode(True)
+        hist.selectAll()
+        wait_for(lambda: False, 120)
+        assert not win.grabWindow().isNull()
+        hist.setSelectMode(False)
+        hist.query = "zzz-no-match"
+        wait_for(lambda: False, 120)
+        assert not win.grabWindow().isNull()
+        hist.query = ""
+        hist.deleteAll()
+        wait_for(lambda: False, 120)
+        assert not win.grabWindow().isNull()
+        assert conv.totalCount == 0
+        # same teardown order as nina.app.main(): engine first, backend objects after
+        import shiboken6
+
+        shiboken6.delete(engine)
     finally:
         qInstallMessageHandler(old)
     assert problems == [], problems
