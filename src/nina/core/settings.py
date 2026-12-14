@@ -81,6 +81,7 @@ SCHEMA = {
     "ai.routingProfile": ("local_first", _text(100)),
     "ai.allowRemoteFallback": (False, _bool),
     "ai.keys": ({}, _keys),
+    "general.onboardingDone": (False, _bool),
     "general.reduceMotion": (False, _bool),
     "general.showShortcutHints": (True, _bool),
     "general.historyRetentionDays": (0, _choice(RETENTION_CHOICES)),

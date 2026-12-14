@@ -88,6 +88,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
     from nina.audio.devices import AudioDevices
+    from nina.audio.mictest import MicTest
     from nina.core.history import HistoryController
 
     # The engine is created first and the backend objects after it, both as
@@ -105,6 +106,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Settings", settings)
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)
+    ctx.setContextProperty("MicTest", MicTest(settings, parent=app))
     engine.addImportPath(str(QML_DIR))
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     return engine

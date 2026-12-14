@@ -318,6 +318,12 @@ Item {
                     description: "Conversations older than this are deleted the next time Nina starts. Changing it deletes nothing right away."
                     Segmented { options: root.retentionOptions; current: root.v["general.historyRetentionDays"]; onPicked: function (val) { Settings.set("general.historyRetentionDays", val) } }
                 }
+                SettingRow {
+                    width: parent.width
+                    title: "Welcome tour"
+                    description: "Run the first-launch setup again."
+                    AppButton { text: "Show again"; implicitHeight: 40; onClicked: Settings.set("general.onboardingDone", false) }
+                }
                 Item { width: 1; height: 18 }
                 SectionTitle { text: "About" }
                 SettingRow {

@@ -16,6 +16,7 @@ ApplicationWindow {
 
     property string page: "home"
     readonly property bool compact: width < 1280
+    readonly property bool onboarding: !Settings.values["general.onboardingDone"]
     readonly property var titles: ({ home: "Home", conversations: "Conversations", history: "History", settings: "Settings" })
 
     Component.onCompleted: Assistant.start()
@@ -24,6 +25,7 @@ ApplicationWindow {
 
     Sidebar {
         id: sidebar
+        visible: !win.onboarding
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         page: win.page
         compact: win.compact
@@ -32,20 +34,24 @@ ApplicationWindow {
 
     Item {
         id: content
-        anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { left: win.onboarding ? parent.left : sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
 
         Loader {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
             win: win
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            title: win.titles[win.page]
+            title: win.onboarding ? "Welcome" : win.titles[win.page]
         }
+    }
+    Component {
+        id: onboardingComp
+        OnboardingScreen {}
     }
     Component {
         id: homeComp
@@ -73,7 +79,7 @@ ApplicationWindow {
     // keyboard model (spec: Space talk · Esc stop · Ctrl+K type)
     Shortcut {
         sequence: "Space"
-        enabled: win.page === "home" && !(win.activeFocusItem && win.activeFocusItem instanceof TextInput)
+        enabled: win.page === "home" && !win.onboarding && !(win.activeFocusItem && win.activeFocusItem instanceof TextInput)
         onActivated: Assistant.toggleMicrophone()
     }
     Shortcut {

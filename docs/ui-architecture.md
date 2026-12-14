@@ -79,6 +79,19 @@ QML Settings screen ──▶ SettingsController (QML: Settings) ──▶ Setti
 - The provider and routing-profile lists are read from `config/ai_gateway/` (`core/provider_catalog.py`), so no
   vendor is hard-coded in the UI; a small vendor-neutral fallback is used if those files are missing.
 
+## Onboarding
+
+- Shown while `general.onboardingDone` is false (the default). `Main.qml` hides the sidebar and loads
+  `OnboardingScreen` in place of the current page; the title bar and window controls stay. Finishing or skipping sets
+  the flag, and Settings > General > "Show again" clears it.
+- Steps: Welcome, Microphone, AI, Ready. Choices use the same `Settings.set(...)` calls as the Settings screen, so
+  nothing is stored twice; every step can be skipped.
+- The microphone step uses `audio/mictest.py` (`MicTest`, exposed as `MicTest`), a wrapper around `LevelMeter` for the
+  chosen device. `LevelMeter` falls back to a simulated signal when no input exists, so `MicTest.live` says whether
+  real samples are being measured. The level bar stays empty and a notice is shown when they are not, so the screen
+  never suggests a missing microphone is working. The test stops when the step is left or the screen closes.
+- The Space shortcut is disabled during onboarding so it cannot start listening behind the screen.
+
 ## Plugging in real services
 
 Implement the abstract classes in `nina/core/interfaces.py` (`SpeechRecognizer`, `AIProvider`, `SpeechSynthesizer`)
@@ -105,8 +118,7 @@ Lower `segments` or `fps`, or enable `reduceMotion`, on weak hardware.
 ## Next steps
 
 1. Export / import of conversations.
-2. First-launch onboarding.
-3. Real speech and AI providers behind the interfaces (use `Settings`, `SecretStore` and the gateway), including a
+2. Real speech and AI providers behind the interfaces (use `Settings`, `SecretStore` and the gateway), including a
    "Test connection" button on the AI tab.
-4. Speaker selection once a speech provider can use it.
-5. Shader-based ribbons.
+3. Speaker selection once a speech provider can use it.
+4. Shader-based ribbons.

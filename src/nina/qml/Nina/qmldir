@@ -21,6 +21,7 @@ ConversationRow 1.0 ConversationRow.qml
 ConversationsScreen 1.0 ConversationsScreen.qml
 HistoryScreen 1.0 HistoryScreen.qml
 SettingsScreen 1.0 SettingsScreen.qml
+OnboardingScreen 1.0 OnboardingScreen.qml
 Toggle 1.0 Toggle.qml
 Select 1.0 Select.qml
 Segmented 1.0 Segmented.qml

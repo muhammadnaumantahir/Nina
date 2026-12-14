@@ -105,6 +105,10 @@ Development is incremental; this first slice delivers the foundation and the Hom
 
 ![History](docs/screenshots/history.png)
 
+![First launch](docs/screenshots/onboarding-welcome.png)
+
+![First launch: microphone](docs/screenshots/onboarding-microphone.png)
+
 ![Settings: AI Configuration](docs/screenshots/settings-ai.png)
 
 ![Settings: Voice & Audio](docs/screenshots/settings-voice.png)
@@ -123,7 +127,7 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
 | **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
 | **Settings**: Voice & Audio, AI Configuration, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
-| Onboarding | Next step |
+| **Onboarding**: first-launch Welcome, Microphone (live test), AI and Ready steps; skippable, can be re-run from Settings | Done, unit-tested |
 
 Nothing here is wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
 voice flow can be seen and tested. See [docs/ui-architecture.md](docs/ui-architecture.md).

@@ -29,6 +29,11 @@ class LevelMeter(QObject):
         self._timer.setInterval(30)
         self._timer.timeout.connect(self._tick)
 
+    @property
+    def live(self) -> bool:
+        """True when real microphone samples are being read (False when the level is simulated)."""
+        return self._io is not None
+
     def set_device_id(self, device_id: str) -> None:
         """Choose the input device; takes effect the next time listening starts."""
         self._device_id = device_id
