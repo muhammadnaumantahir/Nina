@@ -61,3 +61,6 @@ class SpeechSynthesizer(QObject):
 
     def stop(self) -> None:
         raise NotImplementedError
+
+    def set_rate(self, rate: float) -> None:
+        """Speaking speed, 1.0 = normal. Providers that cannot change speed may ignore it."""

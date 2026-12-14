@@ -98,6 +98,17 @@ class ConversationStore:
             cur = self._db.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
         return cur.rowcount > 0
 
+    def purge_older_than(self, days: int, keep: int | None = None, now: float | None = None) -> int:
+        """Delete conversations last active more than ``days`` days ago (never ``keep``). Returns the count."""
+        if days <= 0:
+            return 0
+        cutoff = (time.time() if now is None else now) - days * 86400
+        with self._db:
+            cur = self._db.execute(
+                "DELETE FROM conversations WHERE updated_at < ? AND id IS NOT ?", (cutoff, keep)
+            )
+        return cur.rowcount
+
     def clear(self) -> None:
         with self._db:
             self._db.execute("DELETE FROM conversations")

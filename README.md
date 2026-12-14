@@ -105,6 +105,10 @@ Development is incremental; this first slice delivers the foundation and the Hom
 
 ![History](docs/screenshots/history.png)
 
+![Settings: AI Configuration](docs/screenshots/settings-ai.png)
+
+![Settings: Voice & Audio](docs/screenshots/settings-voice.png)
+
 ### Status
 
 | Area | State |
@@ -118,7 +122,8 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | Speech recognition, speech synthesis, AI provider | **Demo stubs** behind interfaces |
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
 | **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
-| Settings (Voice & Audio, AI, General), Onboarding | Next steps (placeholders in navigation) |
+| **Settings**: Voice & Audio, AI Configuration, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
+| Onboarding | Next step |
 
 Nothing here is wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
 voice flow can be seen and tested. See [docs/ui-architecture.md](docs/ui-architecture.md).
@@ -139,7 +144,12 @@ Conversations are stored in a local SQLite database (`conversations.db` in the p
 `%APPDATA%/Nina/Nina` on Windows). Everything is kept on the device. Deleting a conversation in the app removes it
 from the database; `Conversations.clearAll()` removes all of them.
 
-### Test
+#Settings are saved as JSON (`settings.json`) in the same folder. API keys are **never** written there: they go to the
+operating system's credential manager (ADR-0004), and the file keeps only a reference and a masked hint. If no secure
+backend exists, saving a key is refused instead of falling back to a file. Nina keeps a damaged settings file as
+`settings.json.bak` and starts with defaults.
+
+## Test
 
 ```bash
 pytest          # state machine + offscreen QML smoke test (no display or audio device needed)

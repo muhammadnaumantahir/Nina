@@ -6,7 +6,10 @@ import nina.app as app_mod
 from nina.core.controller import AssistantController
 from nina.core.conversations import ConversationsController
 from nina.core.demo import DemoProvider, DemoRecognizer, DemoSynthesizer
+from nina.core.settings import SettingsStore
+from nina.core.settings_controller import SettingsController
 from nina.core.store import ConversationStore
+from nina.platform.security.secret_store import InMemorySecretStore
 from tests.test_controller import wait_for
 
 
@@ -28,7 +31,8 @@ def test_ui_loads_and_runs_voice_flow(qapp):
             DemoRecognizer(word_ms=10), DemoProvider(delay_ms=40), DemoSynthesizer(word_ms=5),
             init_delay_ms=10, recorder=conv,
         )
-        engine = app_mod.create_engine(qapp, ctl, conv)
+        settings = SettingsController(SettingsStore(None), InMemorySecretStore(available=False))
+        engine = app_mod.create_engine(qapp, ctl, conv, settings)
         assert engine.rootObjects(), "Main.qml failed to load"
         win = engine.rootObjects()[0]
         assert wait_for(lambda: ctl.state == "idle")
@@ -76,6 +80,21 @@ def test_ui_loads_and_runs_voice_flow(qapp):
         wait_for(lambda: False, 120)
         assert not win.grabWindow().isNull()
         assert conv.totalCount == 0
+        # Settings: every tab, a chosen provider (key section, unavailable secure storage), toggles
+        win.setProperty("page", "settings")
+        wait_for(lambda: False, 200)
+        assert not win.grabWindow().isNull()
+        settings.set("ai.providerId", "ollama")
+        settings.saveApiKey("sk-abcdefghijkl1234")  # fails closed here: shows the warning banner
+        settings.set("voice.speechRate", 1.4)
+        settings.set("general.reduceMotion", True)
+        settings.set("general.showShortcutHints", False)
+        wait_for(lambda: False, 150)
+        assert not win.grabWindow().isNull()
+        win.setProperty("page", "home")
+        wait_for(lambda: False, 150)
+        assert not win.grabWindow().isNull()
+
         # same teardown order as nina.app.main(): engine first, backend objects after
         import shiboken6
 

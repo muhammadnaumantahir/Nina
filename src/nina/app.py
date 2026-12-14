@@ -30,6 +30,42 @@ def build_conversations(parent=None, path=None):
     return ConversationsController(ConversationStore(path or default_db_path()), parent)
 
 
+def build_settings(parent=None, path=None, secrets=None):
+    from nina.core.settings import SettingsStore
+    from nina.core.settings_controller import SettingsController
+    from nina.platform.security.secret_store.backends.system_keyring import KeyringSecretStore
+
+    folder = default_db_path().parent
+    return SettingsController(
+        SettingsStore(path or folder / "settings.json"),
+        secrets or KeyringSecretStore(),
+        data_folder=str(folder),
+        parent=parent,
+    )
+
+
+def apply_setting(key: str, settings, controller, conversations, startup: bool = False) -> None:
+    """Make one setting take effect. Called for every key at startup and again when it changes."""
+    v = settings.values
+    if key == "voice.inputDevice":
+        controller.setInputDevice(v[key])
+    elif key == "voice.speakReplies":
+        controller.setSpeakReplies(v[key])
+    elif key == "voice.speechRate":
+        controller.setSpeechRate(v[key])
+    elif key == "general.historyRetentionDays":
+        # Deleting is irreversible, so this runs only at startup (see wire_settings), never on a click.
+        if startup:
+            conversations.applyRetention(v[key])
+
+
+def wire_settings(settings, controller, conversations) -> None:
+    for key in ("voice.inputDevice", "voice.speakReplies", "voice.speechRate", "general.historyRetentionDays"):
+        apply_setting(key, settings, controller, conversations, startup=True)
+    controller.setMuted(settings.values["voice.muteOnStart"])  # startup preference only
+    settings.changed.connect(lambda key: apply_setting(key, settings, controller, conversations))
+
+
 def build_controller(parent=None, conversations=None):
     """Compose the default (demo) services. Swap these for real providers later."""
     from nina.audio.level import LevelMeter
@@ -46,7 +82,7 @@ def build_controller(parent=None, conversations=None):
     )
 
 
-def create_engine(app, controller=None, conversations=None):
+def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
@@ -61,9 +97,12 @@ def create_engine(app, controller=None, conversations=None):
     conversations = conversations or build_conversations(app)
     controller = controller or build_controller(app, conversations)
     devices = AudioDevices(app)
+    settings = settings or build_settings(app)
+    wire_settings(settings, controller, conversations)
     ctx = engine.rootContext()
     ctx.setContextProperty("Assistant", controller)
     ctx.setContextProperty("Conversations", conversations)
+    ctx.setContextProperty("Settings", settings)
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)
     engine.addImportPath(str(QML_DIR))

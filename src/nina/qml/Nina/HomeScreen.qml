@@ -21,6 +21,7 @@ Item {
         vizState: root.s
         level: Assistant.level
         muted: Assistant.muted
+        reduceMotion: Settings.values["general.reduceMotion"]
     }
 
     component Panel: Item {
@@ -107,7 +108,7 @@ Item {
                     onSubmitted: function (text) { Assistant.submitText(text) }
                 }
                 RowLayout {
-                    visible: !root.tight
+                    visible: !root.tight && Settings.values["general.showShortcutHints"]
                     Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 18
                     spacing: 22
                     component Hint: RowLayout {

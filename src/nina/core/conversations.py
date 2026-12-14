@@ -212,6 +212,13 @@ class ConversationsController(QObject):
             self._reload_current()
         self._refresh_list()
 
+    def applyRetention(self, days: int) -> int:
+        """Drop conversations older than ``days`` (0 = keep everything); the open one is kept."""
+        removed = self._store.purge_older_than(days, keep=self._current if self._current >= 0 else None)
+        if removed:
+            self._refresh_list()
+        return removed
+
     @Slot()
     def clearAll(self) -> None:
         self._store.clear()

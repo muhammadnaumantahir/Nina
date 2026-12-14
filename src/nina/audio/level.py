@@ -9,7 +9,7 @@ import math
 import struct
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+from PySide6.QtMultimedia import QAudioFormat, QAudioSource
 
 ATTACK = 0.55  # per 30 ms tick  (~40 ms)
 RELEASE = 0.12  # per 30 ms tick  (~220 ms)
@@ -24,13 +24,20 @@ class LevelMeter(QObject):
         self._source = None
         self._io = None
         self._phase = 0.0
+        self._device_id = ""  # "" = system default
         self._timer = QTimer(self)
         self._timer.setInterval(30)
         self._timer.timeout.connect(self._tick)
 
+    def set_device_id(self, device_id: str) -> None:
+        """Choose the input device; takes effect the next time listening starts."""
+        self._device_id = device_id
+
     def start(self) -> None:
         self.stop()
-        device = QMediaDevices.defaultAudioInput()
+        from .devices import find_input
+
+        device = find_input(self._device_id)
         if not device.isNull():
             fmt = QAudioFormat()
             fmt.setSampleRate(16000)

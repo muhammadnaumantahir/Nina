@@ -54,6 +54,31 @@ search query, groups entries by day (`Today`, `Yesterday`, weekday, then dates) 
   Conversations screen stay consistent; the history list refreshes from the controller's `listChanged` signal.
 - Clicking a row opens it on the Conversations screen (`HistoryScreen.openConversation` → `Conversations.open`).
 
+## Settings
+
+```
+QML Settings screen ──▶ SettingsController (QML: Settings) ──▶ SettingsStore (settings.json, validated, atomic writes)
+                              │  changed(key)                     SecretStore ──▶ OS credential manager (keyring)
+                              ▼
+                  nina.app.apply_setting ──▶ AssistantController / LevelMeter / ConversationsController
+```
+
+- `core/settings.py`: one schema of keys, defaults and validators. Unknown keys are dropped, invalid values fall back
+  to defaults individually, writes are atomic (temp file + replace), and a file that cannot be parsed is kept as
+  `settings.json.bak`. `get()` returns copies, so changes only happen through `set()`.
+- `core/settings_controller.py`: exposes `values` to QML and a `changed(key)` signal. QML reads
+  `Settings.values["voice.speechRate"]` and writes with `Settings.set(key, value)`, which validates again in Python.
+- Live effects: microphone choice (`LevelMeter`), speak-replies, speaking speed (`SpeechSynthesizer.set_rate`),
+  start muted (applied once at startup), reduce motion and keyboard hints (Home). The speaker choice and the AI
+  fields are stored for the speech provider and the model gateway; the demo services ignore them for now.
+- History retention is applied at startup only. Deleting is irreversible, so changing the setting never deletes on
+  its own, and the conversation that is open is always kept.
+- API keys: `platform/security/secret_store` defines `SecretStore`; `KeyringSecretStore` accepts only OS-backed
+  backends and rejects `fail`, `null` and plaintext ones, so it reports itself unavailable instead of weakening
+  storage. Settings keep `ai.keys = {provider: {ref, hint}}` only. Errors never include the secret.
+- The provider and routing-profile lists are read from `config/ai_gateway/` (`core/provider_catalog.py`), so no
+  vendor is hard-coded in the UI; a small vendor-neutral fallback is used if those files are missing.
+
 ## Plugging in real services
 
 Implement the abstract classes in `nina/core/interfaces.py` (`SpeechRecognizer`, `AIProvider`, `SpeechSynthesizer`)
@@ -79,8 +104,9 @@ Lower `segments` or `fps`, or enable `reduceMotion`, on weak hardware.
 
 ## Next steps
 
-1. Export / import of conversations; retention setting.
-2. Settings: Voice & Audio (device selection via `AudioDevices`), AI Configuration, General.
-3. First-launch onboarding.
-4. Real speech and AI providers behind the interfaces.
+1. Export / import of conversations.
+2. First-launch onboarding.
+3. Real speech and AI providers behind the interfaces (use `Settings`, `SecretStore` and the gateway), including a
+   "Test connection" button on the AI tab.
+4. Speaker selection once a speech provider can use it.
 5. Shader-based ribbons.

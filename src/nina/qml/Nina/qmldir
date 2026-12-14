@@ -20,5 +20,11 @@ MessageBubble 1.0 MessageBubble.qml
 ConversationRow 1.0 ConversationRow.qml
 ConversationsScreen 1.0 ConversationsScreen.qml
 HistoryScreen 1.0 HistoryScreen.qml
+SettingsScreen 1.0 SettingsScreen.qml
+Toggle 1.0 Toggle.qml
+Select 1.0 Select.qml
+Segmented 1.0 Segmented.qml
+TextBox 1.0 TextBox.qml
+SettingRow 1.0 SettingRow.qml
 PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml

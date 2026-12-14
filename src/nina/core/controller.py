@@ -59,6 +59,7 @@ class AssistantController(QObject):
         self._total = 0
         self._paused = False
         self._error = ""
+        self._speak_replies = True
 
         self._clock = QTimer(self)
         self._clock.setInterval(1000)
@@ -184,6 +185,21 @@ class AssistantController(QObject):
             self._ai.cancel()
             self._set_state(State.IDLE)
 
+    # ---- live settings (called from nina.app when a setting changes) ----
+    def setSpeakReplies(self, on: bool) -> None:
+        self._speak_replies = bool(on)
+
+    def setSpeechRate(self, rate: float) -> None:
+        self._tts.set_rate(rate)
+
+    def setInputDevice(self, device_id: str) -> None:
+        if self._meter is not None and hasattr(self._meter, "set_device_id"):
+            self._meter.set_device_id(device_id)
+
+    def setMuted(self, muted: bool) -> None:
+        if bool(muted) != self._muted:
+            self.toggleMute()
+
     @Slot()
     def toggleMute(self) -> None:
         self._muted = not self._muted
@@ -280,6 +296,11 @@ class AssistantController(QObject):
         self.replyTextChanged.emit()
         self._spoken, self._total = 0, len(text.split())
         self.progressChanged.emit()
+        if not self._speak_replies:  # text-only: show the reply, don't speak it
+            self._spoken = self._total
+            self.progressChanged.emit()
+            self._set_state(State.IDLE)
+            return
         self._set_state(State.SPEAKING)
         self._tts.speak(text)
 

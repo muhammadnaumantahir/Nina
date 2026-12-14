@@ -66,6 +66,7 @@ class DemoProvider(AIProvider):
 class DemoSynthesizer(SpeechSynthesizer):
     def __init__(self, parent=None, word_ms: int = 230):
         super().__init__(parent)
+        self._base_ms = word_ms
         self._total = 0
         self._n = 0
         self._phase = 0.0
@@ -76,6 +77,9 @@ class DemoSynthesizer(SpeechSynthesizer):
         self._lvl = QTimer(self)
         self._lvl.setInterval(33)
         self._lvl.timeout.connect(self._level)
+
+    def set_rate(self, rate: float) -> None:
+        self._timer.setInterval(max(1, round(self._base_ms / max(0.1, rate))))
 
     def speak(self, text: str) -> None:
         self._total = len(text.split())
