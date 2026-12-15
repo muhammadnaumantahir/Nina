@@ -29,3 +29,4 @@ TextBox 1.0 TextBox.qml
 SettingRow 1.0 SettingRow.qml
 PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml
+CodeGraphScreen 1.0 CodeGraphScreen.qml

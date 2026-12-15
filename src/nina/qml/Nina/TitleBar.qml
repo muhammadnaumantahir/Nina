@@ -28,14 +28,14 @@ Item {
         spacing: 10
         StatusChip {
             showDot: true
-            dot: Assistant.state === "disconnected" ? Theme.t4 : (Assistant.state === "error" ? Theme.err : Theme.ok)
-            text: Assistant.state === "disconnected" ? "Disconnected" : "Connected"
+            dot: Assistant.state === "error" ? Theme.err : (Settings.values["ai.providerId"] ? Theme.cyan : Theme.t4)
+            text: !Settings.values["ai.providerId"] ? "Preview" : Settings.values["ai.providerId"] === "ollama" ? "Local route" : "API route"
             strong: "AI"
         }
         StatusChip {
             icon: Assistant.muted ? "micoff" : "mic"
             strong: Devices.inputName
-            visible: root.wide
+            visible: root.wide && !Assistant.voicePreviewOnly
             Row {  // live input level while listening
                 visible: Assistant.state === "listening" && !Assistant.muted
                 spacing: 3
@@ -49,7 +49,7 @@ Item {
                 }
             }
         }
-        StatusChip { icon: "speaker"; strong: Devices.outputName; visible: root.wide }
+        StatusChip { icon: "speaker"; strong: Devices.outputName; visible: root.wide && !Assistant.voicePreviewOnly }
         Item { width: 4 }
         Rectangle { width: 1; height: 22; color: Theme.line1 }
         Repeater {

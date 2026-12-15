@@ -17,7 +17,7 @@ ApplicationWindow {
     property string page: "home"
     readonly property bool compact: width < 1280
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Home", conversations: "Conversations", history: "History", settings: "Settings" })
+    readonly property var titles: ({ home: "Home", conversations: "Conversations", history: "History", graph: "Code Graph", settings: "Settings" })
 
     Component.onCompleted: Assistant.start()
 
@@ -40,7 +40,7 @@ ApplicationWindow {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -68,6 +68,10 @@ ApplicationWindow {
         }
     }
     Component {
+        id: graphComp
+        CodeGraphScreen {}
+    }
+    Component {
         id: settingsComp
         SettingsScreen {}
     }
@@ -79,7 +83,8 @@ ApplicationWindow {
     // keyboard model (spec: Space talk · Esc stop · Ctrl+K type)
     Shortcut {
         sequence: "Space"
-        enabled: win.page === "home" && !win.onboarding && !(win.activeFocusItem && win.activeFocusItem instanceof TextInput)
+        enabled: win.page === "home" && !win.onboarding && !Assistant.voicePreviewOnly
+                 && !(win.activeFocusItem && (win.activeFocusItem instanceof TextInput || win.activeFocusItem instanceof TextEdit))
         onActivated: Assistant.toggleMicrophone()
     }
     Shortcut {

@@ -6,6 +6,7 @@ QtObject {
     readonly property var paths: ({
         "home": "M3 11l9-8 9 8 M5 10v10h14V10 M10 20v-6h4v6",
         "chat": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z",
+        "graph": "M8 8l8 4 M8 16l8-4 M8 8v8 M8 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M8 14a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M18 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4",
         "history": "M3 12a9 9 0 1 0 3-6.7 M3 4v4h4 M12 8v4l3 2",
         "settings": "M4 7h10 M18 7h2 M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M4 17h2 M10 17h10 M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
         "mic": "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0 M12 18v3",

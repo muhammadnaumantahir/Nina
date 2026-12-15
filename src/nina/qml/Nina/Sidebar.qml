@@ -40,6 +40,7 @@ Rectangle {
         NavItem { Layout.fillWidth: true; icon: "home"; label: "Home"; compact: root.compact; selected: root.page === "home"; onClicked: root.navigate("home") }
         NavItem { Layout.fillWidth: true; icon: "chat"; label: "Conversations"; compact: root.compact; selected: root.page === "conversations"; onClicked: root.navigate("conversations") }
         NavItem { Layout.fillWidth: true; icon: "history"; label: "History"; compact: root.compact; selected: root.page === "history"; onClicked: root.navigate("history") }
+        NavItem { Layout.fillWidth: true; icon: "graph"; label: "Code Graph"; compact: root.compact; selected: root.page === "graph"; onClicked: root.navigate("graph") }
         Item { Layout.preferredHeight: 14 }
         Text {
             visible: !root.compact
@@ -69,8 +70,8 @@ Rectangle {
                     Text { text: Assistant.userName; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14; font.weight: Font.DemiBold }
                     RowLayout {
                         spacing: 7
-                        Rectangle { width: 7; height: 7; radius: 3.5; color: Assistant.state === "disconnected" ? Theme.t4 : Theme.ok }
-                        Text { text: Assistant.state === "disconnected" ? "Disconnected" : "AI connected"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                        Rectangle { width: 7; height: 7; radius: 3.5; color: Settings.values["ai.providerId"] ? Theme.cyan : Theme.t4 }
+                        Text { text: !Settings.values["ai.providerId"] ? "Demo preview" : Settings.values["ai.providerId"] === "ollama" ? "Local route" : "API route"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     }
                 }
             }

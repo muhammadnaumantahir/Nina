@@ -128,7 +128,7 @@ Item {
             width: root.colWidth
             spacing: 18
             Headline { text: "Where should answers come from?" }
-            Lead { text: "Choose a provider now or decide later. Nina answers with a built-in demo until one is connected." }
+            Lead { text: "Choose a provider now or decide later. Without a provider, Nina stays in demo preview." }
             Item { width: 1; height: 6 }
             Select {
                 width: Math.min(420, parent.width); anchors.horizontalCenter: parent.horizontalCenter
@@ -136,14 +136,9 @@ Item {
                 accessibleName: "Provider"
                 onPicked: function (val) { Settings.set("ai.providerId", val) }
             }
-            Segmented {
-                anchors.horizontalCenter: parent.horizontalCenter
-                options: root.profileOptions; current: Settings.values["ai.routingProfile"]
-                onPicked: function (val) { Settings.set("ai.routingProfile", val) }
-            }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; lineHeight: 1.35
-                text: root.profileText(Settings.values["ai.routingProfile"]) + " Add a model and API key later in Settings."
+                text: "Choose a model and, for API providers, save a key and enable cloud requests in AI Configuration. Preview mode sends nothing."
                 color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 14
             }
         }

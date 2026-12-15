@@ -17,22 +17,22 @@ Initial provider integration structure:
 - **OpenAI-compatible APIs** for compatible services such as OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral and custom compatible endpoints, subject to per-provider feature compatibility.
 - **Dedicated adapters** for Anthropic and Google Gemini APIs.
 
-The gateway includes provider registry, model registry, routing engine, routing profiles, fallback policies, health monitoring and request tracking. It is a Nina-owned subsystem, not a dependency on FreeLLMAPI, OmniRoute or another external gateway.
+The desktop gateway can choose a configured local Ollama or API route and test the selected model. It does not automatically fail over to another provider. Routing profiles, policy-based fallback and health monitoring are future work, not enabled desktop features. Nina does not depend on FreeLLMAPI or OmniRoute.
 
-The recommended default routing profile is **Local First**. Remote fallback is disabled unless the user explicitly enables it and SPS Governance/privacy rules permit it. API keys are stored through the operating system credential manager; ordinary configuration stores only opaque secret references and non-sensitive metadata.
+Use **Ollama** for local-only chat. Cloud routes require an explicit per-selection permission in Settings and may incur provider charges. Selecting a different provider, model or endpoint clears permission. API keys are stored in the operating system credential manager; settings keep only a reference, a masked hint and, for a custom API, the endpoint to which the key belongs.
 
 ## First milestone
 
-The first demonstrable milestone is a real desktop voice assistant:
+The current desktop milestone supports real text chat with an optional local voice pipeline:
 
 1. Capture microphone audio.
 2. Transcribe speech through a replaceable speech-to-text adapter.
-3. Route the turn through Nina's conversation service and the SPS runtime.
-4. Generate a response through the replaceable Brain boundary and Model Gateway.
+3. Route the turn through the desktop controller and the active provider configuration.
+4. Generate a response with local Ollama or the explicitly approved API provider.
 5. Synthesize and play the response through a replaceable text-to-speech adapter.
 6. Display live listening, thinking, speaking, transcript, mute and interruption states in the desktop UI.
 
-This is a real voice pipeline, not a simulated UI. Provider/model configuration is managed through the Model Gateway.
+When local speech dependencies are unavailable, live providers remain usable in text mode. The explicitly labelled Demo Preview keeps the scripted onboarding experience.
 
 ## Architecture boundaries
 
@@ -75,7 +75,7 @@ Layers are the top-level SPS modules. Each layer owns its own modules, submodule
 
 ## Initial implementation status
 
-The repository scaffold establishes boundaries and package locations only. Placeholder packages are not implemented capabilities. Implementation proceeds incrementally, beginning with the desktop shell and end-to-end voice conversation, while the Model Gateway and SPS contracts are developed and tested alongside it.
+The desktop assistant, provider configuration, and read-only Code Graph are runnable. Placeholder modules for autonomous source research, skill evolution, versioned activation, and rollback are not implemented capabilities. The thesis experiment does not use the multiplication case.
 
 ## Naming conventions
 
@@ -97,7 +97,7 @@ Python packaging and developer commands are defined in `pyproject.toml`. Install
 A voice-first personal AI assistant for the desktop, built with **Python + PySide6 + Qt Quick/QML**.
 
 This repository implements the UI/UX design specification ("NINA — Desktop Application UI/UX Design Specification").
-Development is incremental; this first slice delivers the foundation and the Home experience.
+The Home workspace offers a responsive transcript, prompt starters, a multiline composer, and a visible model route.
 
 ![Home — idle](docs/screenshots/home-idle.png)
 
@@ -123,14 +123,15 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | Signature **Lumen Ribbons** visualization (Canvas v1) | Done |
 | Assistant state machine (`AssistantController`) | Done, unit-tested |
 | Microphone level meter + device info (Qt Multimedia) | Done |
-| Speech recognition, speech synthesis, AI provider | **Demo stubs** behind interfaces |
+| Text models | Local Ollama plus explicit-consent API routes; live credentials are not required by tests |
+| Speech | Optional local whisper.cpp recognition; installed Windows SAPI voices for playback |
+| Code Graph | Interactive, read-only Python dependency explorer |
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
 | **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
 | **Settings**: Voice & Audio, AI Configuration, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
 | **Onboarding**: first-launch Welcome, Microphone (live test), AI and Ready steps; skippable, can be re-run from Settings | Done, unit-tested |
 
-The desktop app is not wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
-voice flow can be seen and tested. See [docs/ui-architecture.md](docs/ui-architecture.md).
+See [docs/ui-architecture.md](docs/ui-architecture.md) for the original desktop design foundations.
 
 ### Run
 
@@ -193,4 +194,23 @@ echo "Hello Nina" | python -m nina.model_gateway chat qwen3:4b
 The first two export read-only JSON. The last two require Ollama running on
 `127.0.0.1:11434`; use a model you've already installed (e.g. `ollama pull qwen3:4b`).
 This local-only route refuses HTTP redirects and does not use system proxies or cloud fallback.
-The desktop voice demo is unchanged.
+The desktop also supports real text routes; the terminal command above remains a local-only smoke path.
+
+
+## Connect a model in the desktop app
+
+Open **Settings → AI Configuration**.
+
+- **Local Ollama:** Start Ollama. Leave its address blank for loopback port 11434. Refresh the
+  installed list or enter a tag such as `qwen3:4b` and choose **Download**. Select a model
+  and choose **Test connection**. A download uses disk space and internet, not a paid API.
+- **API providers:** Select OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral, Anthropic,
+  Google Gemini or a custom HTTPS OpenAI-compatible endpoint. Enter the provider model ID and
+  save the API key in OS credentials if required. Enable **Allow cloud requests** to send chat.
+  A connection test sends a short separate prompt and can use provider credits. Cloud requests
+  can include recent turns from the open conversation; they never include unrelated history.
+- **Local voice:** Set `NINA_WHISPER_EXECUTABLE` to an installed `whisper-cli` executable and
+  `NINA_WHISPER_MODEL` to an existing compatible GGML Whisper file before launching Nina.
+  Nina transcribes locally after capture. On Windows, an available installed Qt SAPI voice can
+  speak replies locally. With no real speech adapter, a live provider does not simulate that
+  voice capability. Voice devices and spoken-language quality need testing on the target PC.

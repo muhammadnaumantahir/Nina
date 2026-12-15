@@ -64,8 +64,21 @@ def _keys(v):
     out = {}
     for pid, entry in v.items():
         if isinstance(pid, str) and isinstance(entry, dict):
-            out[pid] = {"ref": str(entry.get("ref", "")), "hint": str(entry.get("hint", ""))}
+            out[pid] = {
+                "ref": str(entry.get("ref", "")), "hint": str(entry.get("hint", "")),
+                "endpoint": str(entry.get("endpoint", "")),
+            }
     return out
+
+
+def _provider_configs(value):
+    if not isinstance(value, dict):
+        raise ValueError("expected provider settings")
+    return {
+        _text(100)(key): {"model": _text(200)(row.get("model", "")),
+                          "baseUrl": _url(row.get("baseUrl", ""))}
+        for key, row in value.items() if isinstance(row, dict)
+    }
 
 
 # key -> (default, validator)
@@ -81,6 +94,8 @@ SCHEMA = {
     "ai.routingProfile": ("local_first", _text(100)),
     "ai.allowRemoteFallback": (False, _bool),
     "ai.keys": ({}, _keys),
+    "ai.providerConfigs": ({}, _provider_configs),
+    "ai.cloudApproved": (False, _bool),
     "general.onboardingDone": (False, _bool),
     "general.reduceMotion": (False, _bool),
     "general.showShortcutHints": (True, _bool),
@@ -129,16 +144,17 @@ class SettingsStore:
 
     def set(self, key: str, value) -> bool:
         """Validate and persist; returns False (and changes nothing) for unknown keys or invalid values."""
-        if key not in SCHEMA:
-            return False
+        return self.update({key: value})
+
+    def update(self, changes: dict) -> bool:
+        """Validate the whole update before applying one atomic settings write."""
         try:
-            clean = SCHEMA[key][1](value)
-        except ValueError:
+            clean = {key: SCHEMA[key][1](value) for key, value in changes.items()}
+        except (KeyError, ValueError):
             return False
-        if clean == self._values[key]:
-            return True
-        self._values[key] = clean
-        self._save()
+        if any(self._values[key] != value for key, value in clean.items()):
+            self._values.update(clean)
+            self._save()
         return True
 
     def _save(self) -> None:

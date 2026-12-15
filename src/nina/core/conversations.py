@@ -172,6 +172,30 @@ class ConversationsController(QObject):
         self._reload_current()
         self._refresh_list()
 
+    def model_context(self) -> list[dict]:
+        """Return a bounded window from this conversation before recording a new turn."""
+        if self._current < 0:
+            return []
+        recent = self._store.messages(self._current)[-12:]
+        chosen = []
+        budget = 12000
+        for row in reversed(recent):
+            content = row["text"]
+            if len(content) > budget:
+                break
+            chosen.append({"role": row["role"], "content": content})
+            budget -= len(content)
+        return list(reversed(chosen))
+
+    def record_reply(self, conversation_id: int, text: str) -> None:
+        """Do not append an in-flight reply to a different or deleted conversation."""
+        if conversation_id < 0 or self._store.get_conversation(conversation_id) is None:
+            return
+        self._store.add_message(conversation_id, "assistant", text)
+        if conversation_id == self._current:
+            self._reload_current()
+        self._refresh_list()
+
     # ---- slots ----------------------------------------------------------
     @Slot()
     def newConversation(self) -> None:

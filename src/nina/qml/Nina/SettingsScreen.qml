@@ -8,13 +8,13 @@ Item {
     property string tab: "voice"
     readonly property var v: Settings.values
     readonly property var prov: Settings.currentProvider
-    readonly property real colWidth: Math.min(width - 280 - 64, 760)
+    readonly property real colWidth: Math.min(Math.max(260, width - tabs.width - 52), 820)
 
     readonly property var inputOptions: [{ label: "System default", value: "" }].concat(
         Devices.inputs.map(function (d) { return { label: d.name, value: d.id } }))
     readonly property var outputOptions: [{ label: "System default", value: "" }].concat(
         Devices.outputs.map(function (d) { return { label: d.name, value: d.id } }))
-    readonly property var providerOptions: [{ label: "Not selected", value: "" }].concat(
+    readonly property var providerOptions: [{ label: "Demo preview (no requests)", value: "" }].concat(
         Settings.providers.map(function (p) { return { label: p.display_name, value: p.provider_id } }))
     readonly property var profileOptions: Settings.profiles.map(function (p) { return { label: p.display_name, value: p.profile_id } })
     readonly property var retentionOptions: [
@@ -82,7 +82,7 @@ Item {
     Item {
         id: tabs
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; leftMargin: 20; topMargin: 8 }
-        width: 240
+        width: root.width >= 770 ? 216 : 164
         Column {
             width: parent.width - 16
             spacing: 4
@@ -106,7 +106,7 @@ Item {
 
         Item {
             id: stack
-            x: Math.max(32, (scroller.width - root.colWidth) / 2)
+            x: Math.max(20, (scroller.width - root.colWidth) / 2)
             width: root.colWidth
             height: root.tab === "voice" ? voicePage.height : root.tab === "ai" ? aiPage.height : generalPage.height
 
@@ -188,9 +188,13 @@ Item {
                 visible: root.tab === "ai"
                 width: parent.width
                 spacing: 0
-                Text { text: "AI Configuration"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 28; bottomPadding: 14 }
+                Text { text: "AI Workspace"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 31; bottomPadding: 14 }
                 Banner {
-                    text: "Nina answers with the built-in demo provider for now. These choices are saved for the AI gateway and apply once a provider is connected."
+                    text: !root.v["ai.providerId"]
+                        ? "Preview mode uses scripted replies. Choose Ollama for local chat or an API provider for cloud chat."
+                        : root.prov.provider_type === "cloud"
+                          ? "CLOUD ROUTE  •  Requests go only to the selected provider after permission. Provider fees may apply."
+                          : "ON DEVICE  •  Messages stay on this computer. Nina will not fall back to cloud."
                 }
                 Item { width: 1; height: 12 }
                 SettingRow {
@@ -206,13 +210,14 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama" || root.v["ai.providerId"] === "custom_openai_compatible"
                     title: "Server address"
-                    description: "Optional. Leave empty to use the provider's default address."
+                    description: root.v["ai.providerId"] === "ollama" ? "Leave blank to use local Ollama on port 11434." : "HTTPS base URL for your OpenAI-compatible service."
                     TextBox {
                         id: baseUrl
                         width: 300
                         enabled: root.v["ai.providerId"] !== ""
-                        placeholder: "https://…"
+                        placeholder: root.v["ai.providerId"] === "ollama" ? "http://127.0.0.1:11434" : "https://…/v1"
                         accessibleName: "Server address"
                         valid: text === "" || /^https?:\/\/\S+$/i.test(text)
                         text: root.v["ai.baseUrl"]
@@ -226,7 +231,7 @@ Item {
                     TextBox {
                         width: 300
                         enabled: root.v["ai.providerId"] !== ""
-                        placeholder: "Model name"
+                        placeholder: root.v["ai.providerId"] === "ollama" ? "qwen3:4b" : "Provider model ID"
                         accessibleName: "Model"
                         text: root.v["ai.model"]
                         onCommitted: function (t) { Settings.set("ai.model", t) }
@@ -234,7 +239,7 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: root.v["ai.providerId"] !== ""
+                    visible: root.prov.provider_type === "cloud"
                     title: root.prov.credential_required ? "API key" : "API key (optional)"
                     description: !Settings.secureStorageAvailable
                         ? "Keys are stored in your system's credential manager, which isn't available here."
@@ -264,27 +269,67 @@ Item {
                         }
                     }
                 }
-                Item { width: 1; height: Settings.keyError !== "" || (!Settings.secureStorageAvailable && root.v["ai.providerId"] !== "") ? 12 : 0 }
+                Item { width: 1; height: Settings.keyError !== "" || (!Settings.secureStorageAvailable && root.prov.provider_type === "cloud") ? 12 : 0 }
                 Banner {
-                    visible: Settings.keyError !== "" || (!Settings.secureStorageAvailable && root.v["ai.providerId"] !== "")
+                    visible: Settings.keyError !== "" || (!Settings.secureStorageAvailable && root.prov.provider_type === "cloud")
                     warn: true
                     text: Settings.keyError !== "" ? Settings.keyError
                         : "No secure credential storage was found, so API keys can't be saved. Nina won't fall back to storing them in a file."
                 }
                 Item { width: 1; height: 18 }
-                SectionTitle { text: "Routing" }
+                SectionTitle { text: "Connection & privacy"; visible: root.v["ai.providerId"] !== "" }
                 SettingRow {
                     width: parent.width
-                    title: "Routing profile"
-                    description: root.profileText(root.v["ai.routingProfile"])
-                    Segmented { options: root.profileOptions; current: root.v["ai.routingProfile"]; onPicked: function (val) { Settings.set("ai.routingProfile", val) } }
+                    visible: root.prov.provider_type === "cloud"
+                    title: "Allow cloud requests"
+                    description: "Sends your message and recent turns from the open conversation to this provider. Off by default and reset when the route changes."
+                    Toggle {
+                        accessibleName: "Allow cloud requests for the selected provider"
+                        checked: root.v["ai.cloudApproved"]
+                        onToggled: function (on) { Settings.set("ai.cloudApproved", on) }
+                    }
                 }
                 SettingRow {
                     width: parent.width
-                    title: "Allow cloud fallback"
-                    description: "If a local model can't answer, Nina may send the request to a cloud provider. Off by default."
-                    Toggle { accessibleName: "Allow cloud fallback"; checked: root.v["ai.allowRemoteFallback"]; onToggled: function (on) { Settings.set("ai.allowRemoteFallback", on) } }
+                    visible: root.v["ai.providerId"] !== ""
+                    title: "Test selected model"
+                    description: "Sends only a short test prompt. A cloud test may use API credits."
+                    Row {
+                        spacing: 8
+                        AppButton {
+                            text: "Test connection"; primary: true
+                            enabled: !ModelTools.busy && !!root.v["ai.model"]
+                            onClicked: ModelTools.testConnection()
+                        }
+                        AppButton { text: "Cancel"; visible: ModelTools.busy; onClicked: ModelTools.cancel() }
+                    }
                 }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Installed models"
+                    description: "Refresh the local model list, or download the model tag entered above. Downloads use internet and disk space."
+                    Column {
+                        spacing: 8
+                        Row {
+                            spacing: 8
+                            AppButton { text: "Refresh"; enabled: !ModelTools.busy; onClicked: ModelTools.listModels() }
+                            AppButton {
+                                text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
+                                onClicked: ModelTools.pullModel(root.v["ai.model"])
+                            }
+                        }
+                        Select {
+                            width: 260; visible: ModelTools.models.length > 0
+                            options: Array.from(ModelTools.models, function (model) { return {label: model, value: model} })
+                            current: root.v["ai.model"]
+                            accessibleName: "Installed model"
+                            placeholder: "Select installed model"
+                            onPicked: function (model) { Settings.set("ai.model", model) }
+                        }
+                    }
+                }
+                Banner { visible: ModelTools.message !== ""; warn: ModelTools.hasError; text: ModelTools.message }
             }
 
             // ===================== General =====================
@@ -329,7 +374,7 @@ Item {
                 SettingRow {
                     width: parent.width
                     title: "Nina " + Settings.version
-                    description: "Conversations and settings are stored on this computer only."
+                    description: "History and settings are stored on this computer. The selected cloud model receives the current conversation context only when allowed."
                     Item { width: 1; height: 1 }
                 }
                 SettingRow {

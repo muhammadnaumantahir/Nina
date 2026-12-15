@@ -66,20 +66,42 @@ def wire_settings(settings, controller, conversations) -> None:
     settings.changed.connect(lambda key: apply_setting(key, settings, controller, conversations))
 
 
-def build_controller(parent=None, conversations=None):
-    """Compose the default (demo) services. Swap these for real providers later."""
+def build_controller(parent=None, conversations=None, settings=None):
+    """Compose adapters at the desktop entry point, with an explicitly labelled demo mode."""
+    from nina.application.desktop_chat import DesktopChatProvider
     from nina.audio.level import LevelMeter
     from nina.core.controller import AssistantController
     from nina.core.demo import DemoProvider, DemoRecognizer, DemoSynthesizer
+    from nina.integrations.speech.local_desktop import (
+        build_local_recognizer,
+        build_local_synthesizer,
+    )
 
-    return AssistantController(
-        DemoRecognizer(parent),
-        DemoProvider(parent),
-        DemoSynthesizer(parent),
-        level_meter=LevelMeter(parent),
+    local_input = build_local_recognizer(parent)
+    local_output = build_local_synthesizer(parent)
+    controller = AssistantController(
+        local_input or DemoRecognizer(parent),
+        DesktopChatProvider(settings, parent) if settings is not None else DemoProvider(parent),
+        local_output or DemoSynthesizer(parent),
+        level_meter=None if local_input is not None else LevelMeter(parent),
         recorder=conversations,
         parent=parent,
     )
+    controller.set_voice_availability(
+        real_input=local_input is not None, real_output=local_output is not None
+    )
+    if settings is not None:
+        def apply_mode():
+            controller.set_live_mode(bool(settings.values["ai.providerId"]))
+
+        apply_mode()
+        def route_changed(key):
+            if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys"}:
+                controller.reset_model_turn()
+                apply_mode()
+
+        settings.changed.connect(route_changed)
+    return controller
 
 
 def create_engine(app, controller=None, conversations=None, settings=None):
@@ -87,23 +109,27 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
+    from nina.application.model_tools import ModelTools
     from nina.audio.devices import AudioDevices
     from nina.audio.mictest import MicTest
     from nina.core.history import HistoryController
+    from nina.interfaces.desktop.views.code_graph import CodeGraphViewModel
 
     # The engine is created first and the backend objects after it, both as
     # children of the application. Qt deletes children in creation order, so
     # the QML items are torn down before the objects they bind to.
     engine = QQmlApplicationEngine(app)
     conversations = conversations or build_conversations(app)
-    controller = controller or build_controller(app, conversations)
-    devices = AudioDevices(app)
     settings = settings or build_settings(app)
+    controller = controller or build_controller(app, conversations, settings)
+    devices = AudioDevices(app)
     wire_settings(settings, controller, conversations)
     ctx = engine.rootContext()
     ctx.setContextProperty("Assistant", controller)
     ctx.setContextProperty("Conversations", conversations)
     ctx.setContextProperty("Settings", settings)
+    ctx.setContextProperty("ModelTools", ModelTools(settings, app))
+    ctx.setContextProperty("CodeGraph", CodeGraphViewModel(PKG, app))
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)
     ctx.setContextProperty("MicTest", MicTest(settings, parent=app))

@@ -30,6 +30,7 @@ class AssistantController(QObject):
     progressChanged = Signal()
     pausedChanged = Signal()
     errorChanged = Signal()
+    voiceModeChanged = Signal()
 
     def __init__(
         self,
@@ -60,6 +61,10 @@ class AssistantController(QObject):
         self._paused = False
         self._error = ""
         self._speak_replies = True
+        self._live_mode = False
+        self._real_input = False
+        self._real_output = False
+        self._pending_conversation = None
 
         self._clock = QTimer(self)
         self._clock.setInterval(1000)
@@ -76,6 +81,8 @@ class AssistantController(QObject):
         self._tts.failed.connect(self._fail)
         if self._meter is not None:
             self._meter.level.connect(self._on_mic_level)
+        if hasattr(self._rec, 'level'):
+            self._rec.level.connect(self._on_mic_level)
 
     # ---- properties -----------------------------------------------------
     @Property(str, constant=True)
@@ -142,6 +149,24 @@ class AssistantController(QObject):
     def errorMessage(self) -> str:
         return self._error
 
+    @Property(bool, notify=voiceModeChanged)
+    def voicePreviewOnly(self) -> bool:
+        return self._live_mode and not self._real_input
+
+    def set_voice_availability(self, *, real_input: bool, real_output: bool) -> None:
+        self._real_input, self._real_output = real_input, real_output
+        self.voiceModeChanged.emit()
+
+    def reset_model_turn(self) -> None:
+        if self._state in (State.THINKING, State.LISTENING):
+            self.cancel()
+        elif self._state is State.SPEAKING:
+            self.stopSpeaking()
+
+    def set_live_mode(self, enabled: bool) -> None:
+        self._live_mode = enabled
+        self.voiceModeChanged.emit()
+
     # ---- lifecycle ------------------------------------------------------
     @Slot()
     def start(self) -> None:
@@ -156,7 +181,7 @@ class AssistantController(QObject):
     @Slot()
     def toggleMicrophone(self) -> None:
         """Hero button: start listening / send / interrupt depending on state."""
-        if self._state is State.IDLE:
+        if self._state is State.IDLE and not self.voicePreviewOnly and not (self._real_input and self._muted):
             self._begin_listening()
         elif self._state is State.LISTENING:
             self.stopAndSend()
@@ -193,6 +218,8 @@ class AssistantController(QObject):
         self._tts.set_rate(rate)
 
     def setInputDevice(self, device_id: str) -> None:
+        if hasattr(self._rec, "set_device_id"):
+            self._rec.set_device_id(device_id)
         if self._meter is not None and hasattr(self._meter, "set_device_id"):
             self._meter.set_device_id(device_id)
 
@@ -205,7 +232,9 @@ class AssistantController(QObject):
         self._muted = not self._muted
         self.mutedChanged.emit()
         if self._state is State.LISTENING:
-            if self._muted:
+            if self._muted and self._real_input:
+                self.cancel()
+            elif self._muted:
                 self._stop_meter()
                 self._set_level(0.0)
             else:
@@ -217,7 +246,10 @@ class AssistantController(QObject):
         if self._state is State.SPEAKING:
             self._tts.stop()
             self._set_paused(False)
-            self._begin_listening()
+            if self.voicePreviewOnly or (self._real_input and self._muted):
+                self._set_state(State.IDLE)
+            else:
+                self._begin_listening()
 
     @Slot()
     def togglePause(self) -> None:
@@ -243,6 +275,7 @@ class AssistantController(QObject):
         if not text or self._state not in (State.IDLE, State.ERROR):
             return
         self._error = ""
+        self.errorChanged.emit()
         self._begin_thinking(text)
 
     @Slot()
@@ -260,6 +293,8 @@ class AssistantController(QObject):
         self.elapsedChanged.emit()
         self._set_state(State.LISTENING)
         self._rec.start()
+        if self._state is not State.LISTENING:
+            return
         self._clock.start()
         if not self._muted:
             self._start_meter()
@@ -273,7 +308,10 @@ class AssistantController(QObject):
 
     def _begin_thinking(self, text: str) -> None:
         if self._state is not State.THINKING:  # a repeated final must not duplicate the entry
+            if hasattr(self._ai, "set_context") and hasattr(self._recorder, "model_context"):
+                self._ai.set_context(self._recorder.model_context())
             self._record("user", text)
+            self._pending_conversation = getattr(self._recorder, "currentId", None)
         self._user = text
         self.userTextChanged.emit()
         self._set_state(State.THINKING)
@@ -285,18 +323,25 @@ class AssistantController(QObject):
             self.partialTextChanged.emit()
 
     def _on_final(self, text: str) -> None:
-        if self._state is State.LISTENING or self._state is State.THINKING:
+        if self._state is State.LISTENING:
             self._begin_thinking(text)
 
     def _on_reply(self, text: str) -> None:
         if self._state is not State.THINKING:
             return
         self._reply = text
-        self._record("assistant", text)
+        if self._pending_conversation is not None and hasattr(self._recorder, "record_reply"):
+            try:
+                self._recorder.record_reply(self._pending_conversation, text)
+            except Exception:  # a store error must not suppress the model reply
+                pass
+        else:
+            self._record("assistant", text)
+        self._pending_conversation = None
         self.replyTextChanged.emit()
         self._spoken, self._total = 0, len(text.split())
         self.progressChanged.emit()
-        if not self._speak_replies:  # text-only: show the reply, don't speak it
+        if not self._speak_replies or (self._live_mode and not self._real_output):
             self._spoken = self._total
             self.progressChanged.emit()
             self._set_state(State.IDLE)

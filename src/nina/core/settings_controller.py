@@ -1,4 +1,5 @@
 """Qt face of the settings: exposed to QML as ``Settings``."""
+
 from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
@@ -15,7 +16,9 @@ class SettingsController(QObject):
     changed = Signal(str)  # key that changed; used to apply settings live
     keyStateChanged = Signal()
 
-    def __init__(self, store: SettingsStore, secrets: SecretStore, data_folder: str = "", parent=None):
+    def __init__(
+        self, store: SettingsStore, secrets: SecretStore, data_folder: str = "", parent=None
+    ):
         super().__init__(parent)
         self._store = store
         self._secrets = secrets
@@ -57,16 +60,70 @@ class SettingsController(QObject):
     # ---- values ---------------------------------------------------------
     @Slot(str, "QVariant", result=bool)
     def set(self, key: str, value) -> bool:
-        before = self._store.get(key) if key in self._store.all() else None
-        if not self._store.set(key, value):
+        before = self._store.all()
+        if key not in before:
             return False
-        if self._store.get(key) != before:
+        if key == "ai.providerId":
+            if not isinstance(value, str) or (
+                value and value not in {row["provider_id"] for row in self._providers}
+            ):
+                return False
+            if value != before[key]:
+                profiles = self._store.get("ai.providerConfigs")
+                if before[key]:
+                    profiles[before[key]] = {
+                        "model": before["ai.model"],
+                        "baseUrl": before["ai.baseUrl"],
+                    }
+                selected = profiles.get(value, {})
+                changes = {
+                    key: value,
+                    "ai.providerConfigs": profiles,
+                    "ai.cloudApproved": False,
+                    "ai.model": selected.get("model", ""),
+                    "ai.baseUrl": selected.get("baseUrl", ""),
+                }
+            else:
+                return True
+        elif key in {"ai.model", "ai.baseUrl"} and value != before[key]:
+            changes = {key: value, "ai.cloudApproved": False}
+        elif key == "ai.cloudApproved" and value is True:
+            if self.currentProvider.get("provider_type") != "cloud":
+                return False
+            changes = {key: value}
+        elif key in {"ai.keys", "ai.providerConfigs"}:
+            return False
+        else:
+            changes = {key: value}
+
+        if not self._store.update(changes):
+            return False
+        updated = self._store.all()
+        changed_keys = [item for item in changes if updated[item] != before[item]]
+        if changed_keys:
             self.valuesChanged.emit()
-            self.changed.emit(key)
+            for item in changed_keys:
+                self.changed.emit(item)
             if key == "ai.providerId":
                 self._set_key_error("")
                 self.keyStateChanged.emit()
         return True
+
+    def api_key_for_active_provider(self) -> str:
+        """Backend only; never exposed to QML."""
+        entry = self._entry()
+        if entry is None:
+            return ""
+        pid = self._store.get("ai.providerId")
+        # Constrain lookup to this exact provider; a tampered JSON reference cannot
+        # borrow another provider's credential.
+        if pid == "custom_openai_compatible" and (
+            not entry.get("endpoint") or entry["endpoint"] != self._store.get("ai.baseUrl")
+        ):
+            raise SecretStoreUnavailable("The saved key belongs to a different endpoint.")
+        if entry["ref"] != f"nina/ai/{pid}":
+            raise SecretStoreUnavailable("Reset this provider's API key in Settings.")
+        return self._secrets.get(entry["ref"]) or ""
 
     # ---- API key (OS credential manager only) ---------------------------
     @Property(bool, constant=True)
@@ -104,6 +161,17 @@ class SettingsController(QObject):
         if not secret:
             self._set_key_error("Enter a key to save.")
             return False
+        endpoint = self._store.get("ai.baseUrl") if pid == "custom_openai_compatible" else ""
+        if pid == "custom_openai_compatible":
+            from nina.integrations.ai.providers.cloud import cloud_request
+
+            try:
+                cloud_request(
+                    pid, endpoint, "model", secret, [{"role": "user", "content": "check"}]
+                )
+            except ValueError as error:
+                self._set_key_error(str(error))
+                return False
         ref = f"nina/ai/{pid}"
         try:
             self._secrets.set(ref, secret)
@@ -111,7 +179,7 @@ class SettingsController(QObject):
             self._set_key_error(str(exc))
             return False
         keys = self._store.get("ai.keys")
-        keys[pid] = {"ref": ref, "hint": mask(secret)}
+        keys[pid] = {"ref": ref, "hint": mask(secret), "endpoint": endpoint}
         self._store.set("ai.keys", keys)
         self._key_error = ""
         self.valuesChanged.emit()
@@ -126,7 +194,8 @@ class SettingsController(QObject):
         if not entry:
             return
         try:
-            self._secrets.delete(entry["ref"])
+            if entry["ref"] == f"nina/ai/{pid}":
+                self._secrets.delete(entry["ref"])
         except SecretStoreUnavailable as exc:
             self._set_key_error(str(exc))
             return  # keep the reference: the secret may still exist

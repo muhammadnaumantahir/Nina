@@ -113,7 +113,7 @@ A Web UI is explicitly outside V1 scope. The backend, SPS, Brain, Model Gateway 
 The repository code graph belongs to L4 Knowledge:
 `sps/layers/knowledge/modules/code_knowledge_graph/`.
 
-The first slice implements Python parsing, index assembly and internal import relationships. It reports package-relative paths, definitions, dependencies and parse issues without executing indexed code. Persistent storage, historical comparison, interactive queries and visualization are not implemented yet.
+The first slice implements Python parsing, index assembly and internal import relationships. It reports package-relative paths, definitions, dependencies and parse issues without executing indexed code. The desktop Code Graph now exposes searchable current modules, symbols and incoming/outgoing imports. Persistent snapshots and historical growth remain separate.
 
 Run `python -m nina.sps components` to inspect the L1–L10 hierarchy and `python -m nina.sps code-graph` to export Nina's static Python graph. Neither command uses an API. The graph describes code structure; a separate L5 Experience audit timeline will record why a change was made, its evidence, test outcome, and activation or rollback.
 
@@ -162,5 +162,21 @@ and log the result without a desktop restart. The exact task is not frozen here.
   L9 Verification must both pass before activation. L10 executes only approved capabilities.
 - Read approved sources as untrusted data. Research needs scoped sources, limits, and a stop
   control. Keep research separate from promotion; it cannot modify core, policy, or test gates.
-- The terminal Model Gateway supports local Ollama model listing and text requests. Desktop
-  model wiring, speech recognition/synthesis, skill activation and research runs are separate milestones.
+- The desktop now supports loopback Ollama and explicit cloud API routes, optional local speech,
+  and read-only Code Graph inspection. Governed skill activation, research runs and experimental
+  results are separate milestones.
+
+
+## 12. Desktop live providers
+
+`application/model_selection.py` is the composition boundary for building requests from the
+active settings and cloud codecs. `application/model_transport.py` handles cancelable Qt IO
+with transfer deadlines, a response bound, TLS defaults, and no redirects. Neither module
+tries a second route after failure. Built-in API keys are sent only to the vendor endpoint;
+custom keys are bound to the configured HTTPS endpoint. The user must approve cloud requests
+for the active selection. A local key is never needed to reach loopback Ollama.
+
+The controller includes a bounded window of the active conversation and writes a reply to the
+conversation that originated the request. It does not send background conversations or files.
+Switching the selected model route cancels the pending turn. Offline microphone capture
+and SAPI playback are optional speech integrations, not part of the model routing subsystem.
