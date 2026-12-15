@@ -6,6 +6,7 @@ import QtQuick.Layouts
 Item {
     id: root
     property string tab: "voice"
+    onTabChanged: scroller.contentY = 0
     readonly property var v: Settings.values
     readonly property var prov: Settings.currentProvider
     readonly property real colWidth: Math.min(Math.max(260, width - tabs.width - 52), 820)
@@ -88,7 +89,7 @@ Item {
             spacing: 4
             Text { text: "Settings"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 24; bottomPadding: 12 }
             Tab { key: "voice"; label: "Voice & Audio"; icon: "mic" }
-            Tab { key: "ai"; label: "AI Configuration"; icon: "chat" }
+            Tab { key: "ai"; label: "Models & API"; icon: "chat" }
             Tab { key: "general"; label: "General"; icon: "settings" }
         }
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line1 }
@@ -117,6 +118,10 @@ Item {
                 width: parent.width
                 spacing: 0
                 Text { text: "Voice & Audio"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 28; bottomPadding: 14 }
+                Banner {
+                    visible: Assistant.voicePreviewOnly
+                    text: "Text chat works now. For offline speech input, set up whisper.cpp and a local speech model, then restart Nina."
+                }
                 SettingRow {
                     width: parent.width
                     title: "Microphone"
@@ -188,7 +193,7 @@ Item {
                 visible: root.tab === "ai"
                 width: parent.width
                 spacing: 0
-                Text { text: "AI Workspace"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 31; bottomPadding: 14 }
+                Text { text: "Models & API"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 31; bottomPadding: 14 }
                 Banner {
                     text: !root.v["ai.providerId"]
                         ? "Preview mode uses scripted replies. Choose Ollama for local chat or an API provider for cloud chat."
@@ -197,6 +202,7 @@ Item {
                           : "ON DEVICE  •  Messages stay on this computer. Nina will not fall back to cloud."
                 }
                 Item { width: 1; height: 12 }
+                SectionTitle { text: "1. Choose where Nina runs" }
                 SettingRow {
                     width: parent.width
                     title: "Provider"
@@ -208,9 +214,25 @@ Item {
                         onPicked: function (val) { Settings.set("ai.providerId", val) }
                     }
                 }
+                RowLayout {
+                    visible: root.v["ai.providerId"] === "ollama"
+                    height: 44
+                    spacing: 10
+                    Toggle {
+                        id: advancedAddress
+                        checked: !!root.v["ai.baseUrl"]
+                        accessibleName: "Show advanced Ollama address"
+                        onToggled: function (on) { checked = on }
+                    }
+                    Text {
+                        text: "Show advanced Ollama address"
+                        color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 12
+                    }
+                }
+                SectionTitle { visible: !!root.v["ai.providerId"]; text: "2. Pick your model" }
                 SettingRow {
                     width: parent.width
-                    visible: root.v["ai.providerId"] === "ollama" || root.v["ai.providerId"] === "custom_openai_compatible"
+                    visible: root.v["ai.providerId"] === "custom_openai_compatible" || (root.v["ai.providerId"] === "ollama" && advancedAddress.checked)
                     title: "Server address"
                     description: root.v["ai.providerId"] === "ollama" ? "Leave blank to use local Ollama on port 11434." : "HTTPS base URL for your OpenAI-compatible service."
                     TextBox {
@@ -226,8 +248,11 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    title: "Model"
-                    description: "The model name to request."
+                    visible: !!root.v["ai.providerId"]
+                    title: "Model name"
+                    description: root.v["ai.providerId"] === "ollama"
+                        ? "Enter a tag to download, or select an installed model below."
+                        : "Use the exact model ID from your provider."
                     TextBox {
                         width: 300
                         enabled: root.v["ai.providerId"] !== ""
@@ -235,6 +260,31 @@ Item {
                         accessibleName: "Model"
                         text: root.v["ai.model"]
                         onCommitted: function (t) { Settings.set("ai.model", t) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Installed models"
+                    description: "Start Ollama, then find a model on this computer. Downloads use internet and disk space."
+                    Column {
+                        spacing: 8
+                        Row {
+                            spacing: 8
+                            AppButton { text: "Find models"; enabled: !ModelTools.busy; onClicked: ModelTools.listModels() }
+                            AppButton {
+                                text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
+                                onClicked: ModelTools.pullModel(root.v["ai.model"])
+                            }
+                        }
+                        Select {
+                            width: 260; visible: ModelTools.models.length > 0
+                            options: Array.from(ModelTools.models, function (model) { return {label: model, value: model} })
+                            current: root.v["ai.model"]
+                            accessibleName: "Installed model"
+                            placeholder: "Select installed model"
+                            onPicked: function (model) { Settings.set("ai.model", model) }
+                        }
                     }
                 }
                 SettingRow {
@@ -277,7 +327,7 @@ Item {
                         : "No secure credential storage was found, so API keys can't be saved. Nina won't fall back to storing them in a file."
                 }
                 Item { width: 1; height: 18 }
-                SectionTitle { text: "Connection & privacy"; visible: root.v["ai.providerId"] !== "" }
+                SectionTitle { text: "3. Privacy & connection test"; visible: root.v["ai.providerId"] !== "" }
                 SettingRow {
                     width: parent.width
                     visible: root.prov.provider_type === "cloud"
@@ -293,7 +343,9 @@ Item {
                     width: parent.width
                     visible: root.v["ai.providerId"] !== ""
                     title: "Test selected model"
-                    description: "Sends only a short test prompt. A cloud test may use API credits."
+                    description: root.prov.provider_type === "cloud"
+                        ? "Sends a short test prompt. This may use API credits."
+                        : "Sends a short test prompt to Ollama on this computer."
                     Row {
                         spacing: 8
                         AppButton {
@@ -302,31 +354,6 @@ Item {
                             onClicked: ModelTools.testConnection()
                         }
                         AppButton { text: "Cancel"; visible: ModelTools.busy; onClicked: ModelTools.cancel() }
-                    }
-                }
-                SettingRow {
-                    width: parent.width
-                    visible: root.v["ai.providerId"] === "ollama"
-                    title: "Installed models"
-                    description: "Refresh the local model list, or download the model tag entered above. Downloads use internet and disk space."
-                    Column {
-                        spacing: 8
-                        Row {
-                            spacing: 8
-                            AppButton { text: "Refresh"; enabled: !ModelTools.busy; onClicked: ModelTools.listModels() }
-                            AppButton {
-                                text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
-                                onClicked: ModelTools.pullModel(root.v["ai.model"])
-                            }
-                        }
-                        Select {
-                            width: 260; visible: ModelTools.models.length > 0
-                            options: Array.from(ModelTools.models, function (model) { return {label: model, value: model} })
-                            current: root.v["ai.model"]
-                            accessibleName: "Installed model"
-                            placeholder: "Select installed model"
-                            onPicked: function (model) { Settings.set("ai.model", model) }
-                        }
                     }
                 }
                 Banner { visible: ModelTools.message !== ""; warn: ModelTools.hasError; text: ModelTools.message }

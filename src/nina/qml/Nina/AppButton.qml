@@ -10,9 +10,13 @@ Rectangle {
     signal clicked()
     implicitHeight: 44
     implicitWidth: row.implicitWidth + 40
+    activeFocusOnTab: true
+    opacity: enabled ? 1 : 0.5
+    Keys.onReturnPressed: if (enabled) clicked()
+    Keys.onSpacePressed: if (enabled) clicked()
     radius: Theme.radiusControl
     color: primary ? "transparent" : (mouse.containsMouse ? Theme.s3 : Theme.s2)
-    border.color: primary ? Qt.rgba(1, 1, 1, 0.25) : (danger ? Qt.rgba(1, 0.42, 0.48, 0.3) : Theme.line2)
+    border.color: activeFocus ? Theme.cyan : primary ? Qt.rgba(1, 1, 1, 0.25) : (danger ? Qt.rgba(1, 0.42, 0.48, 0.3) : Theme.line2)
     gradient: primary ? grad : null
     Behavior on color { ColorAnimation { duration: Theme.durHover } }
     Gradient {

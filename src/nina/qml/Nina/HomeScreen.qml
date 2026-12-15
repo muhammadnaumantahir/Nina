@@ -2,19 +2,44 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 
-// Home: Nina's primary, voice-first screen (design spec, screens 01–04).
+// One workspace for demo, local models, and API providers.
 Item {
     id: root
     readonly property string s: Assistant.state
-    readonly property bool tight: stage.height < 400
-    readonly property bool voiceUnavailable: typeof Assistant.voicePreviewOnly === "undefined" || Assistant.voicePreviewOnly
+    readonly property bool voiceUnavailable: Assistant.voicePreviewOnly
     readonly property string providerId: Settings.values["ai.providerId"] || ""
-    readonly property bool liveWorkspace: (providerId !== "" && providerId !== "demo")
-                                          || (typeof Assistant.voicePreviewOnly !== "undefined" && Assistant.voicePreviewOnly)
+    readonly property bool preview: providerId === ""
+    readonly property bool localRoute: providerId === "ollama"
+    readonly property bool cloudAllowed: !!Settings.values["ai.cloudApproved"]
+    readonly property string model: Settings.values["ai.model"] || ""
+    readonly property string routeTitle: preview ? "Demo preview"
+        : (localRoute ? "On device" : Settings.currentProvider.display_name || "API provider")
+    readonly property string routeDetail: preview ? "Sample replies · no model connected"
+        : !model ? "Choose a model to start"
+        : Settings.currentProvider.credential_required && !Settings.hasApiKey ? "Add your API key"
+        : !localRoute && !cloudAllowed ? "Cloud requests are off" : model
     readonly property bool compactWorkspace: width < 850 || height < 660
-    function focusInput() {
-        if (liveWorkspace) prompt.forceActiveFocus()
-        else idleInput.focusInput()
+    readonly property bool readyForText: s === "idle" || s === "error"
+    property string initialDraft: ""
+    signal draftEdited(string value)
+    signal openModelSetup()
+    signal openVoiceSettings()
+    function focusInput() { prompt.forceActiveFocus() }
+    function clearDraft() { prompt.text = ""; root.draftEdited("") }
+    function resetDraft() { clearDraft(); focusInput() }
+    function startNewChat() {
+        if (!readyForText) return
+        Conversations.newConversation()
+        if (s === "error") Assistant.dismissError()
+        resetDraft()
+    }
+    Component.onCompleted: prompt.text = initialDraft
+
+    component Label: Text {
+        color: Theme.t3
+        font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
+        font.capitalization: Font.AllUppercase
+        textFormat: Text.PlainText
     }
 
     component ConsoleButton: Controls.Button {
@@ -46,313 +71,9 @@ Item {
         strength: s === "listening" ? 0.14 : (s === "idle" ? 0.10 : 0.12)
     }
 
-    RibbonField {
-        id: viz
-        visible: !root.liveWorkspace
-        anchors { top: parent.top; topMargin: 16; left: parent.left; right: parent.right }
-        height: Math.max(220, Math.min(520, root.height * 0.40))
-        vizState: root.s
-        level: Assistant.level
-        muted: Assistant.muted
-        reduceMotion: Settings.values["general.reduceMotion"]
-    }
-
-    component Panel: Item {
-        property bool active: false
-        anchors.fill: parent
-        opacity: active ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Theme.durPanel; easing.type: Easing.InOutCubic } }
-    }
-    component Label: Text {
-        color: Theme.t3
-        font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3
-        font.capitalization: Font.AllUppercase
-    }
-    component Display: Text {
-        color: Theme.t1
-        font.family: Theme.fontDisplay; font.pixelSize: root.tight ? 36 : 46; font.weight: Font.Light
-        font.letterSpacing: -0.6
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-    }
-
-    Item {
-        id: stage
-        visible: !root.liveWorkspace
-        anchors { top: viz.bottom; topMargin: -4; left: parent.left; right: parent.right; bottom: parent.bottom }
-
-        // ---------------- idle / initializing / error ----------------
-        Panel {
-            active: root.s === "idle" || root.s === "initializing" || root.s === "error" || root.s === "disconnected"
-            ColumnLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: Math.min(parent.width - 80, 700)
-                spacing: 0
-                Label {
-                    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 14
-                    color: root.s === "error" ? Theme.err : Theme.t3
-                    text: root.s === "initializing" ? "Getting ready" : root.s === "error" ? "Something went wrong"
-                        : (function () { var h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening" })()
-                }
-                Display {
-                    Layout.fillWidth: true
-                    text: root.s === "initializing" ? "Waking up…" : root.s === "error" ? "I couldn’t do that." : "Hello, " + Assistant.userName + ". I’m Nina."
-                }
-                Text {
-                    visible: !root.tight
-                    Layout.fillWidth: true; Layout.topMargin: 14
-                    horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 16; lineHeight: 1.45
-                    text: root.s === "error" ? Assistant.errorMessage
-                        : root.s === "initializing" ? "Checking your audio devices."
-                        : "Try the voice controls or type below. This preview uses sample responses."
-                }
-                RowLayout {
-                    visible: root.s === "idle" && !root.tight
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 18
-                    spacing: 10
-                    component Badge: Rectangle {
-                        property string text: ""
-                        property bool ok: false
-                        implicitHeight: 24; implicitWidth: bt.implicitWidth + 22; radius: 12
-                        color: ok ? Qt.rgba(0.24, 0.86, 0.59, 0.10) : Qt.rgba(1, 1, 1, 0.05)
-                        Text { id: bt; anchors.centerIn: parent; text: parent.text; color: parent.ok ? Theme.ok : Theme.t2
-                               font.family: Theme.fontUi; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    }
-                    Badge { text: "Voice preview" }
-                    Badge { text: "Sample responses" }
-                }
-                MicButton {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 14 : 26
-                    size: root.tight ? 68 : 88
-                    kind: root.s === "error" ? "error" : (root.s === "initializing" ? "muted" : "idle")
-                    caption: root.s === "error" ? "Dismiss" : "Click to talk"
-                    accessibleName: "Start talking"
-                    enabled: root.s !== "initializing"
-                    onClicked: root.s === "error" ? Assistant.dismissError() : Assistant.toggleMicrophone()
-                }
-                PillInput {
-                    id: idleInput
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 14
-                    Layout.preferredWidth: Math.min(680, parent.width)
-                    enabledInput: root.s === "idle"
-                    onSubmitted: function (text) { Assistant.submitText(text) }
-                }
-                RowLayout {
-                    visible: !root.tight && Settings.values["general.showShortcutHints"]
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 18
-                    spacing: 22
-                    component Hint: RowLayout {
-                        property string key: ""
-                        property string key2: ""
-                        property string label: ""
-                        spacing: 8
-                        KeyCap { text: parent.key }
-                        KeyCap { visible: parent.key2 !== ""; text: parent.key2 }
-                        Text { text: parent.label; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13 }
-                    }
-                    Hint { key: "Space"; label: "talk" }
-                    Hint { key: "Esc"; label: "stop" }
-                    Hint { key: "Ctrl"; key2: "K"; label: "type" }
-                }
-            }
-        }
-
-        // ---------------- listening ----------------
-        Panel {
-            active: root.s === "listening"
-            ColumnLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: Math.min(parent.width - 80, 780)
-                spacing: 0
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 14
-                    spacing: 14
-                    Rectangle { width: 8; height: 8; radius: 4; color: Assistant.muted ? Theme.warn : Theme.cyan }
-                    Label { color: Assistant.muted ? Theme.warn : Theme.cyan; text: Assistant.muted ? "Muted" : "Listening" }
-                    Text { text: "·"; color: Theme.t4 }
-                    Text { text: Assistant.elapsedText; color: Theme.t2; font.family: Theme.fontDisplay; font.pixelSize: 15; font.letterSpacing: 0.6 }
-                }
-                Display { Layout.fillWidth: true; text: Assistant.muted ? "Microphone muted." : "I’m listening." }
-                Text {
-                    visible: !root.tight
-                    Layout.fillWidth: true; Layout.topMargin: 16; Layout.preferredHeight: 66
-                    horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 2
-                    color: Theme.t2; font.family: Theme.fontDisplay; font.pixelSize: 21; font.weight: Font.Light; lineHeight: 1.4
-                    text: Assistant.partialText + (Assistant.partialText !== "" ? " ▏" : "")
-                }
-                Waveform {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 8 : 12
-                    Layout.preferredWidth: 520; Layout.preferredHeight: 48
-                    mode: "live"; level: Assistant.muted ? 0 : Assistant.level
-                    running: root.s === "listening"
-                }
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 10 : 22
-                    spacing: 44
-                    RoundButton { icon: Assistant.muted ? "mic" : "micoff"; caption: Assistant.muted ? "Unmute" : "Mute"; active: Assistant.muted; onClicked: Assistant.toggleMute() }
-                    MicButton { kind: "listening"; size: root.tight ? 68 : 88; caption: "Stop & send"; accessibleName: "Stop listening and send"; onClicked: Assistant.stopAndSend() }
-                    RoundButton { icon: "x"; caption: "Cancel"; onClicked: Assistant.cancel() }
-                }
-            }
-        }
-
-        // ---------------- thinking ----------------
-        Panel {
-            active: root.s === "thinking"
-            ColumnLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: Math.min(parent.width - 80, 820)
-                spacing: 0
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 14
-                    spacing: 12
-                    Label { color: Theme.violet; text: "Thinking" }
-                    Row {
-                        spacing: 5
-                        Repeater {
-                            model: 3
-                            Rectangle {
-                                width: 6; height: 6; radius: 3; color: Theme.violet
-                                SequentialAnimation on opacity {
-                                    running: root.s === "thinking"; loops: Animation.Infinite
-                                    PauseAnimation { duration: index * 180 }
-                                    NumberAnimation { from: 0.25; to: 1; duration: 420 }
-                                    NumberAnimation { from: 1; to: 0.25; duration: 420 }
-                                    PauseAnimation { duration: (2 - index) * 180 }
-                                }
-                            }
-                        }
-                    }
-                }
-                Display { Layout.fillWidth: true; text: "Let me think that through." }
-                Rectangle {
-                    visible: !root.tight
-                    Layout.fillWidth: true; Layout.topMargin: 24
-                    implicitHeight: said.implicitHeight + 52
-                    radius: Theme.radiusCard; color: Qt.rgba(0.086, 0.114, 0.165, 0.85); border.color: Theme.line1
-                    ColumnLayout {
-                        anchors.fill: parent; anchors.margins: 24; spacing: 10
-                        Label { text: "You said" }
-                        Text {
-                            id: said
-                            Layout.fillWidth: true; wrapMode: Text.WordWrap
-                            text: "“" + Assistant.userText + "”"
-                            color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 21; font.weight: Font.Light; lineHeight: 1.4
-                        }
-                    }
-                }
-                Item {  // refined indeterminate progress — no percentages
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 24
-                    Layout.preferredWidth: 520; Layout.preferredHeight: 3
-                    Rectangle { anchors.fill: parent; radius: 1.5; color: Theme.s3 }
-                    Item {
-                        anchors.fill: parent; clip: true
-                        Rectangle {
-                            id: sweep
-                            width: 180; height: 3; radius: 1.5
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: "transparent" }
-                                GradientStop { position: 0.5; color: Theme.violet }
-                                GradientStop { position: 1; color: "transparent" }
-                            }
-                            SequentialAnimation on x {
-                                running: root.s === "thinking"; loops: Animation.Infinite
-                                NumberAnimation { from: -180; to: 520; duration: 1900; easing.type: Easing.InOutCubic }
-                            }
-                        }
-                    }
-                }
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 14
-                    Layout.preferredWidth: 520
-                    Text { text: "✓  Heard you"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.Medium }
-                    Item { Layout.fillWidth: true }
-                    Text { text: "●  Understanding"; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.Medium }
-                    Item { Layout.fillWidth: true }
-                    Text { text: "Composing a reply"; color: Theme.t4; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.Medium }
-                }
-                AppButton {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 12 : 26
-                    text: "Cancel request"; icon: "x"; color: "transparent"
-                    onClicked: Assistant.cancel()
-                }
-            }
-        }
-
-        // ---------------- speaking ----------------
-        Panel {
-            active: root.s === "speaking"
-            ColumnLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: Math.min(parent.width - 80, 1180)
-                spacing: 0
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 16
-                    spacing: 14
-                    Row {
-                        spacing: 3
-                        Repeater {
-                            model: 5
-                            Rectangle {
-                                width: 3; radius: 1.5; anchors.verticalCenter: parent.verticalCenter
-                                color: index % 2 ? Theme.violet : Theme.cyan
-                                height: 6 + 10 * Math.abs(Math.sin(Assistant.level * 6 + index * 1.3))
-                            }
-                        }
-                    }
-                    Label { color: Theme.violet; text: "Speaking" }
-                    Text { text: "·"; color: Theme.t4 }
-                    Text { text: "Voice preview"; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13 }
-                }
-                Text {
-                    id: transcript
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    textFormat: Text.StyledText
-                    font.family: Theme.fontDisplay; font.pixelSize: root.tight ? 21 : 27; font.weight: Font.Light; lineHeight: 1.4
-                    color: Theme.t4
-                    text: {
-                        var w = Assistant.replyText.split(" "), out = []
-                        for (var i = 0; i < w.length; i++) {
-                            var c = i < Assistant.spokenWords ? "#F2F5FA" : (i === Assistant.spokenWords ? "#2FE0F5" : "#475268")
-                            const word = w[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                            out.push("<font color='" + c + "'>" + word + "</font>")
-                        }
-                        return out.join(" ")
-                    }
-                }
-                Waveform {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 10 : 22
-                    Layout.preferredWidth: 520; Layout.preferredHeight: 40
-                    mode: "playback"; progress: Assistant.progress; accent: Theme.cyan; accent2: Theme.violet
-                }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6
-                    text: Assistant.spokenWords + " / " + Assistant.totalWords + " words"
-                    color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
-                }
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter; Layout.topMargin: root.tight ? 8 : 16
-                    spacing: 44
-                    RoundButton { icon: Assistant.paused ? "play" : "pause"; caption: Assistant.paused ? "Resume" : "Pause"; onClicked: Assistant.togglePause() }
-                    MicButton { kind: "speaking"; size: root.tight ? 68 : 88; caption: "Interrupt & talk"; accessibleName: "Interrupt Nina and talk"; onClicked: Assistant.interrupt() }
-                    RoundButton { icon: "stop"; caption: "Stop"; onClicked: Assistant.stopSpeaking() }
-                }
-            }
-        }
-    }
-    // Real-provider workspace. The voice preview remains a separate, explicitly labelled mode.
     Item {
         id: textWorkspace
         objectName: "homeTextWorkspace"
-        visible: root.liveWorkspace
         anchors.fill: parent
 
         ColumnLayout {
@@ -368,7 +89,8 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.compactWorkspace ? 92 : 128
+                visible: textTranscript.count === 0
+                Layout.preferredHeight: root.compactWorkspace ? 96 : 140
                 radius: 23
                 border.color: Qt.rgba(0.52, 0.65, 1, 0.21)
                 clip: true
@@ -397,10 +119,10 @@ Item {
                               leftMargin: root.compactWorkspace ? 22 : 30 }
                     width: parent.width - 44
                     spacing: 5
-                    Label { color: "#A6D8ED"; text: "Nina / Assistant workspace" }
+                    Label { color: "#A6D8ED"; text: "Your desktop assistant" }
                     Text {
                         Layout.fillWidth: true
-                        text: "A little space to think."
+                        text: "What can I help you with?"
                         color: Theme.t1; font.family: Theme.fontDisplay
                         font.pixelSize: root.compactWorkspace ? 26 : 36
                         font.weight: Font.DemiBold; font.letterSpacing: -0.7
@@ -408,7 +130,7 @@ Item {
                     }
                     Text {
                         visible: !root.compactWorkspace
-                        text: "Write, plan, and explore in a focused conversation."
+                        text: "Ask a question, start a plan, or talk it through."
                         color: "#B6C6DD"; font.family: Theme.fontUi; font.pixelSize: 13
                     }
                 }
@@ -446,28 +168,48 @@ Item {
                             color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14
                             font.weight: Font.DemiBold; elide: Text.ElideRight
                         }
-                        Rectangle {
-                            visible: root.width >= 600
-                            Layout.preferredWidth: routeLabel.implicitWidth + 19
-                            Layout.preferredHeight: 26
-                            color: "#1A2435"; border.color: "#2C3B52"; radius: 13
-                            Text {
-                                id: routeLabel
-                                anchors.centerIn: parent
-                                text: root.providerId === "ollama" ? "Local • Ollama" : root.providerId ? "API provider" : "Provider setup"
-                                color: "#AACAE8"; font.family: Theme.fontUi; font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                            }
-                        }
                         ConsoleButton {
-                            text: root.width < 600 ? "+" : "+  New chat"
-                            enabled: root.s === "idle" || root.s === "error"
+                            text: "+ New chat"
+                            enabled: root.readyForText
                             Accessible.name: "New chat"
-                            onClicked: {
-                                Conversations.newConversation()
-                                if (root.s === "error") Assistant.dismissError()
-                                prompt.text = ""
-                                prompt.forceActiveFocus()
+                            Controls.ToolTip.visible: hovered && Settings.values["general.showShortcutHints"]
+                            Controls.ToolTip.text: "New chat (Ctrl+N)"
+                            onClicked: root.startNewChat()
+                        }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 50
+                        radius: 12
+                        color: "#141F2E"
+                        border.color: "#283A4C"
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
+                            spacing: 10
+                            Rectangle {
+                                width: 7; height: 7; radius: 4
+                                color: root.preview ? "#9EAAC2" : root.localRoute ? "#78E7F2" : "#C5B8FF"
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.routeTitle
+                                    textFormat: Text.PlainText; elide: Text.ElideRight
+                                    color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 12; font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.routeDetail
+                                    textFormat: Text.PlainText; elide: Text.ElideRight
+                                    color: "#A9B7CC"; font.family: Theme.fontUi; font.pixelSize: 11
+                                }
+                            }
+                            ConsoleButton {
+                                objectName: "homeModelSetup"
+                                text: root.preview ? "Set up AI" : "Model settings"
+                                onClicked: root.openModelSetup()
                             }
                         }
                     }
@@ -487,40 +229,12 @@ Item {
                         onCountChanged: Qt.callLater(function () {
                             if (textTranscript.visible) textTranscript.positionViewAtEnd()
                         })
-                        delegate: Item {
-                            width: ListView.view.width - 8
-                            implicitHeight: messageCard.height
-                            readonly property bool mine: model.sender === "user"
-
-                            Rectangle {
-                                id: messageCard
-                                anchors { top: parent.top; right: parent.mine ? parent.right : undefined
-                                          left: parent.mine ? undefined : parent.left }
-                                width: Math.min(parent.width, Math.max(180, parent.width * 0.82))
-                                height: messageContent.implicitHeight + 20
-                                radius: 13
-                                color: parent.mine ? "#192C3A" : "#172131"
-                                border.color: parent.mine ? "#2C505E" : "#29374C"
-                                ColumnLayout {
-                                    id: messageContent
-                                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
-                                    spacing: 4
-                                    Label {
-                                        color: model.sender === "user" ? "#84DCEA" : "#C1B6FC"
-                                        text: model.sender === "user" ? "You" : "Nina"
-                                    }
-                                    TextEdit {
-                                        Layout.fillWidth: true
-                                        readOnly: true; selectByMouse: true
-                                        textFormat: TextEdit.PlainText; wrapMode: TextEdit.Wrap
-                                        text: model.text
-                                        color: Theme.t1; selectionColor: "#355A79"
-                                        font.family: Theme.fontUi; font.pixelSize: 14
-                                        Accessible.role: Accessible.StaticText
-                                        Accessible.name: (model.sender === "user" ? "You: " : "Nina: ") + model.text
-                                    }
-                                }
-                            }
+                        delegate: MessageBubble {
+                            width: ListView.view.width - 10
+                            maxWidth: Math.min(740, width * 0.88)
+                            sender: model.sender
+                            text: model.text
+                            time: model.time
                         }
 
                         ColumnLayout {
@@ -531,31 +245,32 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                                text: "What’s on your mind?"
+                                text: "Start a conversation"
                                 color: Theme.t1; font.family: Theme.fontDisplay
                                 font.pixelSize: root.compactWorkspace ? 23 : 29
                             }
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                                text: "Ask a question or start with an idea."
+                                text: root.preview ? "Try a starter below. Preview uses sample replies." : "Type a message or pick a starter below."
                                 color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 13
                             }
                             RowLayout {
-                                visible: root.width >= 570 && textTranscript.height >= 145
+                                visible: root.width >= 570 && textTranscript.height >= 110
+                                enabled: root.readyForText && prompt.text.trim().length === 0
                                 Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 3
                                 spacing: 7
                                 ConsoleButton {
                                     text: "Plan my week"
-                                    onClicked: { prompt.text = "Help me plan my week."; prompt.forceActiveFocus() }
+                                    onClicked: { prompt.useStarter("Help me plan my week.") }
                                 }
                                 ConsoleButton {
                                     text: "Explain a concept"
-                                    onClicked: { prompt.text = "Help me understand "; prompt.forceActiveFocus() }
+                                    onClicked: { prompt.useStarter("Help me understand ") }
                                 }
                                 ConsoleButton {
                                     text: "Draft a message"
-                                    onClicked: { prompt.text = "Help me write a message to "; prompt.forceActiveFocus() }
+                                    onClicked: { prompt.useStarter("Help me write a message to ") }
                                 }
                             }
                         }
@@ -575,10 +290,21 @@ Item {
                             visible: root.s === "error" || root.s === "listening"
                             Layout.fillWidth: true
                             Layout.maximumHeight: 39
-                            text: root.s === "error" ? Assistant.errorMessage : Assistant.partialText || "Listening…"
+                            text: root.s === "error" ? Assistant.errorMessage
+                                : Assistant.partialText || ("Listening…  " + Assistant.elapsedText)
                             textFormat: Text.PlainText
                             color: root.s === "error" ? "#FFA7AF" : "#8CE7F4"; font.family: Theme.fontUi; font.pixelSize: 12
                             wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 2
+                        }
+                        ConsoleButton {
+                            visible: root.s === "speaking"
+                            text: Assistant.paused ? "Resume" : "Pause"
+                            onClicked: Assistant.togglePause()
+                        }
+                        ConsoleButton {
+                            visible: root.s === "error" && !root.preview
+                            text: "Model settings"
+                            onClicked: root.openModelSetup()
                         }
                         ConsoleButton {
                             text: root.s === "error" ? "Dismiss" : root.s === "speaking" ? "Stop" : "Cancel"
@@ -603,7 +329,13 @@ Item {
                                 id: prompt
                                 objectName: "homeTextComposer"
                                 Layout.fillWidth: true; Layout.fillHeight: true
-                                enabled: root.s === "idle" || root.s === "error"
+                                enabled: root.s !== "initializing"
+                                onTextChanged: root.draftEdited(text)
+                                function useStarter(value) {
+                                    forceActiveFocus()
+                                    text = value
+                                    cursorPosition = length
+                                }
                                 placeholderText: "Message Nina…"
                                 placeholderTextColor: "#9EAAC2"
                                 color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14
@@ -614,9 +346,11 @@ Item {
                                 selectByMouse: true
                                 function submit() {
                                     const message = text.trim()
-                                    if (!enabled || message.length === 0) return
+                                    if (!root.readyForText || message.length === 0) return
                                     text = ""
+                                    root.draftEdited("")
                                     Assistant.submitText(message)
+                                    forceActiveFocus()
                                 }
                                 Keys.priority: Keys.BeforeItem
                                 Keys.onPressed: function (event) {
@@ -635,14 +369,16 @@ Item {
                             }
                             ConsoleButton {
                                 visible: !root.voiceUnavailable
-                                text: root.s === "listening" ? "Send voice" : "Talk"
-                                enabled: root.s === "idle" || root.s === "listening"
-                                Accessible.name: root.s === "listening" ? "Finish voice message" : "Start talking"
+                                text: root.s === "listening" ? "Send voice" : root.preview ? "Try voice" : "Talk"
+                                enabled: (root.s === "idle" && !Assistant.muted) || root.s === "listening"
+                                Accessible.name: root.s === "listening" ? "Finish voice message" : root.preview ? "Try the voice preview" : "Start talking"
+                                Controls.ToolTip.visible: hovered && root.preview
+                                Controls.ToolTip.text: "Try the voice controls in demo mode."
                                 onClicked: Assistant.toggleMicrophone()
                             }
                             ConsoleButton {
                                 primary: true; text: "Send"
-                                enabled: prompt.enabled && prompt.text.trim().length > 0
+                                enabled: root.readyForText && prompt.text.trim().length > 0
                                 onClicked: prompt.submit()
                             }
                         }
@@ -653,8 +389,21 @@ Item {
                         Icon { name: root.voiceUnavailable ? "micoff" : "mic"; size: 13; color: "#91A0BB" }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
-                            text: root.voiceUnavailable ? "Text chat • Voice not connected" : "Text and voice input"
+                            text: root.preview ? "Preview does not call a model"
+                                : root.voiceUnavailable ? "Voice not configured" : Assistant.muted ? "Microphone muted" : "Voice available"
                             color: "#A5B2C9"; font.family: Theme.fontUi; font.pixelSize: 11
+                        }
+                        ConsoleButton {
+                            visible: !root.preview && root.voiceUnavailable
+                            text: "Voice settings"
+                            implicitHeight: 27
+                            onClicked: root.openVoiceSettings()
+                        }
+                        ConsoleButton {
+                            visible: !root.preview && !root.voiceUnavailable && Assistant.muted
+                            text: "Unmute"
+                            implicitHeight: 27
+                            onClicked: Assistant.toggleMute()
                         }
                         Text {
                             visible: root.width >= 600 && Settings.values["general.showShortcutHints"]

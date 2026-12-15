@@ -15,11 +15,35 @@ ApplicationWindow {
     flags: Qt.Window | Qt.FramelessWindowHint
 
     property string page: "home"
+    property string settingsTab: "voice"
+    property string chatDraft: ""
+    property int draftConversationId: -1
+
+    function openSettings(tab) {
+        settingsTab = tab
+        if (page === "settings" && !onboarding && pageLoader.item) pageLoader.item.tab = tab
+        else page = "settings"
+    }
+
+    Connections {
+        target: Conversations
+        function onCurrentChanged() {
+            if (win.draftConversationId !== Conversations.currentId) {
+                win.chatDraft = ""
+                win.draftConversationId = Conversations.currentId
+                if (win.page === "home" && !win.onboarding && pageLoader.item)
+                    pageLoader.item.clearDraft()
+            }
+        }
+    }
     readonly property bool compact: width < 1280
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Home", conversations: "Conversations", history: "History", graph: "Code Graph", settings: "Settings" })
+    readonly property var titles: ({ home: "Chat", conversations: "Saved chats", history: "History", graph: "Code Graph", settings: "Settings" })
 
-    Component.onCompleted: Assistant.start()
+    Component.onCompleted: {
+        draftConversationId = Conversations.currentId
+        Assistant.start()
+    }
 
     Rectangle { anchors.fill: parent; color: Theme.bg0 }
 
@@ -29,7 +53,10 @@ ApplicationWindow {
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         page: win.page
         compact: win.compact
-        onNavigate: function (p) { win.page = p }
+        onNavigate: function (p) {
+            if (p === "settings") win.openSettings("voice")
+            else win.page = p
+        }
     }
 
     Item {
@@ -51,11 +78,16 @@ ApplicationWindow {
     }
     Component {
         id: onboardingComp
-        OnboardingScreen {}
+        OnboardingScreen { onModelSetupRequested: win.openSettings("ai") }
     }
     Component {
         id: homeComp
-        HomeScreen {}
+        HomeScreen {
+            initialDraft: win.chatDraft
+            onDraftEdited: function (value) { win.chatDraft = value }
+            onOpenModelSetup: win.openSettings("ai")
+            onOpenVoiceSettings: win.openSettings("voice")
+        }
     }
     Component {
         id: conversationsComp
@@ -73,7 +105,7 @@ ApplicationWindow {
     }
     Component {
         id: settingsComp
-        SettingsScreen {}
+        SettingsScreen { tab: win.settingsTab }
     }
     Component {
         id: placeholderComp
@@ -84,6 +116,8 @@ ApplicationWindow {
     Shortcut {
         sequence: "Space"
         enabled: win.page === "home" && !win.onboarding && !Assistant.voicePreviewOnly
+                 && (!win.activeFocusItem || !(win.activeFocusItem instanceof Control
+                    || win.activeFocusItem instanceof NavItem || win.activeFocusItem instanceof AppButton))
                  && !(win.activeFocusItem && (win.activeFocusItem instanceof TextInput || win.activeFocusItem instanceof TextEdit))
         onActivated: Assistant.toggleMicrophone()
     }
@@ -97,7 +131,14 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+K"
+        enabled: !win.onboarding
         onActivated: { win.page = "home"; if (pageLoader.item && pageLoader.item.focusInput) pageLoader.item.focusInput() }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+N"
+        enabled: !win.onboarding && (Assistant.state === "idle" || Assistant.state === "error")
+        onActivated: { win.page = "home"; pageLoader.item.startNewChat() }
     }
 
     ResizeHandles { anchors.fill: parent; win: win; z: 100 }

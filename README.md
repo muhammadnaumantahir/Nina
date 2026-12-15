@@ -128,7 +128,7 @@ The Home workspace offers a responsive transcript, prompt starters, a multiline 
 | Code Graph | Interactive, read-only Python dependency explorer |
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
 | **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
-| **Settings**: Voice & Audio, AI Configuration, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
+| **Settings**: Voice & Audio, Models & API, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
 | **Onboarding**: first-launch Welcome, Microphone (live test), AI and Ready steps; skippable, can be re-run from Settings | Done, unit-tested |
 
 See [docs/ui-architecture.md](docs/ui-architecture.md) for the original desktop design foundations.
@@ -141,7 +141,9 @@ pip install -e ".[desktop,dev]"
 python -m nina          # or: nina
 ```
 
-Keyboard: `Space` talk / send / interrupt · `Esc` cancel or stop · `Ctrl+K` focus the text input.
+Keyboard: `Ctrl+K` focuses Chat, `Ctrl+N` starts a new chat, `Enter` sends, and `Shift+Enter` adds a line. Press `Space` to start or finish talking when focus is not on an input or button, and `Esc` to cancel or stop.
+
+Chat uses the same workspace in Demo, Ollama, and API modes. The model panel shows where replies come from. Use **Copy** on a reply to copy it as plain text. An unsent Chat draft survives a visit to Settings while that conversation stays open; it is not saved across app restarts.
 
 ### Data
 
@@ -199,7 +201,7 @@ The desktop also supports real text routes; the terminal command above remains a
 
 ## Connect a model in the desktop app
 
-Open **Settings → AI Configuration**.
+Open **Set up AI** in Chat, or **Settings → Models & API**.
 
 - **Local Ollama:** Start Ollama. Leave its address blank for loopback port 11434. Refresh the
   installed list or enter a tag such as `qwen3:4b` and choose **Download**. Select a model

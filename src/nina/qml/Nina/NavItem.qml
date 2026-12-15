@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 
 Rectangle {
     id: root
@@ -38,8 +39,12 @@ Rectangle {
         Item { visible: root.compact; Layout.fillWidth: true }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
+    border.color: activeFocus ? Theme.cyan : "transparent"
+    Controls.ToolTip.visible: root.compact && mouse.containsMouse
+    Controls.ToolTip.text: root.label
     activeFocusOnTab: true
     Keys.onReturnPressed: clicked()
+    Keys.onSpacePressed: clicked()
     Accessible.role: Accessible.PageTab
     Accessible.name: label
     Accessible.onPressAction: clicked()

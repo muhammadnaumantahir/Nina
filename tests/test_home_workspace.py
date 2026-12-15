@@ -61,3 +61,75 @@ def test_text_home_keeps_chat_and_reply_visible_at_minimum_window_size(qapp):
         assert not win.grabWindow().isNull()
     finally:
         shiboken6.delete(engine)
+
+
+def test_preview_routes_to_model_setup_and_keeps_unsent_draft(qapp):
+    conv = ConversationsController(ConversationStore(":memory:"))
+    settings = SettingsController(SettingsStore(None), InMemorySecretStore())
+    settings.set("general.onboardingDone", True)
+    controller = AssistantController(
+        DemoRecognizer(), DemoProvider(delay_ms=10), DemoSynthesizer(),
+        init_delay_ms=5, recorder=conv,
+    )
+    engine = app.create_engine(qapp, controller, conv, settings)
+    try:
+        win = engine.rootObjects()[0]
+        win.resize(960, 640)
+        assert wait_for(lambda: controller.state == "idle")
+        composer = win.findChild(QObject, "homeTextComposer")
+        assert composer.property("visible")
+        composer.setProperty("text", "Keep this draft")
+        route = win.findChild(QObject, "homeModelSetup")
+        assert route.property("text") == "Set up AI"
+        QTest.mouseClick(win, Qt.MouseButton.LeftButton,
+                         pos=route.mapToScene(route.boundingRect().center()).toPoint())
+        assert win.property("page") == "settings"
+        screen = win.findChild(QObject, "pageLoader").property("item")
+        assert screen.property("tab") == "ai"
+        QTest.keyClick(win, Qt.Key.Key_K, Qt.KeyboardModifier.ControlModifier)
+        composer = win.findChild(QObject, "homeTextComposer")
+        assert composer.property("activeFocus")
+        assert composer.property("text") == "Keep this draft"
+        conv.record("user", "A separate conversation")
+        assert composer.property("text") == ""  # never carry a draft into another chat
+        composer.setProperty("text", "Another draft")
+        QTest.keyClick(win, Qt.Key.Key_N, Qt.KeyboardModifier.ControlModifier)
+        assert composer.property("text") == ""
+        assert conv.currentId == -1
+    finally:
+        shiboken6.delete(engine)
+
+
+def test_copy_response_from_home_without_formatting(qapp):
+    conv = ConversationsController(ConversationStore(":memory:"))
+    settings = SettingsController(SettingsStore(None), InMemorySecretStore())
+    settings.set("general.onboardingDone", True)
+    controller = AssistantController(
+        DemoRecognizer(), DemoProvider(), DemoSynthesizer(),
+        init_delay_ms=5, recorder=conv,
+    )
+    conv.record("user", "Show an HTML tag.")
+    raw_reply = "<b>Literal tag</b>\nSecond line."
+    conv.record("assistant", raw_reply)
+    engine = app.create_engine(qapp, controller, conv, settings)
+    try:
+        win = engine.rootObjects()[0]
+        transcript = win.findChild(QObject, "homeTextTranscript")
+        assert transcript.property("visible")
+
+        def copy_button():
+            stack = [transcript.property("contentItem")]
+            while stack:
+                item = stack.pop()
+                if item.objectName() == "copyMessage" and item.property("visible"):
+                    return item
+                stack.extend(item.childItems())
+            return None
+        assert wait_for(lambda: copy_button() is not None)
+        button = copy_button()
+        QTest.mouseClick(win, Qt.MouseButton.LeftButton,
+                         pos=button.mapToScene(button.boundingRect().center()).toPoint())
+        assert qapp.clipboard().text() == raw_reply
+        assert button.property("text") == "Copied"
+    finally:
+        shiboken6.delete(engine)

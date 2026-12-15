@@ -5,6 +5,7 @@ import QtQuick.Layouts
 // Everything here can be skipped and changed later in Settings.
 Item {
     id: root
+    signal modelSetupRequested()
     property int step: 0
     readonly property int lastStep: 3
     readonly property real colWidth: Math.min(620, width - 80)
@@ -67,10 +68,10 @@ Item {
                 reduceMotion: Settings.values["general.reduceMotion"]
             }
             Headline { text: "Meet Nina" }
-            Lead { text: "A voice-first assistant for your desktop. Talk, and Nina answers." }
+            Lead { text: "Your desktop assistant. Type a message or talk to Nina." }
             Item { width: 1; height: 4 }
-            Point { icon: "mic"; title: "Voice first"; body: "Press Space and speak, or press Ctrl+K and type." }
-            Point { icon: "history"; title: "Private by default"; body: "Your conversations and settings stay on this computer." }
+            Point { icon: "mic"; title: "Start with chat"; body: "Type right away. Microphone setup is optional." }
+            Point { icon: "history"; title: "Choose how to run it"; body: "Try a demo, run a model with Ollama, or connect an API provider." }
             Point { icon: "settings"; title: "You stay in control"; body: "Nothing goes to a cloud provider unless you turn that on." }
         }
 
@@ -128,7 +129,7 @@ Item {
             width: root.colWidth
             spacing: 18
             Headline { text: "Where should answers come from?" }
-            Lead { text: "Choose a provider now or decide later. Without a provider, Nina stays in demo preview." }
+            Lead { text: "Choose where Nina gets its replies. You can also try the demo without a model or API key." }
             Item { width: 1; height: 6 }
             Select {
                 width: Math.min(420, parent.width); anchors.horizontalCenter: parent.horizontalCenter
@@ -150,7 +151,7 @@ Item {
             width: root.colWidth
             spacing: 20
             Headline { text: "You're ready" }
-            Lead { text: "Here are the three keys to remember." }
+            Lead { text: "You can type on Home. If voice is configured, Space starts listening and Esc stops it." }
             Item { width: 1; height: 6 }
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -185,8 +186,14 @@ Item {
             width: root.colWidth; height: parent.height; anchors.horizontalCenter: parent.horizontalCenter
             AppButton {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                text: root.step === 0 ? "Skip setup" : "Back"; implicitHeight: 42
-                onClicked: root.step === 0 ? root.finish() : root.step--
+                text: root.step === 0 ? "Skip setup" : root.step === 1 ? "Skip mic" : root.step === 3 ? "Set up model" : "Back"
+                implicitHeight: 42
+                onClicked: {
+                    if (root.step === 0) root.finish()
+                    else if (root.step === 1) root.step++
+                    else if (root.step === 3) { root.modelSetupRequested(); root.finish() }
+                    else root.step--
+                }
             }
             Row {
                 anchors.centerIn: parent
@@ -203,7 +210,7 @@ Item {
             AppButton {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 primary: true; implicitHeight: 42; implicitWidth: 150
-                text: root.step === root.lastStep ? "Start using Nina" : "Continue"
+                text: root.step === root.lastStep ? "Open chat" : "Continue"
                 onClicked: root.step === root.lastStep ? root.finish() : root.step++
             }
         }

@@ -6,7 +6,7 @@ Item {
     property string title: ""
     property string description: ""
     default property alias control: slot.data
-    implicitHeight: Math.max(68, textCol.implicitHeight + 28)
+    implicitHeight: Math.max(68, textCol.implicitHeight + 28, slot.height + 24)
 
     Column {
         id: textCol

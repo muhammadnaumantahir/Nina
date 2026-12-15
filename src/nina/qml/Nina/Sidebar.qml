@@ -37,9 +37,16 @@ Rectangle {
             text: "WORKSPACE"; color: Theme.t4
             font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
         }
-        NavItem { Layout.fillWidth: true; icon: "home"; label: "Home"; compact: root.compact; selected: root.page === "home"; onClicked: root.navigate("home") }
-        NavItem { Layout.fillWidth: true; icon: "chat"; label: "Conversations"; compact: root.compact; selected: root.page === "conversations"; onClicked: root.navigate("conversations") }
+        NavItem { Layout.fillWidth: true; icon: "home"; label: "Chat"; compact: root.compact; selected: root.page === "home"; onClicked: root.navigate("home") }
+        NavItem { Layout.fillWidth: true; icon: "chat"; label: "Saved chats"; compact: root.compact; selected: root.page === "conversations"; onClicked: root.navigate("conversations") }
         NavItem { Layout.fillWidth: true; icon: "history"; label: "History"; compact: root.compact; selected: root.page === "history"; onClicked: root.navigate("history") }
+        Item { Layout.preferredHeight: 14 }
+        Text {
+            visible: !root.compact
+            Layout.leftMargin: 14; Layout.bottomMargin: 8
+            text: "THESIS TOOLS"; color: Theme.t4
+            font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
+        }
         NavItem { Layout.fillWidth: true; icon: "graph"; label: "Code Graph"; compact: root.compact; selected: root.page === "graph"; onClicked: root.navigate("graph") }
         Item { Layout.preferredHeight: 14 }
         Text {
