@@ -143,7 +143,7 @@ python -m nina          # or: nina
 
 Keyboard: `Ctrl+K` focuses Chat, `Ctrl+N` starts a new chat, `Enter` sends, and `Shift+Enter` adds a line. Press `Space` to start or finish talking when focus is not on an input or button, and `Esc` to cancel or stop.
 
-Chat uses the same workspace in Demo, Ollama, and API modes. The model panel shows where replies come from. Use **Copy** on a reply to copy it as plain text. An unsent Chat draft survives a visit to Settings while that conversation stays open; it is not saved across app restarts.
+Chat uses the same workspace in Demo, Ollama, and API modes. The central voice core responds to the assistant’s state, then makes room for the conversation once you send a message. **Settings → General → Reduce motion** keeps the core still. The model panel shows where replies come from. Use **Copy** on a reply to copy it as plain text. An unsent Chat draft survives a visit to Settings while that conversation stays open; it is not saved across app restarts.
 
 ### Data
 

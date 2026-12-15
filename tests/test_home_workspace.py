@@ -133,3 +133,50 @@ def test_copy_response_from_home_without_formatting(qapp):
         assert button.property("text") == "Copied"
     finally:
         shiboken6.delete(engine)
+
+
+def test_command_core_reacts_to_the_voice_controls_and_motion_setting(qapp):
+    conv = ConversationsController(ConversationStore(":memory:"))
+    settings = SettingsController(SettingsStore(None), InMemorySecretStore())
+    settings.set("general.onboardingDone", True)
+    settings.set("general.reduceMotion", True)
+    controller = AssistantController(
+        DemoRecognizer(word_ms=20), DemoProvider(delay_ms=160), DemoSynthesizer(word_ms=30),
+        init_delay_ms=5, recorder=conv,
+    )
+    engine = app.create_engine(qapp, controller, conv, settings)
+    try:
+        win = engine.rootObjects()[0]
+        win.resize(960, 640)
+        assert wait_for(lambda: controller.state == "idle")
+        core = win.findChild(QObject, "ninaCommandCore")
+        indicator = win.findChild(QObject, "ninaCoreState")
+        hit = win.findChild(QObject, "ninaCoreAction")
+        assert core.property("visible") and core.property("reduceMotion")
+        assert not core.property("motionRunning")
+        assert hit.property("text") == "Try voice demo"
+        assert indicator.property("text") == "Demo standby"
+
+        def press(item):
+            QTest.mouseClick(win, Qt.MouseButton.LeftButton,
+                             pos=item.mapToScene(item.boundingRect().center()).toPoint())
+
+        press(hit)
+        assert controller.state == "listening"
+        assert hit.property("text") == "Finish voice"
+        assert indicator.property("text") == "Demo listening"
+        assert not core.property("motionRunning")
+        settings.set("general.reduceMotion", False)
+        assert core.property("motionRunning")
+        assert wait_for(lambda: bool(controller.partialText))
+        press(hit)
+        assert controller.state == "thinking"
+        assert indicator.property("text") == "Thinking"
+        assert wait_for(lambda: controller.state == "speaking")
+        assert indicator.property("text") == "Demo speaking"
+        QTest.keyClick(win, Qt.Key.Key_Escape)
+        assert controller.state == "idle"
+        assert not core.property("visible")
+        assert conv.messageCount == 2
+    finally:
+        shiboken6.delete(engine)
