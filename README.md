@@ -129,7 +129,7 @@ Development is incremental; this first slice delivers the foundation and the Hom
 | **Settings**: Voice & Audio, AI Configuration, General. Saved to disk, validated, applied live; API keys go to the OS credential manager | Done, unit-tested |
 | **Onboarding**: first-launch Welcome, Microphone (live test), AI and Ready steps; skippable, can be re-run from Settings | Done, unit-tested |
 
-Nothing here is wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
+The desktop app is not wired to a real recognizer, voice or AI provider yet. The demo services simulate timing so the full
 voice flow can be seen and tested. See [docs/ui-architecture.md](docs/ui-architecture.md).
 
 ### Run
@@ -178,3 +178,19 @@ docs/
 
 Code: add your project license here. Bundled fonts Inter and DM Sans are under the SIL Open Font License
 (see `src/nina/assets/fonts`).
+
+## First SPS and local model tools
+
+These terminal commands require no paid API or desktop voice setup:
+
+```bash
+python -m nina.sps components
+python -m nina.sps code-graph
+python -m nina.model_gateway models
+echo "Hello Nina" | python -m nina.model_gateway chat qwen3:4b
+```
+
+The first two export read-only JSON. The last two require Ollama running on
+`127.0.0.1:11434`; use a model you've already installed (e.g. `ollama pull qwen3:4b`).
+This local-only route refuses HTTP redirects and does not use system proxies or cloud fallback.
+The desktop voice demo is unchanged.

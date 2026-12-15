@@ -1,31 +1,149 @@
-"""Canonical manifest for Nina's ten-layer SPS architecture."""
+"""Authoritative component hierarchy for Nina's ten SPS layers."""
 
 from dataclasses import dataclass
 
+SPS_ARCHITECTURE_VERSION = "1.1.0"
 
-SPS_ARCHITECTURE_VERSION = "1.0.0"
+
+@dataclass(frozen=True, slots=True)
+class ComponentDefinition:
+    """Named package owned by a layer or another sub-component."""
+
+    key: str
+    subcomponents: tuple["ComponentDefinition", ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class LayerDefinition:
-    """Stable identity and responsibility of one canonical SPS layer."""
+    """Stable identity, responsibility, and owned packages of one layer."""
 
     layer_id: str
     name: str
     responsibility: str
+    key: str
+    subcomponents: tuple[ComponentDefinition, ...]
+
+
+def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
+    return tuple(ComponentDefinition(key) for key in keys)
 
 
 SPS_LAYERS: tuple[LayerDefinition, ...] = (
-    LayerDefinition("L1", "Software DNA", "Contracts, invariants, capability shape and system identity."),
-    LayerDefinition("L2", "Governance", "Risk, authorization, policy, approval and rollback gates."),
-    LayerDefinition("L3", "Cognitive", "Reasoning, intent interpretation, planning and Brain integration."),
-    LayerDefinition("L4", "Knowledge", "Project facts, code context, snapshots and validation knowledge."),
-    LayerDefinition("L5", "Experience", "Execution outcomes, disagreements, traces and feedback evidence."),
-    LayerDefinition("L6", "Meta-Learning", "Capability evaluation, strategy selection and learning from evidence."),
-    LayerDefinition("L7", "Adaptation", "Environment-specific adaptation and controlled behavioral adjustment."),
-    LayerDefinition("L8", "Evolution", "Growth decisions, capability evolution and governed self-programming."),
-    LayerDefinition("L9", "Verification", "Validation, testing, sandbox checks and evidence quality."),
-    LayerDefinition("L10", "Execution", "Authorized actions, execution adapters and final delivery."),
+    LayerDefinition(
+        "L1",
+        "Software DNA",
+        "System identity, invariants and capability contracts.",
+        "software_dna",
+        _components(
+            "system_identity",
+            "invariants",
+            "module_discovery",
+            "capability_model",
+            "capability_registry",
+        ),
+    ),
+    LayerDefinition(
+        "L2",
+        "Governance",
+        "Risk, policy, authorization, approval and rollback gates.",
+        "governance",
+        _components(
+            "policy_management",
+            "risk_assessment",
+            "authorization",
+            "approval_gates",
+            "rollback_controls",
+        ),
+    ),
+    LayerDefinition(
+        "L3",
+        "Cognitive",
+        "Interprets intent, reasons and plans through the Brain boundary.",
+        "cognitive",
+        _components("intent_interpretation", "reasoning", "task_planning", "brain_integration"),
+    ),
+    LayerDefinition(
+        "L4",
+        "Knowledge",
+        "Project facts, code relationships, snapshots and validation knowledge.",
+        "knowledge",
+        (
+            *_components(
+                "project_knowledge",
+                "context_retrieval",
+                "snapshot_management",
+                "validation_knowledge",
+            ),
+            ComponentDefinition(
+                "code_knowledge_graph",
+                _components(
+                    "parsing",
+                    "indexing",
+                    "storage",
+                    "relationships",
+                    "queries",
+                ),
+            ),
+        ),
+    ),
+    LayerDefinition(
+        "L5",
+        "Experience",
+        "Execution outcomes, traces, disagreements and feedback evidence.",
+        "experience",
+        _components(
+            "execution_outcomes", "execution_traces", "disagreement_records", "feedback_evidence"
+        ),
+    ),
+    LayerDefinition(
+        "L6",
+        "Meta-Learning",
+        "Evaluates capability evidence and selects learning strategies.",
+        "meta_learning",
+        _components(
+            "capability_evaluation", "evidence_analysis", "strategy_selection", "learning_records"
+        ),
+    ),
+    LayerDefinition(
+        "L7",
+        "Adaptation",
+        "Adjusts existing behavior without adding new executable logic.",
+        "adaptation",
+        _components("configuration_adaptation", "environment_adaptation", "behavior_adjustment"),
+    ),
+    LayerDefinition(
+        "L8",
+        "Evolution",
+        "Proposes, creates and improves governed, versioned capabilities.",
+        "evolution",
+        _components(
+            "growth_decision",
+            "capability_creation",
+            "capability_composition",
+            "capability_improvement",
+            "self_programming",
+        ),
+    ),
+    LayerDefinition(
+        "L9",
+        "Verification",
+        "Checks behavior, sandbox policy and quality of evidence.",
+        "verification",
+        _components("validation", "sandbox_validation", "test_orchestration", "evidence_quality"),
+    ),
+    LayerDefinition(
+        "L10",
+        "Execution",
+        "Dispatches authorized actions and delivers results.",
+        "execution",
+        _components(
+            "action_dispatch",
+            "execution_adapters",
+            "file_operations",
+            "process_control",
+            "result_delivery",
+        ),
+    ),
 )
 
 
@@ -39,6 +157,7 @@ def get_layer(layer_id: str) -> LayerDefinition:
 
 
 __all__ = [
+    "ComponentDefinition",
     "LayerDefinition",
     "SPS_ARCHITECTURE_VERSION",
     "SPS_LAYERS",

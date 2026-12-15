@@ -16,7 +16,7 @@
 
 ## 2. SPS layer hierarchy
 
-The ten SPS layers are themselves the top-level SPS modules. Each layer has its own `modules/` directory; complex modules may contain further submodules and components.
+Each SPS layer is a top-level component. Its owned sub-components live in its existing `modules/` directory; complex sub-components may own smaller packages. Use `snake_case` keys and PascalCase Python types. Keep numeric IDs and human-facing names in the manifest or UI, not in folder names. Add nesting only where there is a real responsibility boundary.
 
 Canonical names are immutable identifiers:
 1. L1 — Software DNA
@@ -113,7 +113,9 @@ A Web UI is explicitly outside V1 scope. The backend, SPS, Brain, Model Gateway 
 The repository code graph belongs to L4 Knowledge:
 `sps/layers/knowledge/modules/code_knowledge_graph/`.
 
-Its planned submodules are parsing, indexing, storage, relationships and queries. It indexes source metadata and symbols; indexed source files are not executed.
+The first slice implements Python parsing, index assembly and internal import relationships. It reports package-relative paths, definitions, dependencies and parse issues without executing indexed code. Persistent storage, historical comparison, interactive queries and visualization are not implemented yet.
+
+Run `python -m nina.sps components` to inspect the L1–L10 hierarchy and `python -m nina.sps code-graph` to export Nina's static Python graph. Neither command uses an API. The graph describes code structure; a separate L5 Experience audit timeline will record why a change was made, its evidence, test outcome, and activation or rollback.
 
 ## 9. Dependency direction
 
@@ -148,3 +150,17 @@ Rules:
 8. Focused tests, Windows packaging and supervisor demo acceptance checks.
 
 The repository scaffold does not imply these capabilities are already implemented.
+
+## 11. Nina thesis prototype boundary
+
+Nina is a desktop voice and text AI assistant. The multiplication case is excluded. The thesis
+experiment will start from an unmet real assistant task, demonstrate a new verified capability,
+and log the result without a desktop restart. The exact task is not frozen here.
+
+- L4 Knowledge owns source provenance and the read-only code graph. L5 Experience owns the
+  evidence timeline. L8 Evolution can propose isolated, versioned skills; L2 Governance and
+  L9 Verification must both pass before activation. L10 executes only approved capabilities.
+- Read approved sources as untrusted data. Research needs scoped sources, limits, and a stop
+  control. Keep research separate from promotion; it cannot modify core, policy, or test gates.
+- The terminal Model Gateway supports local Ollama model listing and text requests. Desktop
+  model wiring, speech recognition/synthesis, skill activation and research runs are separate milestones.
