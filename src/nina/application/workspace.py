@@ -6,9 +6,16 @@ from PySide6.QtGui import QGuiApplication
 from nina.application.model_selection import desktop_chat_reply, desktop_chat_request
 from nina.application.model_transport import JsonTransport
 from nina.sps.layers.execution.modules.action_dispatch.desktop import execute, plan
+from nina.sps.layers.execution.modules.action_dispatch.desktop.input import Input, windows
+from nina.sps.layers.execution.modules.file_operations.reversible import Change, file_plan
 from nina.sps.layers.knowledge.modules.snapshot_management.vision import (
     preview_image,
     read_snapshot,
+)
+from nina.sps.layers.knowledge.modules.snapshot_management.vision.documents import (
+    crop,
+    open_pdf,
+    page_snapshot,
 )
 
 
@@ -23,6 +30,9 @@ class Workspace(QObject):
         self.transport.failed.connect(self.result)
         self.capture_timer = QTimer(self, singleShot=True)
         self.capture_timer.timeout.connect(self.capture)
+        self.doc = self.undo = None
+        self.page = 0
+        self.targets = {}
         self.pending = None
         self.status = self.text = self.image = self.output = ""
         self.busy = False
@@ -35,6 +45,10 @@ class Workspace(QObject):
     @Property("QVariantMap", notify=changed)
     def view(self):
         return dict(
+            page=self.page,
+            pages=self.doc.pageCount() if self.doc else 0,
+            canUndo=bool(self.undo),
+            windows=[{"label": v[1], "value": str(k)} for k, v in self.targets.items()],
             text=self.text,
             image="data:image/jpeg;base64," + self.image if self.image else "",
             output=self.output,
@@ -45,6 +59,10 @@ class Workspace(QObject):
 
     @Slot()
     def clear(self):
+        if self.doc:
+            self.doc.close()
+            self.doc = None
+        self.page = 0
         self.transport.cancel()
         self.capture_timer.stop()
         self.pending = None
@@ -61,11 +79,40 @@ class Workspace(QObject):
     def load(self, url):
         self.clear()
         try:
+            if url.toLocalFile().lower().endswith(".pdf"):
+                self.doc = open_pdf(url)
+                self.showPage(1)
+                return
             self.text, self.image = read_snapshot(url)
-        except (ValueError, OSError):
+        except ValueError as error:
+            self.result(str(error))
+            return
+        except OSError:
             self.result("Choose a readable local JPEG/PNG ≤12 MiB or UTF-8 text ≤32 KB.")
             return
         self.changed.emit()
+
+    @Slot(int)
+    def showPage(self, number):
+        if self.busy or not self.doc:
+            return
+        try:
+            self.text, self.image = page_snapshot(self.doc, number)
+            self.page = number
+            self.result("")
+        except ValueError as error:
+            self.result(str(error))
+
+    @Slot(float, float, float, float)
+    def selectRegion(self, x, y, w, h):
+        if self.busy or not self.image:
+            return
+        try:
+            self.image = crop(self.image, x, y, w, h)
+            self.text = ""
+            self.result("Only the selected region will be sent.")
+        except ValueError as error:
+            self.result(str(error))
 
     @Slot()
     def scheduleCapture(self):
@@ -99,7 +146,11 @@ class Workspace(QObject):
             "role": "user",
             "content": question.strip() + ("\nDocument:\n" + self.text if self.text else ""),
         }
-        if self.image:
+        if self.page:
+            message["content"] = (
+                f"PDF page {self.page}. Cite this page in the answer.\n" + message["content"]
+            )
+        if self.image and not self.text:
             message["images"] = [self.image]
         try:
             route = desktop_chat_request(
@@ -122,7 +173,8 @@ class Workspace(QObject):
 
     def finished(self, body):
         try:
-            self.result(desktop_chat_reply("ollama", body))
+            answer = desktop_chat_reply("ollama", body)
+            self.result(f"Page {self.page} · {answer}" if self.page else answer)
         except ValueError as error:
             self.result(str(error))
 
@@ -136,6 +188,45 @@ class Workspace(QObject):
             self.status = str(error)
         self.changed.emit()
 
+    @Slot()
+    def refreshWindows(self):
+        self.pending = None
+        self.targets = windows()
+        self.status = (
+            "" if self.targets else "Window controls require Windows and a visible window."
+        )
+        self.changed.emit()
+
+    @Slot(str, str, int, int)
+    def reviewInput(self, key, kind, x, y):
+        self.pending = None
+        if (
+            key.isdecimal()
+            and int(key) in self.targets
+            and kind in {"Move pointer", "Left click", "Home", "End", "Page up", "Page down"}
+        ):
+            self.pending = Input(kind, int(key), self.targets[int(key)], x, y)
+            self.status = f"Focus this window and send {kind}? This cannot be undone."
+        else:
+            self.status = "Select a window and action."
+        self.changed.emit()
+
+    @Slot(str, QUrl, str)
+    def reviewFile(self, kind, url, name):
+        self.pending = None
+        try:
+            self.pending = file_plan(kind, url, name)
+            self.status = kind + " this file? Only the last file operation can be undone."
+        except (OSError, ValueError) as error:
+            self.status = str(error)
+        self.changed.emit()
+
+    @Slot()
+    def reviewUndo(self):
+        self.pending = self.undo
+        self.status = "Undo the last file change?"
+        self.changed.emit()
+
     @Slot(bool)
     def approve(self, allowed):
         action, self.pending = self.pending, None
@@ -143,5 +234,17 @@ class Workspace(QObject):
             return
         self.status = "Cancelled."
         if allowed:
-            self.status = "Open request sent." if execute(action) else "Could not open this target."
+            try:
+                if isinstance(action, Change):
+                    self.undo = action.apply()
+                    self.status = "File action complete."
+                elif isinstance(action, Input):
+                    action.apply()
+                    self.status = "Input sent."
+                else:
+                    self.status = (
+                        "Open request sent." if execute(action) else "Could not open this target."
+                    )
+            except (OSError, ValueError) as error:
+                self.status = str(error)
         self.changed.emit()

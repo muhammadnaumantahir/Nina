@@ -86,3 +86,82 @@ def test_tools_navigation(qapp, workspace):
         assert win.findChild(QObject, "componentTree").property("count") == 10
     finally:
         shiboken6.delete(engine)
+
+
+def test_pdf_page_crop_and_analysis(workspace, tmp_path, monkeypatch):
+    from PySide6.QtGui import QPainter, QPdfWriter
+
+    path = tmp_path / "two.pdf"
+    writer = QPdfWriter(str(path))
+    painter = QPainter(writer)
+    painter.drawText(200, 300, "First")
+    writer.newPage()
+    painter.drawText(200, 300, "Second")
+    painter.end()
+    del writer
+    workspace.settings.set("ai.providerId", "ollama")
+    workspace.settings.set("ai.model", "vision")
+    workspace.load(QUrl.fromLocalFile(str(path)))
+    assert workspace.view["pages"] == 2 and "First" in workspace.text
+    workspace.showPage(2)
+    assert "Second" in workspace.text and "First" not in workspace.text
+    calls = []
+    monkeypatch.setattr(workspace.transport, "request", lambda *args: calls.append(args))
+    workspace.analyze("explain")
+    message = calls[-1][2]["messages"][-1]
+    assert "PDF page 2" in message["content"] and "images" not in message
+    workspace.transport.done.emit({"message": {"content": "summary"}})
+    assert workspace.output.startswith("Page 2")
+    before = workspace.image
+    workspace.selectRegion(-1, 0, 1, 1)
+    assert workspace.image == before
+    workspace.selectRegion(0.25, 0.25, 0.5, 0.5)
+    assert workspace.image != before and not workspace.text
+    workspace.analyze("inspect")
+    assert calls[-1][2]["messages"][-1]["images"] == [workspace.image]
+    workspace.clear()
+    assert not workspace.view["pages"]
+
+
+@pytest.mark.parametrize("kind", ["Copy", "Rename"])
+def test_file_rollback(workspace, tmp_path, kind):
+    a = tmp_path / "a.txt"
+    b = tmp_path / "b.txt"
+    a.write_text("first")
+    url = QUrl.fromLocalFile(str(a))
+    workspace.reviewFile(kind, url, "../bad.txt")
+    assert not workspace.pending
+    workspace.reviewFile(kind, url, b.name)
+    workspace.approve(False)
+    assert not b.exists()
+    workspace.reviewFile(kind, url, b.name)
+    workspace.approve(True)
+    assert b.read_text() == "first"
+    workspace.reviewUndo()
+    workspace.approve(True)
+    assert not b.exists() and a.read_text() == "first"
+    workspace.reviewFile(kind, url, b.name)
+    b.write_text("other")
+    workspace.approve(True)
+    assert b.read_text() == "other"
+    b.unlink()
+    workspace.reviewFile(kind, url, b.name)
+    workspace.approve(True)
+    b.write_text("new contents")
+    workspace.reviewUndo()
+    workspace.approve(True)
+    assert b.read_text() == "new contents"
+
+
+def test_input_window_recheck(workspace, monkeypatch):
+    workspace.targets = {10: (12, "Test")}
+    monkeypatch.setattr(
+        "nina.sps.layers.execution.modules.action_dispatch.desktop.input.windows",
+        lambda: {10: (13, "Different")},
+    )
+    workspace.reviewInput("10", "Left click", 50, 30)
+    assert "50, 30" in workspace.view["pending"]
+    workspace.approve(True)
+    assert "changed" in workspace.status
+    workspace.reviewInput("10", "Invalid", 0, 0)
+    assert not workspace.pending

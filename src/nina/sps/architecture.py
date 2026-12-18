@@ -26,8 +26,9 @@ class LayerDefinition:
 
 def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
     branches = {
-        "snapshot_management": _nested("vision"),
-        "action_dispatch": _nested("desktop"),
+        "snapshot_management": _nested("vision","documents"),
+        "action_dispatch": _nested("desktop","input"),
+        "file_operations": _nested("reversible"),
         "authorization": _nested("voice"),
         "intent_interpretation": _nested("voice", "wake_phrase"),
         "context_retrieval": _nested("personal_memory", "recall"),

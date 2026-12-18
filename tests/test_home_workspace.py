@@ -53,8 +53,11 @@ def test_text_home_keeps_chat_and_reply_visible_at_minimum_window_size(qapp):
         QTest.keyClick(win, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
         assert controller.state == "idle"
         assert "\n" in composer.property("text")
+        # The 25 ms demo reply can finish during the simulated key release.
+        states = []
+        controller.stateChanged.connect(lambda: states.append(controller.state))
         QTest.keyClick(win, Qt.Key.Key_Return)
-        assert controller.state == "thinking"
+        assert "thinking" in states
         assert wait_for(lambda: controller.state == "idle")
         assert transcript.property("count") == 2
         assert composer.property("enabled")

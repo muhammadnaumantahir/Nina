@@ -294,3 +294,19 @@ truncate long inputs, particularly in low-memory mode.
 Calculator or Notepad. Review the destination and confirm each action separately.
 The model cannot initiate these operations. Cancel before confirmation to discard
 the request. The OS controls the destination after launch.
+
+### Documents and desktop controls
+
+Select an unencrypted PDF (up to 32 MiB) and navigate by page. Analyze sends
+only the current page's extracted text (up to 32,000 characters), or its rendered
+image for scanned pages. Drag over any image preview to crop before analysis.
+Cropping discards extracted text. Restore page reloads the original PDF page.
+Screen capture is a full primary-screen snapshot in memory before selection.
+
+Copy or rename a regular file within its directory, keeping its extension.
+Copy is limited to 64 MiB. Confirm the exact paths. Undo applies to the most
+recent file operation in this session, provided the file has not changed.
+Windows controls target a selected window by process, handle and title. X/Y
+are relative to its client area. Try Move pointer before Left click. Keyboard
+actions are limited to Home, End, Page Up and Page Down. Clicks and keystrokes
+cannot be undone. Only confirm when the intended target is stable.
