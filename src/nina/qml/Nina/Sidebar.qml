@@ -78,7 +78,7 @@ Rectangle {
                     RowLayout {
                         spacing: 7
                         Rectangle { width: 7; height: 7; radius: 3.5; color: Settings.values["ai.providerId"] ? Theme.cyan : Theme.t4 }
-                        Text { text: !Settings.values["ai.providerId"] ? "Demo preview" : Settings.values["ai.providerId"] === "ollama" ? "Local route" : "API route"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
+                        Text { text: !Settings.values["ai.providerId"] ? "Demo preview" : Settings.currentProvider.provider_type === "local" ? "Local route" : "API route"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
                     }
                 }
             }

@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from nina.platform.security.secret_store import SecretStoreUnavailable
+from nina.sps.layers.adaptation.modules.configuration_adaptation.inference.low_memory import (
+    compact_history,
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,19 @@ def ollama_origin(endpoint: str) -> str:
     return f"http://{host}:{port}"
 
 
+def colibri_base(endpoint: str) -> str:
+    import re
+
+    match = re.fullmatch(
+        r"http://(127[.]0[.]0[.]1|localhost|\[::1\])(?::([0-9]{1,5}))?(?:/v1)?/?",
+        endpoint or "http://127.0.0.1:8000",
+    )
+    if not match or not 1 <= int(match[2] or 8000) <= 65535:
+        raise ValueError("Use a Colibri loopback URL such as http://127.0.0.1:8000/v1.")
+    host = "[::1]" if match[1] == "[::1]" else "127.0.0.1"
+    return f"http://{host}:{int(match[2] or 8000)}/v1"
+
+
 def desktop_chat_request(settings, messages: list[dict[str, str]]) -> ChatRequest:
     prefs = settings.values
     provider = prefs["ai.providerId"]
@@ -42,12 +58,29 @@ def desktop_chat_request(settings, messages: list[dict[str, str]]) -> ChatReques
     endpoint = prefs["ai.baseUrl"]
     if not model:
         raise ValueError("Choose or enter a model in Settings → AI Configuration.")
+    if provider in {"colibri", "ollama"} and prefs.get("ai.lowMemory"):
+        messages = compact_history(messages)
+    if provider == "colibri":
+        return ChatRequest(
+            provider,
+            colibri_base(endpoint) + "/chat/completions",
+            {},
+            {
+                "model": model,
+                "messages": messages,
+                "stream": False,
+                "max_tokens": 256 if prefs.get("ai.lowMemory") else 1024,
+            },
+        )
     if provider == "ollama":
+        payload = {"model": model, "messages": messages, "stream": False}
+        if prefs.get("ai.lowMemory"):
+            payload.update(options={"num_ctx": 2048, "num_predict": 256}, keep_alive=0)
         return ChatRequest(
             provider,
             ollama_origin(endpoint) + "/api/chat",
             {},
-            {"model": model, "messages": messages, "stream": False},
+            payload,
         )
     if settings.currentProvider.get("provider_type") != "cloud":
         raise ValueError("Choose a supported provider in AI Configuration.")
@@ -76,4 +109,4 @@ def desktop_chat_reply(provider: str, data: dict) -> str:
         return answer
     from nina.integrations.ai.providers.cloud import cloud_reply
 
-    return cloud_reply(provider, data)
+    return cloud_reply("custom_openai_compatible" if provider == "colibri" else provider, data)

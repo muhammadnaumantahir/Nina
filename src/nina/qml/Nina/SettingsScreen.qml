@@ -6,6 +6,7 @@ import QtQuick.Dialogs as Dialogs
 // Settings: Voice & Audio, AI Configuration, General (design spec, screens 07-09).
 Item {
     id: root
+    readonly property bool colibri: v["ai.providerId"] === "colibri"
     property string tab: "voice"
     onTabChanged: scroller.contentY = 0
     readonly property var v: Settings.values
@@ -227,7 +228,7 @@ Item {
                 Text { text: "Models & API"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 31; bottomPadding: 14 }
                 Banner {
                     text: !root.v["ai.providerId"]
-                        ? "Preview mode uses scripted replies. Choose Ollama for local chat or an API provider for cloud chat."
+                        ? "Preview mode uses scripted replies. Choose Ollama or Colibri for local chat or an API provider for cloud chat."
                         : root.prov.provider_type === "cloud"
                           ? "CLOUD ROUTE  •  Requests go only to the selected provider after permission. Provider fees may apply."
                           : "ON DEVICE  •  Messages stay on this computer. Nina will not fall back to cloud."
@@ -263,14 +264,14 @@ Item {
                 SectionTitle { visible: !!root.v["ai.providerId"]; text: "2. Pick your model" }
                 SettingRow {
                     width: parent.width
-                    visible: root.v["ai.providerId"] === "custom_openai_compatible" || (root.v["ai.providerId"] === "ollama" && advancedAddress.checked)
+                    visible: root.colibri || root.v["ai.providerId"] === "custom_openai_compatible" || (root.v["ai.providerId"] === "ollama" && advancedAddress.checked)
                     title: "Server address"
-                    description: root.v["ai.providerId"] === "ollama" ? "Leave blank to use local Ollama on port 11434." : "HTTPS base URL for your OpenAI-compatible service."
+                    description: root.colibri ? "Start coli serve. Leave blank for port 8000." : root.v["ai.providerId"] === "ollama" ? "Leave blank to use local Ollama on port 11434." : "HTTPS base URL for your OpenAI-compatible service."
                     TextBox {
                         id: baseUrl
                         width: 300
                         enabled: root.v["ai.providerId"] !== ""
-                        placeholder: root.v["ai.providerId"] === "ollama" ? "http://127.0.0.1:11434" : "https://…/v1"
+                        placeholder: root.colibri ? "http://127.0.0.1:8000/v1" : root.v["ai.providerId"] === "ollama" ? "http://127.0.0.1:11434" : "https://…/v1"
                         accessibleName: "Server address"
                         valid: text === "" || /^https?:\/\/\S+$/i.test(text)
                         text: root.v["ai.baseUrl"]
@@ -295,16 +296,27 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: root.v["ai.providerId"] === "ollama"
-                    title: "Installed models"
-                    description: "Start Ollama, then find a model on this computer. Downloads use internet and disk space."
+                    visible: root.prov.provider_type === "local"
+                    title: "Low memory"
+                    description: root.colibri ? "Shorter chat history and up to 256 reply tokens. Colibri controls disk streaming." : "2K context, up to 256 reply tokens. Unloads Ollama after each reply, so the next turn may start slower."
+                    Toggle {
+                        accessibleName: "Low memory"
+                        checked: root.v["ai.lowMemory"]
+                        onToggled: function (on) { Settings.set("ai.lowMemory", on) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.prov.provider_type === "local"
+                    title: root.colibri ? "Colibri models" : "Installed models"
+                    description: root.colibri ? "Find the model served by your local Colibri installation." : "Start Ollama, then find a model on this computer. Downloads use internet and disk space."
                     Column {
                         spacing: 8
                         Row {
                             spacing: 8
                             AppButton { text: "Find models"; enabled: !ModelTools.busy; onClicked: ModelTools.listModels() }
                             AppButton {
-                                text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
+                                visible: !root.colibri; text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
                                 onClicked: ModelTools.pullModel(root.v["ai.model"])
                             }
                         }
@@ -333,9 +345,9 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: root.v["ai.providerId"] === "ollama"
+                    visible: root.prov.provider_type === "local"
                     title: "Chat preferences"
-                    description: "Saved on this PC and included in each Ollama chat. Clear to forget."
+                    description: "Saved on this PC and included in each local chat. Clear to forget."
                     TextBox {
                         width: 300
                         accessibleName: "Chat preferences"
@@ -402,7 +414,7 @@ Item {
                     title: "Test selected model"
                     description: root.prov.provider_type === "cloud"
                         ? "Sends a short test prompt. This may use API credits."
-                        : "Sends a short test prompt to Ollama on this computer."
+                        : "Sends a short test prompt to the local server."
                     Row {
                         spacing: 8
                         AppButton {
@@ -429,6 +441,31 @@ Item {
                     text: "Your settings file couldn't be read, so defaults were restored. The old file was kept as settings.json.bak."
                 }
                 Item { width: 1; height: Settings.settingsRecovered ? 12 : 0 }
+                SettingRow {
+                    width: parent.width
+                    title: "Local memory"
+                    description: "One fact per line. Matching notes go to local chats only. Saved as plain text on this PC. Clear and save to forget."
+                    Column {
+                        spacing: 6
+                        ScrollView {
+                            width: 290; height: 105
+                            TextArea {
+                                id: notes
+                                objectName: "memoryNotes"
+                                Accessible.name: "Personal notes"
+                                text: root.v["memory.notes"]
+                                wrapMode: TextEdit.Wrap
+                                color: Theme.t1
+                                background: Rectangle { color: Theme.input; radius: 8 }
+                            }
+                        }
+                        AppButton {
+                            text: notes.length > 4000 ? "Limit 4000 characters" : notes.text.trim() === root.v["memory.notes"] ? "Saved" : "Save notes"
+                            enabled: notes.length <= 4000 && notes.text.trim() !== root.v["memory.notes"]
+                            onClicked: Settings.set("memory.notes", notes.text)
+                        }
+                    }
+                }
                 SettingRow {
                     width: parent.width
                     title: "Reduce motion"

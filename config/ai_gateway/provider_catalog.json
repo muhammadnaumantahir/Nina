@@ -9,6 +9,13 @@
       "credential_required": false
     },
     {
+      "provider_id": "colibri",
+      "display_name": "Colibri (disk streaming)",
+      "adapter": "openai_compatible",
+      "provider_type": "local",
+      "credential_required": false
+    },
+    {
       "provider_id": "openai",
       "display_name": "OpenAI",
       "adapter": "openai_compatible",

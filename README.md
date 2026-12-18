@@ -17,7 +17,7 @@ Initial provider integration structure:
 - **OpenAI-compatible APIs** for compatible services such as OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral and custom compatible endpoints, subject to per-provider feature compatibility.
 - **Dedicated adapters** for Anthropic and Google Gemini APIs.
 
-The desktop gateway can choose a configured local Ollama or API route and test the selected model. It does not automatically fail over to another provider. An optional backup model retries a failed chat once on the same Ollama server. Cross-provider routing and health monitoring remain future work. Nina does not depend on FreeLLMAPI or OmniRoute.
+The desktop gateway can choose a configured Ollama, Colibri or API route and test the selected model. It does not automatically fail over to another provider. An optional backup model retries a failed chat once on the same Ollama server. Cross-provider routing and health monitoring remain future work. Nina does not depend on FreeLLMAPI or OmniRoute.
 
 Use **Ollama** for local-only chat. Cloud routes require an explicit per-selection permission in Settings and may incur provider charges. Selecting a different provider, model or endpoint clears permission. API keys are stored in the operating system credential manager; settings keep only a reference, a masked hint and, for a custom API, the endpoint to which the key belongs.
 
@@ -211,7 +211,7 @@ Open **Set up AI** in Chat, or **Settings → Models & API**.
   installed list or enter a tag such as `qwen3:4b` and choose **Download**. Select a model
   and choose **Test connection**. Optionally enter a different installed tag under **Backup model**.
   **Chat preferences** saves up to 500 characters in local settings across conversations.
-  Nina adds this field only to Ollama chat prompts. Clear the field to remove it from future prompts.
+  Nina adds this field only to local chat prompts. Clear the field to remove it from future prompts.
   Previous chat replies can reflect these preferences. Use a new chat before switching to an API
   if you want to keep those replies private. Use local model tags for offline operation. A download uses disk space and internet, not a paid API.
 - **API providers:** Select OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral, Anthropic,
@@ -227,3 +227,40 @@ Open **Set up AI** in Chat, or **Settings → Models & API**.
   Nina transcribes locally after capture. On Windows, an available installed Qt SAPI voice can
   speak replies locally. With no real speech adapter, a live provider does not simulate that
   voice capability. Voice devices and spoken-language quality need testing on the target PC.
+
+## Local inference on limited RAM
+
+Open **Settings → Models & API**. Select a local provider, then enable **Low memory**.
+The switch is shared by local routes. Nina keeps recent complete exchanges within a
+3,000-character history budget and requests up to 256 generated tokens. Long prompts
+can still exceed a model's context window. These limits do not shrink model weights.
+
+- **Ollama** requests a 2,048-token context and unloads the model after a reply.
+  Choose a small quantized local model first. Reloading can make the next reply slower.
+- **Colibri** uses the external [Colibri engine](https://github.com/JustVugg/colibri).
+  Install it separately, select a supported model using its setup and start its local
+  server with `coli serve`. Colibri handles CPU inference and reading experts from
+  disk where supported. Nina does not download these weights or launch the server.
+  Select **Colibri (disk streaming)**, leave the address blank for
+  `http://127.0.0.1:8000/v1`, choose **Find models**, select the served ID and
+  **Test connection**. This adapter expects an unauthenticated loopback server.
+  Keep it bound to loopback. Chat requests wait up to ten minutes and never retry in
+  the cloud. A large model can still exceed available disk or RAM.
+
+## Hands-free preview and local notes
+
+With Whisper configured and a local model selected, choose **Enable Hey Nina** in Chat.
+The microphone records four-second windows and transcribes each locally. Say “Hey Nina,
+what is a compiler?” in one window, or say “Hey Nina” alone and wait for the listening
+state before your eight-second follow-up. Gaps while decoding can miss speech.
+This can use significant CPU. Unmatched windows are discarded. A recognized command
+enters normal conversation history. Esc, mute, leaving Chat or losing window focus
+disables wake listening. Use the microphone button to interrupt playback.
+
+**Settings → General → Local memory** stores up to 4,000 characters of plain text.
+Save one fact per line. Up to three matching notes are supplied to a local model.
+Clear the field and save to remove notes. History deletion and note deletion are
+independent. Previous answers may include recalled facts, so start a fresh conversation
+before switching to a cloud provider if those answers should stay private.
+
+See [the ten delivery phases and their SPS component owners](docs/PHASES.md).

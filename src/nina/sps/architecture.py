@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-SPS_ARCHITECTURE_VERSION = "1.1.0"
+SPS_ARCHITECTURE_VERSION = "1.2.0"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,18 @@ class LayerDefinition:
 
 
 def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
-    return tuple(ComponentDefinition(key) for key in keys)
+    branches = {
+        "authorization": _nested("voice"),
+        "intent_interpretation": _nested("voice", "wake_phrase"),
+        "context_retrieval": _nested("personal_memory", "recall"),
+        "configuration_adaptation": _nested("inference", "low_memory"),
+        "execution_adapters": _nested("voice", "wake_session"),
+    }
+    return tuple(ComponentDefinition(key, branches.get(key, ())) for key in keys)
+
+
+def _nested(*path):
+    return (ComponentDefinition(path[0], _nested(*path[1:])),) if path else ()
 
 
 SPS_LAYERS: tuple[LayerDefinition, ...] = (

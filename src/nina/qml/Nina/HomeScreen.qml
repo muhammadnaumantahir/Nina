@@ -9,7 +9,7 @@ Item {
     readonly property bool voiceUnavailable: Assistant.voicePreviewOnly
     readonly property string providerId: Settings.values["ai.providerId"] || ""
     readonly property bool preview: providerId === ""
-    readonly property bool localRoute: providerId === "ollama"
+    readonly property bool localRoute: Settings.currentProvider.provider_type === "local"
     readonly property bool cloudAllowed: !!Settings.values["ai.cloudApproved"]
     readonly property string model: Settings.values["ai.model"] || ""
     readonly property string routeTitle: preview ? "Demo preview"
@@ -416,9 +416,16 @@ Item {
                         Icon { name: root.voiceUnavailable ? "micoff" : "mic"; size: 13; color: "#91A0BB" }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
-                            text: root.preview ? "Preview does not call a model"
-                                : root.voiceUnavailable ? "Voice not configured" : Assistant.muted ? "Microphone muted" : "Voice available"
+                            text: Wake.message || (Wake.active ? (root.s === "idle" ? "Listening for Hey Nina" : "Wake paused") :
+                                root.preview ? "Preview does not call a model"
+                                : root.voiceUnavailable ? "Voice not configured" : Assistant.muted ? "Microphone muted" : "Voice available")
                             color: "#A5B2C9"; font.family: Theme.fontUi; font.pixelSize: 11
+                        }
+                        ConsoleButton {
+                            visible: root.localRoute && !!root.model && Assistant.speechInputAvailable && !Assistant.muted
+                            text: Wake.active ? "Stop wake mic" : "Enable Hey Nina"
+                            implicitHeight: 27
+                            onClicked: Wake.setActive(!Wake.active)
                         }
                         ConsoleButton {
                             visible: !root.preview && root.voiceUnavailable
@@ -433,7 +440,7 @@ Item {
                             onClicked: Assistant.toggleMute()
                         }
                         Text {
-                            visible: root.width >= 600 && Settings.values["general.showShortcutHints"]
+                            visible: root.width >= 780 && Settings.values["general.showShortcutHints"]
                             text: root.voiceUnavailable ? "Enter to send · Shift+Enter for a new line"
                                 : "Space for voice · Enter to send · Shift+Enter for a new line"
                             color: "#A5B2C9"; font.family: Theme.fontUi; font.pixelSize: 11

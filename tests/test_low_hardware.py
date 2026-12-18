@@ -1,0 +1,168 @@
+import json
+from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+import pytest
+from PySide6.QtCore import QObject, Signal
+
+from nina.application.desktop_chat import DesktopChatProvider, conversation_prompt
+from nina.application.model_selection import colibri_base, desktop_chat_request
+from nina.application.model_tools import ModelTools
+from nina.core.settings import SettingsStore
+from nina.core.settings_controller import SettingsController
+from nina.platform.security.secret_store import InMemorySecretStore
+from nina.sps.architecture import SPS_LAYERS
+from nina.sps.layers.execution.modules.execution_adapters.voice.wake_session import WakeSession
+from tests.test_controller import wait_for
+
+
+@pytest.fixture
+def settings(qapp):
+    obj = SettingsController(SettingsStore(), InMemorySecretStore())
+    obj.set("ai.providerId", "colibri")
+    obj.set("ai.model", "tiny")
+    obj.set("ai.lowMemory", True)
+    return obj
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.org",
+        "http://localhost@host",
+        "http://127.0.0.1:0",
+        "http://localhost:65536",
+        "http://[::1]evil",
+        "http://localhost/v1?key=abc",
+    ],
+)
+def test_reject_nonlocal_or_ambiguous_endpoints(url):
+    with pytest.raises(ValueError):
+        colibri_base(url)
+
+
+def test_colibri_local_server(settings):
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def respond(self, body):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(body).encode())
+
+        def do_GET(self):
+            requests.append((self.path, self.headers.get("Authorization")))
+            self.respond({"data": [{"id": "tiny"}]})
+
+        def do_POST(self):
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append((self.path, self.headers.get("Authorization"), payload))
+            self.respond({"choices": [{"message": {"content": "local answer"}}]})
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            settings.set("ai.baseUrl", f"http://localhost:{server.server_port}/v1")
+            tools = ModelTools(settings)
+            tools.listModels()
+            assert wait_for(lambda: tools.models == ["tiny"])
+            tools.testConnection()
+            assert wait_for(lambda: "verified" in tools.message)
+            chat = DesktopChatProvider(settings)
+            answers = []
+            chat.reply.connect(answers.append)
+            chat.request("Hi")
+            assert wait_for(lambda: answers == ["local answer"])
+            assert requests[0] == ("/v1/models", None)
+            assert requests[-1][:2] == ("/v1/chat/completions", None)
+            assert requests[-1][2]["max_tokens"] == 256
+            assert requests[-1][2]["messages"][-1]["content"] == "Hi"
+        finally:
+            server.shutdown()
+
+
+def test_ollama_limits(settings):
+    settings.set("ai.providerId", "ollama")
+    settings.set("ai.model", "small")
+    turns = [
+        dict(role="system", content="identity"),
+        dict(role="user", content="x" * 4000),
+        dict(role="assistant", content="old"),
+        dict(role="user", content="ask"),
+    ]
+    body = desktop_chat_request(settings, turns).payload
+    assert body["messages"] == [turns[0], turns[-1]]
+    assert body["keep_alive"] == 0 and body["options"]["num_ctx"] == 2048
+    settings.set("ai.lowMemory", False)
+    assert desktop_chat_request(settings, turns).payload["messages"] == turns
+
+
+def test_recall_only_for_local_routes(settings):
+    settings.set("memory.notes", "Project Nina uses Python\nFavorite snack is toast")
+    text = conversation_prompt(settings.values, "Which project?")["content"]
+    assert "uses Python" in text and "toast" not in text
+    settings.set("ai.providerId", "openai")
+    assert "uses Python" not in conversation_prompt(settings.values, "project")["content"]
+
+
+def test_nested_manifest():
+    def check(path, node):
+        assert (path / "__init__.py").is_file()
+        children = node["subcomponents"]
+        assert {x["key"] for x in children} == {p.parent.name for p in path.glob("*/__init__.py")}
+        for child in children:
+            check(path / child["key"], child)
+
+    for layer in SPS_LAYERS:
+        check(Path("src/nina/sps/layers") / layer.key / "modules", asdict(layer))
+
+
+class Device(QObject):
+    stateChanged = Signal()
+    mutedChanged = Signal()
+    final = Signal(str)
+    failed = Signal(str)
+    speechInputAvailable = True
+    muted = False
+    state = "idle"
+    text = ""
+
+    def submitText(self, text):
+        self.text = text
+        self.state = "thinking"
+        self.stateChanged.emit()
+
+    def toggleMicrophone(self):
+        self.state = "listening"
+        self.stateChanged.emit()
+
+    def cancel(self):
+        self.state = "idle"
+
+    def stopAndSend(self):
+        pass
+
+    def stop(self):
+        pass
+
+
+def test_wake_privacy(settings):
+    assistant, rec = Device(), Device()
+    wake = WakeSession(assistant, settings, rec)
+    assert not wake.active
+    wake.setActive(True)
+    assert wake.active
+    rec.final.emit("I said hey Nina yesterday")
+    assert not assistant.text
+    rec.final.emit("Hey, Nina! Tell me a story")
+    assert assistant.text == "Tell me a story"
+    assistant.muted = True
+    assistant.mutedChanged.emit()
+    assert not wake.active
+    assistant.muted = False
+    settings.set("ai.providerId", "openai")
+    settings.set("ai.model", "api")
+    wake.setActive(True)
+    assert not wake.active

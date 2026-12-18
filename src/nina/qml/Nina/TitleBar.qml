@@ -29,7 +29,7 @@ Item {
         StatusChip {
             showDot: true
             dot: Assistant.state === "error" ? Theme.err : (Settings.values["ai.providerId"] ? Theme.cyan : Theme.t4)
-            text: !Settings.values["ai.providerId"] ? "Preview" : Settings.values["ai.providerId"] === "ollama" ? "Local route" : "API route"
+            text: !Settings.values["ai.providerId"] ? "Preview" : Settings.currentProvider.provider_type === "local" ? "Local route" : "API route"
             strong: "AI"
         }
         StatusChip {

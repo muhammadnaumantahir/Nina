@@ -4,7 +4,7 @@ import re
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from .model_selection import desktop_chat_reply, desktop_chat_request, ollama_origin
+from .model_selection import colibri_base, desktop_chat_reply, desktop_chat_request, ollama_origin
 from .model_transport import JsonTransport
 
 
@@ -43,6 +43,11 @@ class ModelTools(QObject):
     @Slot()
     def listModels(self):
         try:
+            if self._settings.values["ai.providerId"] == "colibri":
+                base = colibri_base(self._settings.values["ai.baseUrl"])
+                self._begin("colibri", "Checking the local Colibri server…")
+                self._transport.request(base + "/models", timeout_ms=15_000)
+                return
             origin = self._ollama()
         except ValueError as error:
             self._failed(str(error))
@@ -61,7 +66,12 @@ class ModelTools(QObject):
             return
         self._provider = route.provider
         self._begin("test", "Waiting for a model reply…")
-        self._transport.request(route.url, route.headers, route.payload)
+        self._transport.request(
+            route.url,
+            route.headers,
+            route.payload,
+            timeout_ms=600_000 if route.provider == "colibri" else 120_000,
+        )
 
     @Slot(str)
     def pullModel(self, name):
@@ -84,7 +94,7 @@ class ModelTools(QObject):
     def cancel(self):
         self._transport.cancel()
         self._job = ""
-        self._message = "Request cancelled. Ollama may finish an already-started download."
+        self._message = "Request cancelled."
         self._error = False
         self.updated.emit()
 
@@ -100,7 +110,14 @@ class ModelTools(QObject):
         self.updated.emit()
 
     def _setting_changed(self, key):
-        if key in {"ai.providerId", "ai.baseUrl", "ai.model", "ai.cloudApproved", "ai.keys"}:
+        if key in {
+            "ai.providerId",
+            "ai.baseUrl",
+            "ai.model",
+            "ai.cloudApproved",
+            "ai.keys",
+            "ai.lowMemory",
+        }:
             self._transport.cancel()
             self._job = ""
             self._message = ""
@@ -111,7 +128,22 @@ class ModelTools(QObject):
 
     def _finished(self, body):
         job, self._job = self._job, ""
-        if job == "list":
+        if job == "colibri":
+            rows = body.get("data")
+            self._models = sorted(
+                {
+                    row["id"]
+                    for row in (rows if isinstance(rows, list) else [])
+                    if isinstance(row, dict)
+                    and isinstance(row.get("id"), str)
+                    and 0 < len(row["id"].strip()) <= 200
+                }
+            )
+            if not self._models:
+                self._failed("No model found. Start coli serve and check the server address.")
+                return
+            self._message = "Select a model from the local Colibri server."
+        elif job == "list":
             rows = body.get("models")
             if not isinstance(rows, list):
                 self._failed("Ollama returned an invalid model list.")

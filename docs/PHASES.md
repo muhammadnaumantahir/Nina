@@ -1,0 +1,41 @@
+# Nina delivery phases
+
+Delivery phases span the ten existing SPS layers. The layers remain the root components.
+Each layer owns modules, which own nested packages. The desktop calls these through
+application services. External engines and credentials stay in adapters. A roadmap entry
+does not authorize a tool call or enable a capability.
+
+Run `python -m nina.sps components` for the recursive implementation tree. The test
+`test_nested_manifest` checks both directions against packages on disk. Register new
+branches in `sps/architecture.py` as they ship. Only implemented packages belong in the
+tree. Keep the phase order below when extending the desktop.
+
+| Phase | Main component owners | Delivery and acceptance criteria |
+|---|---|---|
+| 1 Voice Intelligence | L2 authorization, L3 intent_interpretation, L10 execution_adapters | In progress. Opt-in Hey Nina, voice chat and manual interruption exist. Verify noisy rooms, speech across capture boundaries, hands-free follow-ups and spoken interruption on Windows. |
+| 2 Memory | L4 context_retrieval, L5 feedback_evidence, L2 policy_management | In progress. Saved chats, preferences and keyword recall from user-entered notes exist. Check recall and forgetting after restart, add per-note controls and explicit retention rules. |
+| 3 Vision | L4 snapshot_management, L3 reasoning, L2 approval_gates | Preview a selected image, screen region or document. Extract text and answer with page references. Require explicit sharing before remote analysis. |
+| 4 Computer Control | L10 process_control, file_operations and execution_adapters, L2 authorization | Preview and approve application, mouse, keyboard, browser and file operations. Verify cancellation, scope boundaries and rollback for changes. |
+| 5 Productivity | L3 task_planning, L10 action_dispatch, L5 execution_outcomes | Persist tasks and reminders across restarts. Preview email and calendar changes, confirm recipients and handle duplicate retries. |
+| 6 Developer Assistant | L4 code_knowledge_graph, L9 test_orchestration, L10 file_operations | Extend the read-only code explorer with debugging, patch review, isolated test runs and approved GitHub changes. |
+| 7 Skills & Plugins | L1 capability_registry and module_discovery, L2 risk_assessment | Install, inspect, revoke and remove skills and MCP connectors. Enforce permissions before invoking external services. |
+| 8 Autonomous Agents | L3 task_planning, L5 execution_traces, L10 action_dispatch | Delegate bounded background tasks with independent scopes, visible progress, cancellation and recovery. |
+| 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Combine indexed documents, code graph and web research with cited retrieval, refresh and source deletion. |
+| 10 Self-Programming | L6 evidence_analysis, L7 behavior_adjustment, L8 self_programming, L9 sandbox_validation, L2 rollback_controls | Record why, what, when and how. Generate a candidate repair or feature in isolation, compare tests and cost, require review, demonstrate rollback. |
+
+## Current nested components
+
+- Governance → authorization → voice controls eligibility for wake listening.
+- Cognitive → intent_interpretation → voice → wake_phrase parses the beginning of a transcript.
+- Knowledge → context_retrieval → personal_memory → recall ranks matching notes.
+- Adaptation → configuration_adaptation → inference → low_memory trims complete earlier turns.
+- Execution → execution_adapters → voice → wake_session coordinates the local recognizer.
+
+## Device acceptance
+
+On Windows, run a short prompt twice against the same installed local model with low memory
+off and on. Record peak working set, available RAM, disk activity, cold and warm response time,
+and whether the response was cut short. Check the actual server process as well as Nina.
+For voice, test silence, a phrase without the wake word, a complete wake command, mute,
+switching models, losing focus, Esc and interrupt during playback. Verify the local chat
+history contains only intended requests. Repeat with a small Whisper model on CPU.

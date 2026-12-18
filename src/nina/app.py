@@ -99,7 +99,7 @@ def build_controller(parent=None, conversations=None, settings=None):
         apply_mode()
         def route_changed(key):
             if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
-                       "ai.localBackup", "ai.localPreference"}:
+                       "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
                 controller.reset_model_turn()
                 apply_mode()
 
@@ -128,6 +128,11 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     devices = AudioDevices(app)
     wire_settings(settings, controller, conversations)
     ctx = engine.rootContext()
+    from nina.integrations.speech.local_desktop import build_local_recognizer
+    from nina.sps.layers.execution.modules.execution_adapters.voice.wake_session import WakeSession
+
+    wake_input = build_local_recognizer(app, saved_model=settings.values["voice.whisperModel"])
+    ctx.setContextProperty("Wake", WakeSession(controller, settings, wake_input, app))
     ctx.setContextProperty("Assistant", controller)
     ctx.setContextProperty("Conversations", conversations)
     ctx.setContextProperty("Settings", settings)

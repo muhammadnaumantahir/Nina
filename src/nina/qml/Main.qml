@@ -15,6 +15,9 @@ ApplicationWindow {
     flags: Qt.Window | Qt.FramelessWindowHint
 
     property string page: "home"
+    onPageChanged: if (page !== "home") Wake.setActive(false)
+    onActiveChanged: if (!active && Wake.active) Wake.setActive(false)
+    onOnboardingChanged: if (onboarding && Wake.active) Wake.setActive(false)
     property string settingsTab: "voice"
     property string chatDraft: ""
     property int draftConversationId: -1
@@ -124,6 +127,7 @@ ApplicationWindow {
     Shortcut {
         sequence: "Escape"
         onActivated: {
+            if (Wake.active) Wake.setActive(false)
             if (Assistant.state === "listening" || Assistant.state === "thinking") Assistant.cancel()
             else if (Assistant.state === "speaking") Assistant.stopSpeaking()
             else if (Assistant.state === "error") Assistant.dismissError()
