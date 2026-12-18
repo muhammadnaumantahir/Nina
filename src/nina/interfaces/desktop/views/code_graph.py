@@ -5,6 +5,31 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from nina.sps.layers.knowledge.modules.code_knowledge_graph.indexing import index_python_package
 
 
+def hierarchy():
+    from nina.sps.architecture import SPS_LAYERS
+
+    rows = {}
+
+    def walk(node, name, label, depth, description):
+        prefix = name + (".modules" if depth == 0 else "")
+        children = [prefix + "." + child.key for child in node.subcomponents]
+        rows[name] = dict(
+            name=name, title=label, depth=depth, children=children, description=description
+        )
+        for child, path in zip(node.subcomponents, children, strict=True):
+            walk(child, path, child.key.replace("_", " ").title(), depth + 1, description)
+
+    for layer in SPS_LAYERS:
+        walk(
+            layer,
+            "nina.sps.layers." + layer.key,
+            layer.layer_id + "  " + layer.name,
+            0,
+            layer.responsibility,
+        )
+    return rows
+
+
 class CodeGraphViewModel(QObject):
     changed = Signal()
     selectionChanged = Signal()
@@ -12,6 +37,7 @@ class CodeGraphViewModel(QObject):
     def __init__(self, package, parent=None):
         super().__init__(parent)
         self._package = package
+        self._tree = hierarchy()
         self._nodes = {}
         self._incoming = {}
         self._outgoing = {}
@@ -39,6 +65,21 @@ class CodeGraphViewModel(QObject):
     def details(self):
         return self._details
 
+    @Slot(str, "QStringList", result="QVariantList")
+    def branches(self, query, expanded):
+        query = query.strip().lower().replace("_", " ")
+        matches = [k for k, v in self._tree.items() if query in v["title"].lower()]
+        visible = set()
+        for name, row in self._tree.items():
+            if query:
+                if any(key == name or key.startswith(name + ".") for key in matches):
+                    visible.add(name)
+            elif not row["depth"] or name in visible:
+                visible.add(name)
+                if name in expanded:
+                    visible.update(row["children"])
+        return [row for name, row in self._tree.items() if name in visible]
+
     @Slot()
     def refresh(self):
         previous = self._details.get("name", "")
@@ -50,13 +91,18 @@ class CodeGraphViewModel(QObject):
             self._outgoing.setdefault(edge.source, []).append(edge.target)
         self._edges, self._issues = len(graph.dependencies), len(graph.issues)
         self.changed.emit()
-        self.inspect(previous if previous in self._nodes else next(iter(self._nodes), ""))
+        self.inspect(
+            previous
+            if previous in self._nodes
+            else next((n for n in self._tree if n in self._nodes), next(iter(self._nodes), ""))
+        )
 
     @Slot(str)
     def inspect(self, name):
         node = self._nodes.get(name)
         self._details = (
             {
+                **self._tree.get(name, {}),
                 "name": name,
                 "path": node.path,
                 "symbols": list(node.symbols),

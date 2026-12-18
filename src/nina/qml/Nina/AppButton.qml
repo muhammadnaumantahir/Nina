@@ -9,7 +9,7 @@ Rectangle {
     property bool danger: false
     signal clicked()
     implicitHeight: 44
-    implicitWidth: row.implicitWidth + 40
+    implicitWidth: label.implicitWidth + (icon ? 66 : 40)
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.5
     Keys.onReturnPressed: if (enabled) clicked()
@@ -31,6 +31,10 @@ Rectangle {
         spacing: 10
         Icon { visible: root.icon !== ""; name: root.icon; size: 17; color: root.primary ? "#04232B" : (root.danger ? Theme.err : Theme.t1) }
         Text {
+            id: label
+            width: Math.min(implicitWidth, Math.max(1, root.width - (root.icon ? 66 : 40)))
+            elide: Text.ElideMiddle
+            textFormat: Text.PlainText
             text: root.text
             color: root.primary ? "#04232B" : (root.danger ? Theme.err : Theme.t1)
             font.family: Theme.fontUi; font.pixelSize: 14; font.weight: Font.DemiBold

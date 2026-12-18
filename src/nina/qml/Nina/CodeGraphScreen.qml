@@ -4,6 +4,8 @@ import QtQuick.Layouts
 
 Item {
     id: root
+    property bool treeMode: true
+    property var expanded: []
     property var details: CodeGraph.details
     Component.onCompleted: if (CodeGraph.moduleCount === 0) CodeGraph.refresh()
 
@@ -70,14 +72,57 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
-                    Heading { text: "Python modules" }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading { text: root.treeMode ? "SPS layers" : "Modules"; Layout.fillWidth: true }
+                        AppButton {
+                            text: root.treeMode ? "All files" : "Layer tree"
+                            implicitHeight: 34
+                            onClicked: { root.treeMode = !root.treeMode; filter.clear() }
+                        }
+                    }
                     TextBox {
                         id: filter
                         Layout.fillWidth: true
-                        placeholder: "Filter by module name"
+                        placeholder: root.treeMode ? "Find a component" : "Filter by module name"
                         accessibleName: "Filter Python modules"
                     }
                     ListView {
+                        objectName: "componentTree"
+                        visible: root.treeMode
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        model: CodeGraph.branches(filter.text, root.expanded)
+                        ScrollBar.vertical: ScrollBar {}
+                        delegate: ItemDelegate {
+                            id: branch
+                            required property var modelData
+                            width: ListView.view.width
+                            height: 41
+                            leftPadding: 8 + modelData.depth * 13
+                            readonly property bool opened: root.expanded.includes(modelData.name) || !!filter.text.trim()
+                            Accessible.name: modelData.title
+                            background: Rectangle {
+                                radius: 8
+                                color: root.details.name === branch.modelData.name ? Theme.s3 : branch.hovered ? Theme.s2 : "transparent"
+                            }
+                            contentItem: Caption {
+                                text: (branch.modelData.children.length ? (branch.opened ? "▾  " : "▸  ") : "·  ") + branch.modelData.title
+                                color: branch.modelData.depth ? Theme.t1 : Theme.cyan
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                            }
+                            onClicked: {
+                                const key = modelData.name
+                                CodeGraph.inspect(key)
+                                if (modelData.children.length && !filter.text.trim())
+                                    root.expanded = opened ? root.expanded.filter(x => x !== key) : root.expanded.concat([key])
+                            }
+                        }
+                    }
+                    ListView {
+                        visible: !root.treeMode
                         id: matches
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -121,8 +166,21 @@ Item {
                         width: parent.width - 6
                         spacing: 10
                         Caption { width: parent.width; color: Theme.cyan; text: root.details.path || "Select a module" }
-                        Heading { width: parent.width; text: root.details.name || "No module selected" }
-                        Caption { width: parent.width; text: "Read-only Python source snapshot. Links are static imports, not a record of code changes." }
+                        Heading { width: parent.width; text: root.details.title || root.details.name || "No module selected" }
+                        Caption { width: parent.width; text: root.details.description || "Links show static Python imports." }
+                        Heading { visible: !!root.details.children && root.details.children.length > 0; text: "Components" }
+                        Repeater {
+                            model: root.details.children || []
+                            AppButton {
+                                required property string modelData
+                                width: parent.width
+                                text: modelData.split(".").pop().replace(/_/g, " ")
+                                onClicked: {
+                                    root.expanded = root.expanded.concat([root.details.name])
+                                    CodeGraph.inspect(modelData)
+                                }
+                            }
+                        }
                         Item { height: 6; width: 1 }
                         Heading { text: "Depends on" }
                         Caption { visible: !root.details.uses || root.details.uses.length === 0; text: "No internal imports found." }

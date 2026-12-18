@@ -264,3 +264,18 @@ independent. Previous answers may include recalled facts, so start a fresh conve
 before switching to a cloud provider if those answers should stay private.
 
 See [the ten delivery phases and their SPS component owners](docs/PHASES.md).
+
+### Present the architecture
+
+Open Code Graph. Expand any of the ten layers or search for a nested component
+such as `wake_phrase` to reveal its ancestors. Select a component for its source
+path, child components, imports and symbols. **All files** switches to Python modules.
+A package in this tree indicates structure, not feature readiness.
+
+With wake listening enabled, say “Hey Nina, stop” during playback. The offline
+recognizer checks short windows, so the response can lag and speaker echo can
+interfere. **Voice & Audio → Hands-free follow-up** optionally accepts one six-second
+utterance without a wake phrase after a spoken request. Background speech during
+this window may enter local chat history. Disable with Esc. Under **General**,
+pause recall without deleting notes or press **Forget** and confirm on a single
+saved note. Save outstanding edits first. Forgetting does not rewrite earlier chats.

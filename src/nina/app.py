@@ -99,7 +99,7 @@ def build_controller(parent=None, conversations=None, settings=None):
         apply_mode()
         def route_changed(key):
             if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
-                       "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
+                       "memory.enabled", "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
                 controller.reset_model_turn()
                 apply_mode()
 

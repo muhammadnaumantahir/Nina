@@ -416,7 +416,7 @@ Item {
                         Icon { name: root.voiceUnavailable ? "micoff" : "mic"; size: 13; color: "#91A0BB" }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
-                            text: Wake.message || (Wake.active ? (root.s === "idle" ? "Listening for Hey Nina" : "Wake paused") :
+                            text: Wake.message || (Wake.awaitingReply ? "Listening for your follow-up" : Wake.active ? (root.s === "idle" ? "Listening for Hey Nina" : root.s === "speaking" ? "Say Hey Nina, stop" : "Wake paused") :
                                 root.preview ? "Preview does not call a model"
                                 : root.voiceUnavailable ? "Voice not configured" : Assistant.muted ? "Microphone muted" : "Voice available")
                             color: "#A5B2C9"; font.family: Theme.fontUi; font.pixelSize: 11

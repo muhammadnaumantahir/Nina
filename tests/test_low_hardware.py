@@ -166,3 +166,66 @@ def test_wake_privacy(settings):
     settings.set("ai.model", "api")
     wake.setActive(True)
     assert not wake.active
+
+
+def test_followup_and_interruption(settings):
+    settings.set("voice.followup", True)
+    assistant, rec = Device(), Device()
+    wake = WakeSession(assistant, settings, rec)
+    wake.setActive(True)
+    rec.final.emit("Hey Nina, tell me about Python")
+    wake.reply_ready()
+    assistant.state = "idle"
+    assistant.stateChanged.emit()
+    assert wake.awaitingReply
+    rec.final.emit("What about lists?")
+    assert assistant.text == "What about lists?"
+    wake.reply_ready()
+    assistant.state = "speaking"
+    assistant.stateChanged.emit()
+    assistant.stopSpeaking = lambda: setattr(assistant, "state", "idle")
+    rec.final.emit("stop")
+    assert assistant.state == "speaking"
+    rec.final.emit("Hey Nina, stop!")
+    assert assistant.state == "idle" and not wake.awaitingReply
+    wake.setActive(False)
+
+
+def test_split_phrase(settings):
+    assistant, rec = Device(), Device()
+    wake = WakeSession(assistant, settings, rec)
+    wake.setActive(True)
+    rec.final.emit("Hey")
+    rec.final.emit("Nina, what time is it?")
+    assert assistant.text == "what time is it?"
+
+
+def test_notes_restart_pause_forget(tmp_path, monkeypatch):
+    path = tmp_path / "prefs.json"
+    store = SettingsStore(path)
+    assert store.update({"memory.notes": "Project Atlas\nProject Iris", "ai.providerId": "ollama"})
+    store = SettingsStore(path)
+    assert "Atlas" in conversation_prompt(store.all(), "project")["content"]
+    assert store.set("memory.enabled", False)
+    assert "Atlas" not in conversation_prompt(store.all(), "project")["content"]
+    assert store.update({"memory.notes": "Project Iris", "memory.enabled": True})
+    store = SettingsStore(path)
+    answer = conversation_prompt(store.all(), "project")["content"]
+    assert "Iris" in answer and "Atlas" not in answer
+    monkeypatch.setattr(store, "_save", lambda: (_ for _ in ()).throw(OSError()))
+    assert not store.set("memory.notes", "")
+    assert store.get("memory.notes") == "Project Iris"
+
+
+def test_presentation_tree(qapp):
+    from nina.interfaces.desktop.views.code_graph import CodeGraphViewModel
+
+    view = CodeGraphViewModel(Path("src/nina"))
+    view.refresh()
+    assert len(view.branches("", [])) == 10
+    rows = view.branches("wake_phrase", [])
+    assert [r["depth"] for r in rows] == [0, 1, 2, 3]
+    for row in rows:
+        view.inspect(row["name"])
+        assert view.details["title"] == row["title"]
+    assert "wake_request" in view.details["symbols"]

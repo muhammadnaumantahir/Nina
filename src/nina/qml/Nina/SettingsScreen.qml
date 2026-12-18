@@ -139,6 +139,12 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
+                    title: "Hands-free follow-up"
+                    description: "With Hey Nina enabled, accept one more spoken question after a reply without the wake word. Say Stop to end."
+                    Toggle { accessibleName: "Hands-free follow-up"; checked: root.v["voice.followup"]; onToggled: function(on) { Settings.set("voice.followup", on) } }
+                }
+                SettingRow {
+                    width: parent.width
                     title: "Offline speech model"
                     description: root.v["voice.whisperModel"].split(/[\\/]/).pop() || "Use NINA_WHISPER_MODEL if configured."
                     Row {
@@ -431,6 +437,10 @@ Item {
             // ===================== General =====================
             Column {
                 id: generalPage
+                function saveList(value) {
+                    memoryError.visible = !Settings.set("memory.notes", value)
+                    if (!memoryError.visible) notes.text = root.v["memory.notes"]
+                }
                 visible: root.tab === "general"
                 width: parent.width
                 spacing: 0
@@ -441,6 +451,12 @@ Item {
                     text: "Your settings file couldn't be read, so defaults were restored. The old file was kept as settings.json.bak."
                 }
                 Item { width: 1; height: Settings.settingsRecovered ? 12 : 0 }
+                SettingRow {
+                    width: parent.width
+                    title: "Recall saved notes"
+                    description: "Turn off to pause recall. Notes stay until you remove them, independently of chat history."
+                    Toggle { accessibleName: "Recall notes"; checked: root.v["memory.enabled"]; onToggled: function(on) { Settings.set("memory.enabled", on) } }
+                }
                 SettingRow {
                     width: parent.width
                     title: "Local memory"
@@ -462,7 +478,33 @@ Item {
                         AppButton {
                             text: notes.length > 4000 ? "Limit 4000 characters" : notes.text.trim() === root.v["memory.notes"] ? "Saved" : "Save notes"
                             enabled: notes.length <= 4000 && notes.text.trim() !== root.v["memory.notes"]
-                            onClicked: Settings.set("memory.notes", notes.text)
+                            onClicked: {
+                                memoryError.visible = !Settings.set("memory.notes", notes.text)
+                                if (!memoryError.visible) notes.text = root.v["memory.notes"]
+                            }
+                        }
+                        Text { id: memoryError; visible: false; color: Theme.err; text: "Could not save. Check disk access." }
+                    }
+                }
+                Repeater {
+                    model: root.v["memory.notes"] ? root.v["memory.notes"].split("\n") : []
+                    SettingRow {
+                        required property int index
+                        required property string modelData
+                        width: generalPage.width
+                        title: "Note " + (index + 1)
+                        description: modelData
+                        AppButton {
+                            property bool confirm: false
+                            text: confirm ? "Confirm forget" : "Forget"
+                            danger: confirm
+                            enabled: notes.text.trim() === root.v["memory.notes"]
+                            onClicked: {
+                                if (!confirm) { confirm = true; return }
+                                const list = root.v["memory.notes"].split("\n")
+                                list.splice(index, 1)
+                                generalPage.saveList(list.join("\n"))
+                            }
                         }
                     }
                 }

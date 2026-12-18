@@ -83,6 +83,8 @@ def _provider_configs(value):
 
 # key -> (default, validator)
 SCHEMA = {
+    "memory.enabled": (True, _bool),
+    "voice.followup": (False, _bool),
     "memory.notes": ("", _text(4000)),
     "ai.lowMemory": (False, _bool),
     "ai.localBackup": ("", _text(200)),
@@ -158,8 +160,13 @@ class SettingsStore:
         except (KeyError, ValueError):
             return False
         if any(self._values[key] != value for key, value in clean.items()):
+            previous = self._values.copy()
             self._values.update(clean)
-            self._save()
+            try:
+                self._save()
+            except OSError:
+                self._values = previous
+                return False
         return True
 
     def _save(self) -> None:

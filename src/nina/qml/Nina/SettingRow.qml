@@ -20,6 +20,7 @@ Item {
         Text {
             visible: root.description !== ""
             width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.35
+            textFormat: Text.PlainText
             text: root.description
             color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13
         }

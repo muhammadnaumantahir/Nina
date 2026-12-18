@@ -12,7 +12,12 @@ class WakeSession(QObject):
     def __init__(self, assistant, settings, recognizer, parent=None):
         super().__init__(parent)
         self.assistant, self.settings, self.rec = assistant, settings, recognizer
+        self.awaiting = False
+        self.after_reply = False
+        self.prefix = False
         self.enabled = False
+        if hasattr(assistant, "replyTextChanged"):
+            assistant.replyTextChanged.connect(self.reply_ready)
         self.error = ""
         self.followup = QTimer(self, singleShot=True)
         self.followup.timeout.connect(assistant.stopAndSend)
@@ -35,12 +40,23 @@ class WakeSession(QObject):
     def message(self):
         return self.error
 
+    def reply_ready(self):
+        if self.enabled and self.after_reply:
+            self.awaiting = self.settings.values.get("voice.followup", False)
+            self.after_reply = False
+            self.changed.emit()
+
+    @Property(bool, notify=changed)
+    def awaitingReply(self):
+        return self.awaiting and self.assistant.state == "idle"
+
     def setting_changed(self, key):
         if key.startswith(("ai.", "voice.")):
             self.setActive(False)
 
     @Slot(bool)
     def setActive(self, value):
+        self.prefix = self.after_reply = self.awaiting = False
         if not value and self.followup.isActive():
             self.followup.stop()
             self.enabled = False
@@ -53,6 +69,12 @@ class WakeSession(QObject):
     def sync(self):
         if self.assistant.state != "listening":
             self.followup.stop()
+        if self.assistant.state in ("error", "listening", "thinking"):
+            self.awaiting = False
+            self.prefix = False
+        if self.assistant.state == "error":
+            self.after_reply = False
+        self.changed.emit()
         self.timer.stop()
         self.end.stop()
         if self.rec is None:
@@ -61,29 +83,53 @@ class WakeSession(QObject):
         if self.enabled and not can_listen(self.assistant, self.settings.values):
             self.enabled = False
             self.changed.emit()
-        if self.enabled and self.assistant.state == "idle":
+        if self.enabled and self.assistant.state in ("idle", "speaking"):
             self.timer.start(150)
 
     def capture(self):
-        if self.enabled and self.assistant.state == "idle":
+        if self.enabled and self.assistant.state in ("idle", "speaking"):
             self.rec.set_device_id(self.settings.values["voice.inputDevice"])
-            self.end.start(4000)
+            self.end.start(
+                2200 if self.assistant.state == "speaking" else 6000 if self.awaiting else 4000
+            )
             self.rec.start()
 
     def transcribed(self, text):
+        if self.enabled and self.assistant.state == "speaking":
+            if (wake_request(text) or "").lower().strip(" .!?") in {"stop", "pause", "quiet"}:
+                self.awaiting = False
+                self.assistant.stopSpeaking()
+            else:
+                self.sync()
+            return
         if not self.enabled or self.assistant.state != "idle":
             return
-        request = wake_request(text)
+        text = text.strip()
+        request = wake_request(("Hey " if self.prefix else "") + text)
+        if request is None:
+            request = wake_request(text)
+        self.prefix = text.lower().strip(" .,!?") == "hey"
+        if self.awaiting:
+            self.awaiting = False
+            if text.lower().strip(" .!?") in {"stop", "cancel", "done"}:
+                self.setActive(False)
+                return
+            if request is None:
+                request = text
+        self.changed.emit()
         if request is None:
             self.sync()
         elif request:
+            self.after_reply = wake_request(text) is not None
             self.assistant.submitText(request)
         else:
+            self.after_reply = True
             self.assistant.toggleMicrophone()
             if self.assistant.state == "listening":
                 self.followup.start(8000)
 
     def failed(self, message):
+        self.awaiting = self.prefix = False
         if message.startswith("No speech was detected"):
             self.sync()
         else:
