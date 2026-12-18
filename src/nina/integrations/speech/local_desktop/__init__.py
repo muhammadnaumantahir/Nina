@@ -10,10 +10,10 @@ from nina.core.interfaces import SpeechRecognizer, SpeechSynthesizer
 from .recognition import WhisperRecognizer
 
 
-def build_local_recognizer(parent=None) -> SpeechRecognizer | None:
+def speech_files(saved_model=""):
     """Enable when an installed whisper.cpp CLI and local model are configured."""
-    binary = os.environ.get("NINA_WHISPER_EXECUTABLE", "").strip()
-    model_file = os.environ.get("NINA_WHISPER_MODEL", "").strip()
+    binary = os.environ.get("NINA_WHISPER_EXECUTABLE", "").strip() or "whisper-cli"
+    model_file = saved_model or os.environ.get("NINA_WHISPER_MODEL", "").strip()
     if not binary or not model_file:
         return None
     program = shutil.which(binary)
@@ -24,11 +24,16 @@ def build_local_recognizer(parent=None) -> SpeechRecognizer | None:
         model = Path(model_file).expanduser().resolve(strict=True)
         if not executable.is_file() or not model.is_file():
             return None
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return None
     if sys.platform == "win32" and executable.suffix.lower() != ".exe":
         return None
-    return WhisperRecognizer(executable, model, parent)
+    return executable, model
+
+
+def build_local_recognizer(parent=None, *, saved_model="") -> SpeechRecognizer | None:
+    files = speech_files(saved_model)
+    return WhisperRecognizer(*files, parent) if files else None
 
 
 def build_local_synthesizer(parent=None) -> SpeechSynthesizer | None:

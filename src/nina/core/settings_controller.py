@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from nina import __version__
 from nina.platform.security.secret_store import SecretStore, SecretStoreUnavailable, mask
@@ -21,6 +21,7 @@ class SettingsController(QObject):
     ):
         super().__init__(parent)
         self._store = store
+        self._startup_model = store.get("voice.whisperModel")
         self._secrets = secrets
         self._folder = data_folder
         self._providers = load_providers()
@@ -56,6 +57,26 @@ class SettingsController(QObject):
     def currentProvider(self):
         pid = self._store.get("ai.providerId")
         return next((p for p in self._providers if p["provider_id"] == pid), {})
+
+    @Property(str, constant=True)
+    def startupSpeechModel(self):
+        return self._startup_model
+
+    @Slot(QUrl, result=bool)
+    def selectSpeechModel(self, url):
+        from pathlib import Path
+
+        if not url.isLocalFile() or url.host():
+            return False
+        path = Path(url.toLocalFile())
+        try:
+            if not path.is_absolute() or path.suffix.lower() != ".bin" or not path.is_file():
+                return False
+            if not path.stat().st_size:
+                return False
+        except (OSError, ValueError):
+            return False
+        return self.set("voice.whisperModel", str(path))
 
     # ---- values ---------------------------------------------------------
     @Slot(str, "QVariant", result=bool)

@@ -108,7 +108,10 @@ def test_local_desktop_entry_point_chat_and_settings_without_cloud(qapp):
                 assistant.submitText("And a follow-up?")
                 assert wait_for(lambda: conv.messageCount == 4)
                 assert calls[-1][0] == "/api/chat"
-                assert calls[-1][1]["messages"] == [
+                messages = calls[-1][1]["messages"]
+                assert messages[0]["role"] == "system"
+                assert "You are Nina" in messages[0]["content"]
+                assert messages[1:] == [
                     {"role": "user", "content": "Hello from desktop."},
                     {"role": "assistant", "content": "Verified fixture reply."},
                     {"role": "user", "content": "And a follow-up?"},

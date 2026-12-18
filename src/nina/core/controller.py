@@ -153,6 +153,14 @@ class AssistantController(QObject):
     def voicePreviewOnly(self) -> bool:
         return self._live_mode and not self._real_input
 
+    @Property(bool, notify=voiceModeChanged)
+    def speechOutputAvailable(self) -> bool:
+        return self._real_output
+
+    @Property(bool, notify=voiceModeChanged)
+    def speechInputAvailable(self) -> bool:
+        return self._real_input
+
     def set_voice_availability(self, *, real_input: bool, real_output: bool) -> None:
         self._real_input, self._real_output = real_input, real_output
         self.voiceModeChanged.emit()

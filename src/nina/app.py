@@ -77,7 +77,9 @@ def build_controller(parent=None, conversations=None, settings=None):
         build_local_synthesizer,
     )
 
-    local_input = build_local_recognizer(parent)
+    local_input = build_local_recognizer(
+        parent, saved_model=settings.values["voice.whisperModel"] if settings else ""
+    )
     local_output = build_local_synthesizer(parent)
     controller = AssistantController(
         local_input or DemoRecognizer(parent),
@@ -96,7 +98,8 @@ def build_controller(parent=None, conversations=None, settings=None):
 
         apply_mode()
         def route_changed(key):
-            if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys"}:
+            if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
+                       "ai.localBackup", "ai.localPreference"}:
                 controller.reset_model_turn()
                 apply_mode()
 

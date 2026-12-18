@@ -7,16 +7,32 @@ from .model_selection import desktop_chat_reply, desktop_chat_request
 from .model_transport import JsonTransport
 
 
+def conversation_prompt(prefs):
+    local = prefs["ai.providerId"] == "ollama"
+    route = "local Ollama" if local else "an approved API provider"
+    prompt = (
+        f"You are Nina, a desktop voice and text assistant using {route}. "
+        "Respond in the user's language and keep spoken answers concise. "
+        "You can discuss the supplied conversation and help with code. "
+        "You cannot control the computer, browse, edit files or run commands in this chat. "
+        "Never claim to have performed actions or accessed other conversations."
+    )
+    if local and prefs["ai.localPreference"]:
+        prompt += "\nUser preference for local conversations: " + prefs["ai.localPreference"]
+    return {"role": "system", "content": prompt}
+
+
 class DesktopChatProvider(AIProvider):
     def __init__(self, settings, parent=None):
         super().__init__(parent)
         self._settings = settings
         self._turn_provider = ""
         self._prior = []
+        self._backup = None
         self._transport = JsonTransport(self)
         self._demo = DemoProvider(self)
         self._transport.done.connect(self._on_response)
-        self._transport.failed.connect(self.failed)
+        self._transport.failed.connect(self._on_failure)
         self._demo.reply.connect(self.reply)
 
     def set_context(self, messages):
@@ -32,22 +48,40 @@ class DesktopChatProvider(AIProvider):
             return
         try:
             route = desktop_chat_request(
-                self._settings, [*self._prior, {"role": "user", "content": text}]
+                self._settings,
+                [
+                    conversation_prompt(self._settings.values),
+                    *self._prior,
+                    {"role": "user", "content": text},
+                ],
             )
         except ValueError as error:
             self.failed.emit(str(error))
             return
         self._turn_provider = route.provider
+        backup = self._settings.values["ai.localBackup"]
+        if route.provider == "ollama" and backup and backup != route.payload["model"]:
+            self._backup = (route.url, {**route.payload, "model": backup})
         self._transport.request(route.url, route.headers, route.payload)
+
+    def _on_failure(self, message):
+        retry, self._backup = self._backup, None
+        if retry is None:
+            self.failed.emit(message)
+            return
+        url, payload = retry
+        self._transport.request(url, {}, payload)
 
     def _on_response(self, body):
         try:
             result = desktop_chat_reply(self._turn_provider, body)
         except ValueError as error:
-            self.failed.emit(str(error))
+            self._on_failure(str(error))
         else:
+            self._backup = None
             self.reply.emit(result)
 
     def cancel(self) -> None:
+        self._backup = None
         self._transport.cancel()
         self._demo.cancel()

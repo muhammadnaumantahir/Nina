@@ -83,6 +83,9 @@ def _provider_configs(value):
 
 # key -> (default, validator)
 SCHEMA = {
+    "ai.localBackup": ("", _text(200)),
+    "ai.localPreference": ("", _text(500)),
+    "voice.whisperModel": ("", _text(1024)),
     "voice.inputDevice": ("", _text(500)),
     "voice.outputDevice": ("", _text(500)),
     "voice.speakReplies": (True, _bool),

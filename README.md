@@ -17,7 +17,7 @@ Initial provider integration structure:
 - **OpenAI-compatible APIs** for compatible services such as OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral and custom compatible endpoints, subject to per-provider feature compatibility.
 - **Dedicated adapters** for Anthropic and Google Gemini APIs.
 
-The desktop gateway can choose a configured local Ollama or API route and test the selected model. It does not automatically fail over to another provider. Routing profiles, policy-based fallback and health monitoring are future work, not enabled desktop features. Nina does not depend on FreeLLMAPI or OmniRoute.
+The desktop gateway can choose a configured local Ollama or API route and test the selected model. It does not automatically fail over to another provider. An optional backup model retries a failed chat once on the same Ollama server. Cross-provider routing and health monitoring remain future work. Nina does not depend on FreeLLMAPI or OmniRoute.
 
 Use **Ollama** for local-only chat. Cloud routes require an explicit per-selection permission in Settings and may incur provider charges. Selecting a different provider, model or endpoint clears permission. API keys are stored in the operating system credential manager; settings keep only a reference, a masked hint and, for a custom API, the endpoint to which the key belongs.
 
@@ -135,6 +135,10 @@ See [docs/ui-architecture.md](docs/ui-architecture.md) for the original desktop 
 
 ### Run
 
+On Windows with Python 3.11 or later, double-click **Start-Nina.cmd**. The first run creates
+a project virtual environment and installs desktop dependencies over the internet. Later runs
+reuse it. For manual installation, activate the environment before invoking the module.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[desktop,dev]"
@@ -148,7 +152,7 @@ Chat uses the same workspace in Demo, Ollama, and API modes. The central voice c
 ### Data
 
 Conversations are stored in a local SQLite database (`conversations.db` in the per-user app data folder, e.g.
-`%APPDATA%/Nina/Nina` on Windows). Everything is kept on the device. Deleting a conversation in the app removes it
+`%APPDATA%/Nina/Nina` on Windows). The database stays on the device. Approved API requests may include recent conversation turns. Deleting a conversation in the app removes it
 from the database; `Conversations.clearAll()` removes all of them.
 
 #Settings are saved as JSON (`settings.json`) in the same folder. API keys are **never** written there: they go to the
@@ -205,14 +209,21 @@ Open **Set up AI** in Chat, or **Settings → Models & API**.
 
 - **Local Ollama:** Start Ollama. Leave its address blank for loopback port 11434. Refresh the
   installed list or enter a tag such as `qwen3:4b` and choose **Download**. Select a model
-  and choose **Test connection**. A download uses disk space and internet, not a paid API.
+  and choose **Test connection**. Optionally enter a different installed tag under **Backup model**.
+  **Chat preferences** saves up to 500 characters in local settings across conversations.
+  Nina adds this field only to Ollama chat prompts. Clear the field to remove it from future prompts.
+  Previous chat replies can reflect these preferences. Use a new chat before switching to an API
+  if you want to keep those replies private. Use local model tags for offline operation. A download uses disk space and internet, not a paid API.
 - **API providers:** Select OpenAI, Groq, OpenRouter, Together AI, DeepSeek, Mistral, Anthropic,
   Google Gemini or a custom HTTPS OpenAI-compatible endpoint. Enter the provider model ID and
   save the API key in OS credentials if required. Enable **Allow cloud requests** to send chat.
   A connection test sends a short separate prompt and can use provider credits. Cloud requests
   can include recent turns from the open conversation; they never include unrelated history.
-- **Local voice:** Set `NINA_WHISPER_EXECUTABLE` to an installed `whisper-cli` executable and
-  `NINA_WHISPER_MODEL` to an existing compatible GGML Whisper file before launching Nina.
+- **Local voice:** Install whisper.cpp and add its `whisper-cli` directory to PATH or set
+  `NINA_WHISPER_EXECUTABLE` to its executable. In **Voice & Audio → Offline speech model**,
+  choose a compatible GGML Whisper .bin file and restart. Clear the selection and restart to use
+  `NINA_WHISPER_MODEL` instead. Selecting a file checks its path and size. Actual decoding
+  requires a valid model and a working microphone.
   Nina transcribes locally after capture. On Windows, an available installed Qt SAPI voice can
   speak replies locally. With no real speech adapter, a live provider does not simulate that
   voice capability. Voice devices and spoken-language quality need testing on the target PC.

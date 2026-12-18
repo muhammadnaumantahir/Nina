@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Dialogs
 
 // Settings: Voice & Audio, AI Configuration, General (design spec, screens 07-09).
 Item {
@@ -118,9 +119,39 @@ Item {
                 width: parent.width
                 spacing: 0
                 Text { text: "Voice & Audio"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 28; bottomPadding: 14 }
+                property bool invalidModel: false
+                Dialogs.FileDialog {
+                    id: speechPicker
+                    title: "Choose a local Whisper model"
+                    nameFilters: ["Whisper model (*.bin)"]
+                    onAccepted: voicePage.invalidModel = !Settings.selectSpeechModel(selectedFile)
+                }
                 Banner {
-                    visible: Assistant.voicePreviewOnly
-                    text: "Text chat works now. For offline speech input, set up whisper.cpp and a local speech model, then restart Nina."
+                    warn: voicePage.invalidModel
+                    text: voicePage.invalidModel ? "Choose a non-empty local .bin file."
+                        : root.v["voice.whisperModel"] !== Settings.startupSpeechModel
+                        ? "Restart Nina to apply the speech model."
+                        : (Assistant.speechInputAvailable ? "Whisper configured." :
+                           "Install whisper-cli on PATH and choose a GGML model for offline input.")
+                          + (Assistant.speechOutputAvailable ? " Windows speech is ready." :
+                             " Windows SAPI playback is unavailable.")
+                }
+                SettingRow {
+                    width: parent.width
+                    title: "Offline speech model"
+                    description: root.v["voice.whisperModel"].split(/[\\/]/).pop() || "Use NINA_WHISPER_MODEL if configured."
+                    Row {
+                        spacing: 8
+                        AppButton { text: "Choose file"; onClicked: speechPicker.open() }
+                        AppButton {
+                            text: "Clear"
+                            visible: !!root.v["voice.whisperModel"]
+                            onClicked: {
+                                Settings.set("voice.whisperModel", "")
+                                voicePage.invalidModel = false
+                            }
+                        }
+                    }
                 }
                 SettingRow {
                     width: parent.width
@@ -136,7 +167,7 @@ Item {
                 SettingRow {
                     width: parent.width
                     title: "Speaker"
-                    description: "Saved now; used once a speech provider is connected."
+                    description: "Windows SAPI uses the system default. This selection is saved for other adapters."
                     Select {
                         width: 300; options: root.outputOptions; current: root.v["voice.outputDevice"]
                         placeholder: "Saved device not found, using the system default"
@@ -285,6 +316,32 @@ Item {
                             placeholder: "Select installed model"
                             onPicked: function (model) { Settings.set("ai.model", model) }
                         }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Backup model"
+                    description: "If chat fails, retry once on the same Ollama server. Clear to disable."
+                    TextBox {
+                        width: 300
+                        accessibleName: "Backup model"
+                        placeholder: "Optional installed model tag"
+                        text: root.v["ai.localBackup"]
+                        onCommitted: function (t) { Settings.set("ai.localBackup", t) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Chat preferences"
+                    description: "Saved on this PC and included in each Ollama chat. Clear to forget."
+                    TextBox {
+                        width: 300
+                        accessibleName: "Chat preferences"
+                        placeholder: "e.g. Reply in Roman Urdu"
+                        text: root.v["ai.localPreference"]
+                        onCommitted: function (t) { Settings.set("ai.localPreference", t) }
                     }
                 }
                 SettingRow {
