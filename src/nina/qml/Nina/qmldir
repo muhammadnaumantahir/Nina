@@ -34,3 +34,4 @@ CoreOrb 1.0 CoreOrb.qml
 ToolsScreen 1.0 ToolsScreen.qml
 Exchange 1.0 Exchange.qml
 PatchPanel 1.0 PatchPanel.qml
+KnowledgePanel 1.0 KnowledgePanel.qml

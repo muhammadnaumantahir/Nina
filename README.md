@@ -341,3 +341,20 @@ on the PC. Only use trusted code. Container limits do not guarantee isolation
 from every threat. For GitHub, authenticate the gh CLI first. Review GitHub
 reads the existing Python file from main. Confirm commit writes exactly that
 file using the reviewed blob SHA. A local undo does not revert remote commits.
+
+### Knowledge and supervised proposals
+
+Tools → Knowledge indexes selected UTF-8 TXT, Markdown, CSV and Python files up
+to 1 MiB each in a local SQLite FTS5 database. Search is lexical and offline.
+Refresh after editing a source. Removing it deletes the indexed entries, not the
+original file. Ask local AI sends the question, matching excerpts and their paths
+to the selected Ollama or Colibri server. Use local model tags and avoid secrets.
+Check generated citations against the displayed passages.
+
+Tools → Patch → Propose sends the editor buffer and goal to that local server.
+Use small files, especially in low-memory mode. Nina checks syntax and top-level
+function/class names, then shows a diff. These checks cannot prove correctness,
+safety or completeness. Stage replaces only the editor buffer. Inspect the
+changes, test, and review again before confirming any file or repository write.
+No proposal is executed automatically. Live retrieval and candidate quality
+depend on the configured model.

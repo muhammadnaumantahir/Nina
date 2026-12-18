@@ -7,7 +7,7 @@ Item {
     id: root
     objectName: "toolsScreen"
     readonly property var dataView: Workspace.view
-    Component.onDestruction: Workspace.clear()
+    Component.onDestruction: { Workspace.clear(); Research.clear() }
     Dialogs.FileDialog {
         id: picker
         title: "Choose a file to inspect"
@@ -42,10 +42,12 @@ Item {
         anchors { top: parent.top; left: parent.left; margins: 24 }
         current: "inspect"
         options: [{label:"Inspect", value:"inspect"}, {label:"Desktop",value:"desktop"},
-                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"}]
+                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"},{label:"Knowledge",value:"knowledge"}]
         onPicked: function(v) {
             if (current === v) return
             Workspace.clear()
+            Research.clear()
+            Studio.invalidate()
             current = v
             scroll.contentItem.contentY = 0
         }
@@ -62,6 +64,7 @@ Item {
             width: scroll.availableWidth - 14
             spacing: 14
             PatchPanel { Layout.fillWidth: true; visible: tabs.current === "patch" }
+            KnowledgePanel { Layout.fillWidth:true; visible:tabs.current === "knowledge" }
             ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
