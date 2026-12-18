@@ -20,7 +20,7 @@ tree. Keep the phase order below when extending the desktop.
 | 6 Developer Assistant | L4 code_knowledge_graph, L9 test_orchestration, L10 file_operations | Python diagnostics, test discovery and GitHub navigation implemented. Single-file patch review and undo, Docker unittest runner and confirmed gh commits implemented. Docker and signed-in gh require target-machine checks. |
 | 7 Skills & Plugins | L1 capability_registry and module_discovery, L2 risk_assessment | Install, inspect, revoke and remove skills and MCP connectors. Enforce permissions before invoking external services. |
 | 8 Autonomous Agents | L3 task_planning, L5 execution_traces, L10 action_dispatch | Delegate bounded background tasks with independent scopes, visible progress, cancellation and recovery. |
-| 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Local FTS5 document retrieval, refresh, removal and local-model Q&A with source lines implemented. Unified code-graph retrieval and web research pending. |
+| 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Combined local FTS5 passages, fresh code graph and optional English Wikipedia extracts. Live endpoint and citation quality checks remain. |
 | 10 Self-Programming | L6 evidence_analysis, L7 behavior_adjustment, L8 self_programming, L9 sandbox_validation, L2 rollback_controls | Evolution compares original and generated candidates on a separate suite, retries up to three attempts and requires confirmed promotion. Content-checked rollback persists. Live Docker and model validation pending. |
 
 ## Current nested components

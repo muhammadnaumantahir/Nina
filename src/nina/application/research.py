@@ -8,6 +8,13 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from nina.application.model_selection import desktop_chat_reply, desktop_chat_request
 from nina.application.model_transport import JsonTransport
 from nina.sps.layers.evolution.modules.self_programming.proposals import prompt, validate
+from nina.sps.layers.knowledge.modules.code_knowledge_graph.indexing import index_python_package
+from nina.sps.layers.knowledge.modules.context_retrieval.federated import (
+    combine,
+    graph_results,
+    web_results,
+    web_url,
+)
 from nina.sps.layers.knowledge.modules.project_knowledge.index import Index
 
 
@@ -21,6 +28,9 @@ class Research(QObject):
         self.transport = JsonTransport(self)
         self.transport.done.connect(self.finish)
         self.transport.failed.connect(self.fail)
+        self.web = JsonTransport(self)
+        self.web.done.connect(self.web_done)
+        self.web.failed.connect(self.web_failed)
         self.sources = []
         self.index = None
         self.clear()
@@ -46,6 +56,9 @@ class Research(QObject):
 
     @Slot()
     def clear(self):
+        self.web.cancel()
+        self.groups = []
+        self.warning = ""
         self.transport.cancel()
         self.job = self.output = self.candidate = self.source = self.references = self.goal = ""
         self.changed.emit()
@@ -79,18 +92,60 @@ class Research(QObject):
 
     @Slot(str, bool)
     def search(self, query, ask):
+        self.retrieve(query, ask, False, False)
+
+    @Slot(str, bool, bool, bool)
+    def retrieve(self, query, ask, graph, online):
         self.clear()
+        query = query.strip()
+        if not query or len(query) > 500:
+            self.fail("Enter a question of up to 500 characters.")
+            return
+        self.query = query
+        self.ask = ask
         try:
-            results = self.index.search(query) if self.index else []
-        except sqlite3.Error as error:
+            self.groups = [self.index.search(query) if self.index else []]
+            if graph:
+                self.groups.append(
+                    graph_results(index_python_package(Path(__file__).resolve().parents[1]), query)
+                )
+        except (ValueError, OSError, sqlite3.Error) as error:
             self.fail(str(error))
             return
-        if not results:
-            self.fail("No matching passages. Add a source or try other words.")
+        if online:
+            self.job = "web"
+            self.output = "Looking up Wikipedia…"
+            self.changed.emit()
+            self.web.request(
+                web_url(query),
+                {"User-Agent": "NinaDesktop/0.1 (https://github.com/muhammadnaumantahir/Nina)"},
+                timeout_ms=15000,
+            )
+        else:
+            self.deliver()
+
+    def web_failed(self, message):
+        if self.job == "web":
+            self.warning = "Wikipedia unavailable. " + message + "\n"
+            self.deliver()
+
+    def web_done(self, body):
+        if self.job != "web":
             return
-        self.references = "\n\n".join(results)
-        if not ask:
-            self.fail(self.references)
+        rows = web_results(body)
+        if not rows:
+            self.warning = "No usable Wikipedia results.\n"
+        self.groups.append(rows)
+        self.deliver()
+
+    def deliver(self):
+        self.references = combine(*self.groups)
+        query = self.query
+        if not self.references:
+            self.fail(self.warning + "No matching passages. Add a source or try other words.")
+            return
+        if not self.ask:
+            self.fail(self.warning + self.references)
             return
         self.send(
             "answer",
@@ -115,7 +170,7 @@ class Research(QObject):
 
     def send(self, job, messages):
         if self.settings.values["ai.providerId"] not in {"ollama", "colibri"}:
-            self.fail("Select Ollama or Colibri first. No data sent.")
+            self.fail("Select Ollama or Colibri first. No model request sent.")
             return
         try:
             route = desktop_chat_request(self.settings, messages)
@@ -139,7 +194,7 @@ class Research(QObject):
                     f"Why · {self.goal}\nWhat · Current editor source\nWhen · Manual request\nHow · {self.provider} · syntax checked, untested\n{changes}"
                 )
             else:
-                self.fail(answer + "\n\nRetrieved passages\n" + self.references)
+                self.fail(self.warning + answer + "\n\nRetrieved passages\n" + self.references)
         except (ValueError, SyntaxError, RecursionError) as error:
             self.fail(str(error))
 

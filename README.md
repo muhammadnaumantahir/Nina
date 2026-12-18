@@ -379,3 +379,10 @@ Approval replaces only the selected file after checking both inputs. The origina
 source and report remain in plaintext in evolution.sqlite3 in the app data folder.
 Reopen the same file to review and confirm rollback, including after a restart.
 A changed file blocks stale writes. No automatic installation, restart or Git push.
+
+Knowledge search can combine up to six numbered results from local files,
+Nina's Python dependency graph and optional English Wikipedia extracts.
+Wikipedia is off by default. When enabled it receives the search question
+only, never the other excerpts. Offline failures leave local results available.
+The graph is re-indexed for each enabled search. Verify citations against the
+displayed passages before relying on generated claims.

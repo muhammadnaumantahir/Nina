@@ -64,3 +64,38 @@ def test_reject_removed_definitions():
         validate("def hello(): pass", "x=1")
     with pytest.raises(SyntaxError):
         validate("x=1", "if:")
+
+
+def test_federated_opt_in_and_private_body(research, tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(research.web, "request", lambda *args, **kwargs: calls.append(args))
+    path = tmp_path / "secret-file.md"
+    path.write_text("private fact about wake phrase")
+    research.add(QUrl.fromLocalFile(str(path)))
+    research.retrieve("wake phrase", False, True, False)
+    assert not calls and "Code Graph" in research.output and "private fact" in research.output
+    research.retrieve("wake phrase", True, True, True)
+    assert "private" not in str(calls) and "secret-file" not in str(calls)
+    assert calls[0][0].startswith("https://en.wikipedia.org/w/api.php?")
+    research.web.done.emit(
+        {"query": {"pages": [{"title": "Voice", "pageid": 12, "extract": "Sample excerpt"}]}}
+    )
+    assert "[3] Wikipedia" in research.references
+    assert "curid=12" in str(research.calls)
+    research.transport.done.emit({"message": {"content": "Answer [1]"}})
+    assert "Code Graph" in research.output
+    research.retrieve("wake phrase", False, True, True)
+    research.web.failed.emit("Offline")
+    assert "unavailable" in research.output and "private fact" in research.output
+
+
+def test_cancel_web_does_not_send_to_model(research):
+    from unittest.mock import patch
+
+    with patch.object(research.web, "request"):
+        research.retrieve("Nina", True, False, True)
+        research.clear()
+        research.web.done.emit(
+            {"query": {"pages": [{"title": "Test", "pageid": 4, "extract": "late"}]}}
+        )
+        assert not research.calls and not research.output

@@ -42,7 +42,7 @@ def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
         "test_orchestration": _nested("container"),
         "authorization": _nested("voice"),
         "intent_interpretation": _nested("voice", "wake_phrase"),
-        "context_retrieval": _nested("personal_memory", "recall"),
+        "context_retrieval": (*_nested("personal_memory", "recall"), ComponentDefinition("federated")),
         "configuration_adaptation": _nested("inference", "low_memory"),
         "execution_adapters": _nested("voice", "wake_session"),
     }
