@@ -1,6 +1,7 @@
 """Developer workspace. Every write consumes a reviewed snapshot exactly once."""
 
 import json
+import re
 import shutil
 from uuid import uuid4
 
@@ -203,6 +204,9 @@ class Studio(QObject):
                     self.pending = ("Commit to main", data)
                     self.report("github.com/" + self.remote + " · main\n" + changes)
                 else:
-                    self.report("GitHub commit " + json.loads(self.buffer)["commit"]["sha"])
+                    sha = json.loads(self.buffer)["commit"]["sha"]
+                    if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
+                        raise ValueError("Invalid commit ID.")
+                    self.report("GitHub commit " + sha)
             except (ValueError, TypeError, KeyError) as error:
                 self.report("Cannot verify GitHub response. " + str(error)[:120])

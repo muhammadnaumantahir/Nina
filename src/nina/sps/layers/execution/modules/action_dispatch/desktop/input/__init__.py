@@ -69,12 +69,24 @@ class Input:
                 raise ValueError("Point covered by another window.")
             if not api.SetCursorPos(point.x, point.y):
                 raise ValueError("Cannot move pointer.")
-            if self.kind == "Left click" and api.GetForegroundWindow() == self.hwnd:
+            if self.kind == "Left click":
+                actual = wintypes.POINT()
+                if (
+                    not api.GetCursorPos(ctypes.byref(actual))
+                    or (actual.x, actual.y) != (point.x, point.y)
+                    or api.WindowFromPoint(actual) != hit
+                    or api.GetForegroundWindow() != self.hwnd
+                ):
+                    raise ValueError("Click target changed. Review again.")
+                if any(api.GetAsyncKeyState(k) & 0x8000 for k in (16, 17, 18, 91, 92)):
+                    raise ValueError("Release modifier keys first.")
                 api.mouse_event(2, 0, 0, 0, 0)
                 api.mouse_event(4, 0, 0, 0, 0)
         else:
             key = {"Page up": 33, "Page down": 34, "Home": 36, "End": 35}[self.kind]
             if any(api.GetAsyncKeyState(k) & 0x8000 for k in (16, 17, 18, 91, 92)):
                 raise ValueError("Release modifier keys first.")
+            if api.GetForegroundWindow() != self.hwnd:
+                raise ValueError("Window focus changed.")
             api.keybd_event(key, 0, 1, 0)
             api.keybd_event(key, 0, 3, 0)

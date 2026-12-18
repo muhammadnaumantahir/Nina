@@ -386,3 +386,19 @@ Wikipedia is off by default. When enabled it receives the search question
 only, never the other excerpts. Offline failures leave local results available.
 The graph is re-indexed for each enabled search. Verify citations against the
 displayed passages before relying on generated claims.
+
+### Verify your Windows setup
+
+Run Start-Nina.cmd once to install the desktop dependencies, then close Nina.
+From PowerShell in this repository run `.\.venv\Scripts\python.exe -m nina.verify`
+to check local readiness. A nonzero exit status means at least one check needs attention.
+
+- Add `--live` for a read-only GitHub CLI request, an English Wikipedia lookup,
+  a synthetic red image sent to the selected Ollama model, and a disposable
+  repair and rollback using the local coding model and Docker. Preload the
+  image with `docker pull python:3.12-slim`. The sample uses temporary files.
+  If your coding model cannot read images, switch models to check vision separately.
+- Add `--voice` only when ready to say “Hey Nina”. This uses up to four seconds
+  of microphone input and plays a spoken confirmation after recognition.
+- Window discovery checks visibility only. Verify pointer and keyboard behavior
+  manually against a disposable window.

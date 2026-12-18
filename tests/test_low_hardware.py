@@ -229,3 +229,24 @@ def test_presentation_tree(qapp):
         view.inspect(row["name"])
         assert view.details["title"] == row["title"]
     assert "wake_request" in view.details["symbols"]
+
+
+def test_cancelled_turn_cannot_arm_followup(settings):
+    settings.set("voice.followup", True)
+    assistant, rec = Device(), Device()
+    wake = WakeSession(assistant, settings, rec)
+    wake.setActive(True)
+    rec.final.emit("Hey Nina, explain Python")
+    assistant.cancel()
+    assistant.stateChanged.emit()
+    wake.reply_ready()
+    assert not wake.awaitingReply
+    rec.final.emit("Hey")
+    rec.final.emit("Nina, explain tuples")
+    wake.reply_ready()
+    assistant.state = "idle"
+    assistant.stateChanged.emit()
+    assert wake.awaitingReply
+    assistant.muted = True
+    assistant.mutedChanged.emit()
+    assert not wake.awaitingReply and not wake.active

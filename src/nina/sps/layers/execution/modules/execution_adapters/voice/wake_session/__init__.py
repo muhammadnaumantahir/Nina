@@ -72,7 +72,7 @@ class WakeSession(QObject):
         if self.assistant.state in ("error", "listening", "thinking"):
             self.awaiting = False
             self.prefix = False
-        if self.assistant.state == "error":
+        if self.assistant.state in ("idle", "error"):
             self.after_reply = False
         self.changed.emit()
         self.timer.stop()
@@ -81,7 +81,7 @@ class WakeSession(QObject):
             return
         self.rec.cancel()
         if self.enabled and not can_listen(self.assistant, self.settings.values):
-            self.enabled = False
+            self.enabled = self.awaiting = self.prefix = self.after_reply = False
             self.changed.emit()
         if self.enabled and self.assistant.state in ("idle", "speaking"):
             self.timer.start(150)
@@ -109,6 +109,7 @@ class WakeSession(QObject):
         if request is None:
             request = wake_request(text)
         self.prefix = text.lower().strip(" .,!?") == "hey"
+        activated = request is not None
         if self.awaiting:
             self.awaiting = False
             if text.lower().strip(" .!?") in {"stop", "cancel", "done"}:
@@ -120,7 +121,7 @@ class WakeSession(QObject):
         if request is None:
             self.sync()
         elif request:
-            self.after_reply = wake_request(text) is not None
+            self.after_reply = activated
             self.assistant.submitText(request)
         else:
             self.after_reply = True
