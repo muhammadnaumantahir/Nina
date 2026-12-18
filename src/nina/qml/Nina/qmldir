@@ -31,3 +31,4 @@ PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml
 CodeGraphScreen 1.0 CodeGraphScreen.qml
 CoreOrb 1.0 CoreOrb.qml
+ToolsScreen 1.0 ToolsScreen.qml

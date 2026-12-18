@@ -41,7 +41,7 @@ ApplicationWindow {
     }
     readonly property bool compact: width < 1280
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Chat", conversations: "Saved chats", history: "History", graph: "Code Graph", settings: "Settings" })
+    readonly property var titles: ({ home: "Chat", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", settings: "Settings" })
 
     Component.onCompleted: {
         draftConversationId = Conversations.currentId
@@ -70,7 +70,7 @@ ApplicationWindow {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -101,6 +101,10 @@ ApplicationWindow {
         HistoryScreen {
             onOpenConversation: function (id) { Conversations.open(id); win.page = "conversations" }
         }
+    }
+    Component {
+        id: toolsComp
+        ToolsScreen {}
     }
     Component {
         id: graphComp

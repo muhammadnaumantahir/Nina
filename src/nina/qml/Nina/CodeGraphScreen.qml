@@ -186,13 +186,13 @@ Item {
                         Caption { visible: !root.details.uses || root.details.uses.length === 0; text: "No internal imports found." }
                         Repeater {
                             model: root.details.uses || []
-                            AppButton { required property string modelData; text: modelData; width: parent.width; onClicked: CodeGraph.inspect(modelData) }
+                            AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: CodeGraph.inspect(modelData) }
                         }
                         Heading { text: "Used by" }
                         Caption { visible: !root.details.usedBy || root.details.usedBy.length === 0; text: "No other indexed module imports this one." }
                         Repeater {
                             model: root.details.usedBy || []
-                            AppButton { required property string modelData; text: modelData; width: parent.width; onClicked: CodeGraph.inspect(modelData) }
+                            AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: CodeGraph.inspect(modelData) }
                         }
                         Heading { text: "Declared symbols" }
                         Caption {

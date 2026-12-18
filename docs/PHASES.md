@@ -14,8 +14,8 @@ tree. Keep the phase order below when extending the desktop.
 |---|---|---|
 | 1 Voice Intelligence | L2 authorization, L3 intent_interpretation, L10 execution_adapters | Implemented opt-in wake, split-phrase matching, follow-up and spoken stop. Pending real Windows acoustic and latency checks. |
 | 2 Memory | L4 context_retrieval, L5 feedback_evidence, L2 policy_management | Implemented saved chats, preferences, local note recall, pause and per-note removal. Explicit notes persist until removed. Restart and forgetting tested. |
-| 3 Vision | L4 snapshot_management, L3 reasoning, L2 approval_gates | Preview a selected image, screen region or document. Extract text and answer with page references. Require explicit sharing before remote analysis. |
-| 4 Computer Control | L10 process_control, file_operations and execution_adapters, L2 authorization | Preview and approve application, mouse, keyboard, browser and file operations. Verify cancellation, scope boundaries and rollback for changes. |
+| 3 Vision | L4 snapshot_management, L3 reasoning, L2 approval_gates | Tools supports image, primary-screen and text preview with explicit Ollama analysis. Pending region selection, PDF page references and hardware checks. |
+| 4 Computer Control | L10 process_control, file_operations and execution_adapters, L2 authorization | Tools supports confirmed Calculator, Notepad, folder and HTTPS opens. Pending mouse, keyboard, file changes, rollback and Windows validation. |
 | 5 Productivity | L3 task_planning, L10 action_dispatch, L5 execution_outcomes | Persist tasks and reminders across restarts. Preview email and calendar changes, confirm recipients and handle duplicate retries. |
 | 6 Developer Assistant | L4 code_knowledge_graph, L9 test_orchestration, L10 file_operations | Extend the read-only code explorer with debugging, patch review, isolated test runs and approved GitHub changes. |
 | 7 Skills & Plugins | L1 capability_registry and module_discovery, L2 risk_assessment | Install, inspect, revoke and remove skills and MCP connectors. Enforce permissions before invoking external services. |

@@ -113,6 +113,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
     from nina.application.model_tools import ModelTools
+    from nina.application.workspace import Workspace
     from nina.audio.devices import AudioDevices
     from nina.audio.mictest import MicTest
     from nina.core.history import HistoryController
@@ -137,6 +138,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Conversations", conversations)
     ctx.setContextProperty("Settings", settings)
     ctx.setContextProperty("ModelTools", ModelTools(settings, app))
+    ctx.setContextProperty("Workspace", Workspace(settings, app))
     ctx.setContextProperty("CodeGraph", CodeGraphViewModel(PKG, app))
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)

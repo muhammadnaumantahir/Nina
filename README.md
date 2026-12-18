@@ -279,3 +279,18 @@ utterance without a wake phrase after a spoken request. Background speech during
 this window may enter local chat history. Disable with Esc. Under **General**,
 pause recall without deleting notes or press **Forget** and confirm on a single
 saved note. Save outstanding edits first. Forgetting does not rewrite earlier chats.
+
+### Tools preview
+
+Use **Tools** to preview a PNG/JPEG or UTF-8 TXT, Markdown, CSV or Python file.
+**Capture screen** takes one full primary-screen snapshot after three seconds.
+Hide private material before capture. Choose **Analyze** to send the preview and
+question to the configured Ollama endpoint. Use a locally installed vision model
+for pictures and screenshots. Nina does not add these previews to chat history.
+**Clear**, changing provider or leaving Tools discards the preview. Ollama may
+truncate long inputs, particularly in low-memory mode.
+
+**Desktop actions** can open a chosen local folder, an HTTPS address, or Windows
+Calculator or Notepad. Review the destination and confirm each action separately.
+The model cannot initiate these operations. Cancel before confirmation to discard
+the request. The OS controls the destination after launch.
