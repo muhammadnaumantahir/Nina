@@ -43,3 +43,38 @@ def test_github_navigation():
     for target in ["owner/..", "a/b?redirect=x", "https://example.org/x", "a/b/c"]:
         with pytest.raises(ValueError):
             github_url(target, "Code")
+
+
+def test_calendar_once(tmp_path, qapp):
+    from PySide6.QtCore import QUrl
+
+    p = Planner(tmp_path)
+    path = tmp_path / "event.ics"
+    url = QUrl.fromLocalFile(str(path)).toString()
+    assert not p.review("Calendar", "", "Day", "body", "oops", 30)
+    assert "Guest" in p.review(
+        "Calendar", "Guest@example.org", "Day", "Hello,\nNina", "2027-02-01 23:45", 30
+    )
+    assert "saved" in p.confirm(url)
+    data = path.read_bytes()
+    assert b"DTEND:20270202T001500" in data and b"Hello\\,\\nNina" in data
+    assert "again" in p.confirm(url)
+    p.review("Calendar", "", "new", "", "2027-02-01 23:45", 30)
+    assert "Could not save" in p.confirm(url) and path.read_bytes() == data
+
+
+def test_mail_handoff(qapp, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+
+    sent = []
+    monkeypatch.setattr(
+        QDesktopServices, "openUrl", lambda url: sent.append(bytes(url.toEncoded())) or True
+    )
+    p = Planner("")
+    assert not p.review("Email", "x@example.org?bcc=a", "A", "", "", 30)
+    assert not p.review("Email", "x@example.org", "A\nB", "", "", 30)
+    assert p.review("Email", "x@example.org", "A & B", "hi &bcc=z", "", 30)
+    assert not sent
+    p.confirm("")
+    p.confirm("")
+    assert len(sent) == 1 and b"%26bcc" in sent[0]

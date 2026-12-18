@@ -83,3 +83,50 @@ class Planner(QObject):
                 self.changed.emit()
                 return
             self.refresh()
+
+    @Slot(str, str, str, str, str, int, result=str)
+    def review(self, kind, address, title, body, start, minutes):
+        from nina.sps.layers.cognitive.modules.task_planning.agenda.exchange import calendar, mail
+
+        self._pending = None
+        try:
+            if kind == "Email":
+                content = mail(address.strip(), title, body)
+                detail = "Open draft for " + address.strip()
+            else:
+                content = calendar(title, start, minutes, body, address.strip())
+                detail = f"Save event · {start} · {minutes} minutes · {address or 'No attendee'}"
+            self._pending = (kind, content)
+            self._error = ""
+            return f"{detail}\n{title}\n{body}"
+        except ValueError as error:
+            self._error = str(error)
+            return ""
+        finally:
+            self.changed.emit()
+
+    @Slot(str, result=str)
+    def confirm(self, destination):
+        from pathlib import Path
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        pending = getattr(self, "_pending", None)
+        self._pending = None
+        if not pending:
+            return "Review again first."
+        kind, content = pending
+        if kind == "Email":
+            if not QDesktopServices.openUrl(QUrl.fromEncoded(content.encode())):
+                return "No mail app available."
+            return "Draft handed to your mail app. Send it there."
+        url = QUrl(destination)
+        path = Path(url.toLocalFile())
+        if not url.isLocalFile() or url.host() or path.suffix.lower() != ".ics":
+            return "Choose a new local .ics file."
+        try:
+            with path.open("xb") as stream:
+                stream.write(content.encode())
+        except OSError:
+            return "Could not save. Choose a new writable file name."
+        return "Calendar file saved. Open it to import the event."

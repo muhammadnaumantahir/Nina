@@ -168,6 +168,7 @@ Item {
                     }
                 }
                 Copy { text: Planner.error; visible: !!text; color: Theme.err }
+                Exchange { Layout.fillWidth: true }
                 Copy { text: "No saved tasks."; visible: !Planner.tasks.length }
                 Repeater {
                     model: Planner.tasks
