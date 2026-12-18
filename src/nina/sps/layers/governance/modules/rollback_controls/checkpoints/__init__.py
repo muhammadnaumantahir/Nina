@@ -28,7 +28,13 @@ class Ledger:
                 "INSERT INTO changes(path,original,candidate_hash,evidence,status) VALUES (?,?,?,?,?)",
                 (str(path), before, digest(after), report, "prepared"),
             ).lastrowid
-        replace_file(path, before, after)
+        try:
+            replace_file(path, before, after)
+        except (OSError, ValueError):
+            # Only an interrupted process should leave a prepared recovery record.
+            with self.db:
+                self.db.execute("DELETE FROM changes WHERE id=?", (key,))
+            raise
         with self.db:
             self.db.execute("UPDATE changes SET status='applied' WHERE id=?", (key,))
 

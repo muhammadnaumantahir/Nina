@@ -120,14 +120,72 @@ def test_reject_coverage_loss():
 
 def test_nina_own_wake_component_demo():
     from pathlib import Path
-    path=Path("src/nina/sps/layers/cognitive/modules/intent_interpretation/voice/wake_phrase/__init__.py")
-    original=path.read_text()
-    checks=Path("examples/evolution/check_wake.py").read_text()
+
+    path = Path(
+        "src/nina/sps/layers/cognitive/modules/intent_interpretation/voice/wake_phrase/__init__.py"
+    )
+    original = path.read_text()
+    checks = Path("examples/evolution/check_wake.py").read_text()
+
     def run(source):
-        args,body=command("fixture",source,checks)
-        proc=subprocess.run([sys.executable,"-I","-B","-c",args[-1]],input=body,capture_output=True,check=True,timeout=5)
+        args, body = command("fixture", source, checks)
+        proc = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", args[-1]],
+            input=body,
+            capture_output=True,
+            check=True,
+            timeout=5,
+        )
         return evidence(proc.stdout)
-    baseline=run(original)
-    improved=run(original.replace("[ ,]+","[ ,-]+"))
-    assert passes(baseline,improved)
-    assert len(improved["ids"])==4
+
+    baseline = run(original)
+    improved = run(original.replace("[ ,]+", "[ ,-]+"))
+    assert passes(baseline, improved)
+    assert len(improved["ids"]) == 4
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("@property", "@classmethod"),
+        ("-> int", "-> str"),
+        ("class Item(object)", "class Item(dict)"),
+        ("def amount(self)", "async def amount(self)"),
+        ("return 1", "return 2\n    def amount(self): return 1"),
+    ],
+)
+def test_reject_interface_drift(old, new):
+    source = "class Item(object):\n    @property\n    def amount(self) -> int: return 1\n"
+    with pytest.raises(ValueError, match="signature"):
+        check(source, source.replace(old, new))
+
+
+def test_extend_class_without_breaking_setter():
+    source = """class Item:
+    @property
+    def amount(self): return self._value
+    @amount.setter
+    def amount(self, value): self._value = value
+"""
+    candidate = source + "    def double(self): return self.amount * 2\n"
+    assert check(source, candidate)[0] == candidate
+    with pytest.raises(ValueError, match="signature"):
+        check(source, candidate.replace("@property", "@staticmethod"))
+
+
+def test_failed_write_cannot_create_phantom_rollback(cycle):
+    cycle.path.write_bytes(FIX.encode())
+    with pytest.raises(ValueError):
+        cycle.ledger.commit(cycle.path, SOURCE, FIX, "stale")
+    assert cycle.ledger.checkpoint(cycle.path, FIX) is None
+
+
+def test_sequential_rollback_across_two_changes(cycle):
+    extended = FIX + "def square(a): return a * a\n"
+    for before, after in [(SOURCE, FIX), (FIX, extended)]:
+        cycle.ledger.commit(cycle.path, before, after, "verified fixture")
+    for current, expected in [(extended, FIX), (FIX, SOURCE)]:
+        key = cycle.ledger.checkpoint(cycle.path, current)[0]
+        assert cycle.ledger.undo(cycle.path, current, key) == expected
+        assert cycle.path.read_bytes() == expected.encode()
+    assert cycle.ledger.checkpoint(cycle.path, SOURCE) is None
