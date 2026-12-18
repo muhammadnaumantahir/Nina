@@ -24,13 +24,18 @@ class LayerDefinition:
     subcomponents: tuple[ComponentDefinition, ...]
 
 
+def _components_flat(*keys):
+    return tuple(ComponentDefinition(key) for key in keys)
+
+
 def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
     branches = {
         "task_planning": _nested("agenda","exchange"),
         "validation": _nested("python_source"),
         "snapshot_management": _nested("vision","documents"),
         "action_dispatch": _nested("desktop","input"),
-        "file_operations": _nested("reversible"),
+        "file_operations": _components_flat("reversible","patch"),
+        "test_orchestration": _nested("container"),
         "authorization": _nested("voice"),
         "intent_interpretation": _nested("voice", "wake_phrase"),
         "context_retrieval": _nested("personal_memory", "recall"),

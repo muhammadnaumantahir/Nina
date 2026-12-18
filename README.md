@@ -324,3 +324,20 @@ and bare exception handlers. It lists functions and candidate tests without
 executing your source. Use Analyze to ask the selected Ollama model about a fix.
 GitHub navigation previews repository, issue, pull request and Actions links
 before opening the browser. No GitHub credentials or repository writes are involved.
+
+### Mail, calendar and edits
+
+Tools → Tasks previews a draft for one recipient. Send from the registered mail
+app. Save a calendar event to a new .ics file and import it in your calendar.
+Times are floating local times. No mail or calendar account is synchronized.
+
+Tools → Patch accepts one UTF-8 Python file up to 32 KB. Review the diff and
+confirm to replace the original. Review undo restores the last local version
+until you leave Tools or load another file. External edits block both actions.
+
+Run self-contained unittest.TestCase tests with Docker and a locally available
+python:3.12-slim image. There is no fallback to running supplied code directly
+on the PC. Only use trusted code. Container limits do not guarantee isolation
+from every threat. For GitHub, authenticate the gh CLI first. Review GitHub
+reads the existing Python file from main. Confirm commit writes exactly that
+file using the reviewed blob SHA. A local undo does not revert remote commits.

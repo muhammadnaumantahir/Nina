@@ -42,7 +42,7 @@ Item {
         anchors { top: parent.top; left: parent.left; margins: 24 }
         current: "inspect"
         options: [{label:"Inspect", value:"inspect"}, {label:"Desktop",value:"desktop"},
-                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"}]
+                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"}]
         onPicked: function(v) {
             if (current === v) return
             Workspace.clear()
@@ -61,6 +61,7 @@ Item {
         ColumnLayout {
             width: scroll.availableWidth - 14
             spacing: 14
+            PatchPanel { Layout.fillWidth: true; visible: tabs.current === "patch" }
             ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
