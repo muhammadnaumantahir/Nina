@@ -310,3 +310,17 @@ Windows controls target a selected window by process, handle and title. X/Y
 are relative to its client area. Try Move pointer before Left click. Keyboard
 actions are limited to Home, End, Page Up and Page Down. Clicks and keystrokes
 cannot be undone. Only confirm when the intended target is stable.
+
+### Tasks and developer tools
+
+**Tools → Tasks** stores tasks in a separate local SQLite database beside the
+conversation store. The optional due field uses local wall-clock time in
+`YYYY-MM-DD HH:MM` format. Nina checks every 15 seconds while open and on startup.
+Dismiss silences a reminder without completing the task. Reopening a completed
+overdue task makes it eligible again. No system notification runs while Nina is closed.
+
+**Tools → Developer** checks Python syntax and flags mutable default arguments
+and bare exception handlers. It lists functions and candidate tests without
+executing your source. Use Analyze to ask the selected Ollama model about a fix.
+GitHub navigation previews repository, issue, pull request and Actions links
+before opening the browser. No GitHub credentials or repository writes are involved.

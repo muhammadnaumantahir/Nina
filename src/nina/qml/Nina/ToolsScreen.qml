@@ -36,21 +36,42 @@ Item {
         font.pixelSize: 25
         color: Theme.t1
     }
+    Segmented {
+        id: tabs
+        objectName: "toolsTabs"
+        anchors { top: parent.top; left: parent.left; margins: 24 }
+        current: "inspect"
+        options: [{label:"Inspect", value:"inspect"}, {label:"Desktop",value:"desktop"},
+                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"}]
+        onPicked: function(v) {
+            if (current === v) return
+            Workspace.clear()
+            current = v
+            scroll.contentItem.contentY = 0
+        }
+    }
     ScrollView {
         id: scroll
         Connections { target: Workspace; function onChanged() { if (root.dataView.pending) Qt.callLater(function() { if (scroll && scroll.contentItem) scroll.contentItem.contentY = Math.max(0,scroll.contentHeight-scroll.availableHeight) }) } }
         anchors.fill: parent
         anchors.margins: 26
+        anchors.topMargin: 82
         contentWidth: availableWidth
         clip: true
         ColumnLayout {
             width: scroll.availableWidth - 14
             spacing: 14
-            Heading { text: "Inspect with Ollama" }
-            Copy { text: "Preview a file or the primary screen before sending it to your Ollama server. Images require a vision model." }
+            ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            visible: tabs.current === "inspect" || tabs.current === "developer"
+            Heading { text: tabs.current === "developer" ? "Python review" : "Inspect with Ollama" }
+            Copy { visible: tabs.current === "developer"; text: "Check Python syntax and common mistakes without executing the file. Use Analyze to ask Ollama about a fix." }
+            Copy { visible: tabs.current === "inspect"; text: "Preview a file or the primary screen before sending it to your Ollama server. Images require a vision model." }
             RowLayout {
                 AppButton { text: "Choose file"; enabled: !root.dataView.busy; onClicked: picker.open() }
-                AppButton { text: "Capture screen in 3s"; enabled: !root.dataView.busy; onClicked: Workspace.scheduleCapture() }
+                AppButton { visible: tabs.current === "inspect"; text: "Capture screen in 3s"; enabled: !root.dataView.busy; onClicked: Workspace.scheduleCapture() }
+                AppButton { visible: tabs.current === "developer"; enabled: !!root.dataView.text && !root.dataView.busy; text: "Check Python"; onClicked: Workspace.checkPython() }
                 AppButton { text: root.dataView.busy ? "Cancel" : "Clear"; onClicked: Workspace.clear() }
             }
             RowLayout {
@@ -114,7 +135,65 @@ Item {
                 }
             }
             Copy { visible: !!text; text: root.dataView.output; color: Theme.t1 }
-            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.line2; Layout.topMargin: 12 }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: tabs.current === "developer"
+                spacing: 12
+                Heading { text: "GitHub" }
+                RowLayout {
+                    TextBox { id: repository; Layout.fillWidth: true; placeholder: "owner/repository"; accessibleName: "GitHub repository"; onTextChanged: if(root.dataView.pending) Workspace.approve(false) }
+                    Select {
+                        id: gitView; Layout.preferredWidth: 170
+                        current: "Code"
+                        options: ["Code","Issues","Pull requests","Actions"].map(v=>({value:v,label:v}))
+                        accessibleName: "GitHub view"
+                        onPicked: function(v) { current=v; Workspace.approve(false) }
+                    }
+                    AppButton { text: "Review link"; onClicked: Workspace.github(repository.text,gitView.current) }
+                }
+            }
+            ColumnLayout {
+                visible: tabs.current === "tasks"
+                Layout.fillWidth: true
+                spacing: 12
+                Heading { text: "Tasks and reminders" }
+                Copy { text: "Use local time or leave the reminder blank. Nina shows overdue reminders when you reopen the app." }
+                RowLayout {
+                    TextBox { id: task; Layout.fillWidth: true; placeholder: "Task title"; accessibleName: "Task title" }
+                    TextBox { id: due; Layout.preferredWidth: 198; placeholder: "YYYY-MM-DD HH:MM"; accessibleName: "Remind at" }
+                    AppButton {
+                        primary: true; text: "Add task"; enabled: !!task.text.trim()
+                        onClicked: if(Planner.add(task.text,due.text)) { task.clear(); due.clear() }
+                    }
+                }
+                Copy { text: Planner.error; visible: !!text; color: Theme.err }
+                Copy { text: "No saved tasks."; visible: !Planner.tasks.length }
+                Repeater {
+                    model: Planner.tasks
+                    Rectangle {
+                        id: card
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(70, taskTitle.implicitHeight+30)
+                        radius: 12; color: Theme.s1; border.color: Theme.line1
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 10
+                            Copy { id: taskTitle; text: card.modelData.title + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
+                            AppButton { text: card.modelData.done ? "Reopen" : "Done"; onClicked: Planner.change(card.modelData.id,card.modelData.done ? "reopen" : "complete") }
+                            AppButton {
+                                property bool confirming: false
+                                text: confirming ? "Confirm removal" : "Remove"; danger: confirming
+                                onClicked: if(confirming) Planner.change(card.modelData.id,"remove"); else confirming=true
+                            }
+                        }
+                    }
+                }
+            }
+            ColumnLayout {
+            visible: tabs.current === "desktop"
+            Layout.fillWidth: true
+            spacing: 12
             Heading { text: "Desktop actions" }
             Copy { text: "Review the destination and confirm each request. Apps require Windows." }
             RowLayout {
@@ -158,9 +237,24 @@ Item {
                 Repeater {
                     id: coords
                     model: ["X","Y"]
-                    SpinBox { required property string modelData; visible: ["Move pointer","Left click"].includes(inputAction.current); editable: true; from: 0; to: 30000; Accessible.name: modelData; onValueModified: Workspace.approve(false) }
+                    RowLayout {
+                        required property string modelData
+                        visible: ["Move pointer","Left click"].includes(inputAction.current)
+                        property alias value: number.value
+                        Text { text: parent.modelData; color: Theme.t2 }
+                        SpinBox {
+                            id: number
+                            Layout.preferredWidth: 124
+                            editable: true; from: 0; to: 30000
+                            palette.base: Theme.input; palette.button: Theme.s2
+                            palette.text: Theme.t1; palette.buttonText: Theme.t1
+                            Accessible.name: parent.modelData
+                            onValueModified: Workspace.approve(false)
+                        }
+                    }
                 }
                 AppButton { text: "Review input"; enabled: !!target.current; onClicked: Workspace.reviewInput(target.current,inputAction.current,coords.itemAt(0).value,coords.itemAt(1).value) }
+            }
             }
             Copy { text: root.dataView.status; visible: !!text }
             Copy { text: root.dataView.pending; visible: !!text; color: Theme.cyan }

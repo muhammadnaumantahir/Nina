@@ -149,5 +149,27 @@ ApplicationWindow {
         onActivated: { win.page = "home"; pageLoader.item.startNewChat() }
     }
 
+    Rectangle {
+        id: reminder
+        visible: !!Planner.alert.id && !win.onboarding
+        z: 80
+        anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
+        width: Math.min(520, win.width-60)
+        height: alertRow.implicitHeight + 28
+        color: Theme.s1; radius: 16; border.color: Theme.cyan
+        RowLayout {
+            id: alertRow
+            anchors { fill: parent; margins: 14 }
+            Text {
+                Layout.fillWidth: true
+                text: (Planner.alert.due || "") + "\n" + (Planner.alert.title || "")
+                color: Theme.t1; textFormat: Text.PlainText; font.family: Theme.fontUi
+                wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+            }
+            AppButton { text: "Dismiss"; onClicked: Planner.change(Planner.alert.id,"dismiss") }
+            AppButton { text: "Done"; primary: true; onClicked: Planner.change(Planner.alert.id,"complete") }
+        }
+    }
+
     ResizeHandles { anchors.fill: parent; win: win; z: 100 }
 }

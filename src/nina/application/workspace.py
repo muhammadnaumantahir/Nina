@@ -248,3 +248,21 @@ class Workspace(QObject):
             except (OSError, ValueError) as error:
                 self.status = str(error)
         self.changed.emit()
+
+    @Slot(str, str)
+    def github(self, repo, view):
+        from nina.sps.layers.verification.modules.validation.python_source import github_url
+
+        try:
+            self.prepare("Website", github_url(repo.strip(), view))
+        except ValueError as error:
+            self.pending = None
+            self.status = str(error)
+            self.changed.emit()
+
+    @Slot()
+    def checkPython(self):
+        from nina.sps.layers.verification.modules.validation.python_source import inspect_source
+
+        if not self.busy:
+            self.result(inspect_source(self.text))
