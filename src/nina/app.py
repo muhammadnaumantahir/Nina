@@ -117,6 +117,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from nina.application.planner import Planner
     from nina.application.studio import Studio
     from nina.application.research import Research
+    from nina.application.evolution import Evolution
     from nina.audio.devices import AudioDevices
     from nina.audio.mictest import MicTest
     from nina.core.history import HistoryController
@@ -145,6 +146,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Planner", Planner(settings.dataFolder, engine))
     ctx.setContextProperty("Studio", Studio(engine))
     ctx.setContextProperty("Research", Research(settings, engine))
+    ctx.setContextProperty("Evolution", Evolution(settings, engine))
     ctx.setContextProperty("CodeGraph", CodeGraphViewModel(PKG, app))
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)

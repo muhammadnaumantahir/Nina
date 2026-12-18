@@ -358,3 +358,24 @@ safety or completeness. Stage replaces only the editor buffer. Inspect the
 changes, test, and review again before confirming any file or repository write.
 No proposal is executed automatically. Live retrieval and candidate quality
 depend on the configured model.
+
+### Supervised self-programming demo
+
+In **Tools → Evolution**, try a disposable copy of Nina's own
+`src/nina/sps/layers/cognitive/modules/intent_interpretation/voice/wake_phrase/__init__.py`
+with `examples/evolution/check_wake.py`. Ask for “Accept a hyphen between Hey and
+Nina without changing other matching rules.” Use only trusted modules and tests.
+Configure local Ollama or Colibri and Docker with python:3.12-slim already present.
+
+Start comparison runs a baseline and up to three model revisions. Each gets a fresh
+container and the same external unittest module using `import candidate`. The source,
+tests and diagnostics go to the configured local model. No project directory is
+mounted. Projects requiring other files or packages are out of scope. The same
+non-empty test IDs must pass without skips before a diff can be confirmed.
+Elapsed time is a single observation. Tests run in the same interpreter as the
+candidate and cannot prove safety or correctness. Inspect the diff carefully.
+
+Approval replaces only the selected file after checking both inputs. The original
+source and report remain in plaintext in evolution.sqlite3 in the app data folder.
+Reopen the same file to review and confirm rollback, including after a restart.
+A changed file blocks stale writes. No automatic installation, restart or Git push.
