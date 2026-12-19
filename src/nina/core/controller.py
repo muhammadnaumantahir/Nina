@@ -280,6 +280,8 @@ class AssistantController(QObject):
     @Slot(str)
     def submitText(self, text: str) -> None:
         text = text.strip()
+        if text and self._state is State.SPEAKING:
+            self.stopSpeaking()
         if not text or self._state not in (State.IDLE, State.ERROR):
             return
         self._error = ""
