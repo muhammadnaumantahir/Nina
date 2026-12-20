@@ -428,3 +428,29 @@ to check local readiness. A nonzero exit status means at least one check needs a
   of microphone input and plays a spoken confirmation after recognition.
 - Window discovery checks visibility only. Verify pointer and keyboard behavior
   manually against a disposable window.
+
+### Multi-module self-programming
+
+Open **Tools → Project**. Copy `examples/project_evolution` to a disposable
+folder, select it, and request: "Fix addition and extract the addition logic
+into a new helper module." Review the filename list before starting. This
+workflow supports flat standard-library Python projects up to 12 Python files
+and 16 KiB in total, including separate `test_*.py` files. It does not traverse
+subdirectories or mount the host project in Docker. All tests and existing
+interfaces must be preserved. New modules are permitted; deletion of existing
+modules is not supported. The tests must be trusted and cannot prove safety
+of model-generated code. Review every diff.
+
+Nina compares baseline and candidate test IDs and retries up to three times.
+Only approval modifies the project. Original and candidate snapshots and
+test evidence are stored in plaintext in `project_evolution.sqlite3`. Each
+file is published separately, so do not run or edit the project concurrently.
+Reopen the same folder and choose Review recovery to undo the latest revision
+or recover a partially applied revision. Conflicting external edits block
+recovery. Keep Git backups. The sample does not modify Nina's installed code
+automatically.
+
+Run `python -m nina.verify --project` after local model and Docker setup for
+the disposable multi-file repair and recovery check. Coding requests use a
+larger context and output allowance than ordinary low-memory voice turns.
+Large projects and dependency installation remain outside this workflow.

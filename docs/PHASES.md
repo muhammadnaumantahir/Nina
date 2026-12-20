@@ -21,7 +21,7 @@ tree. Keep the phase order below when extending the desktop.
 | 7 Skills & Plugins | L1 capability_registry and module_discovery, L2 risk_assessment | Deferred. Install, inspect, revoke and remove skills and MCP connectors. Enforce permissions before invoking external services. |
 | 8 Autonomous Agents | L3 task_planning, L5 execution_traces, L10 action_dispatch | Deferred. Delegate bounded background tasks with independent scopes, visible progress, cancellation and recovery. |
 | 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Combined local FTS5 passages, fresh code graph and optional English Wikipedia extracts. Live endpoint and citation quality checks remain. |
-| 10 Self-Programming | L6 evidence_analysis, L7 behavior_adjustment, L8 self_programming, L9 sandbox_validation, L2 rollback_controls | Evolution compares the original and generated candidates on a separate suite, retries up to three attempts and requires confirmed promotion. Content-checked rollback persists. Live Docker and model validation pending. |
+| 10 Self-Programming | L6 evidence_analysis, L7 behavior_adjustment, L8 self_programming, L9 sandbox_validation, L2 rollback_controls | Evolution compares the original and generated candidates on a separate suite, retries up to three attempts and requires confirmed promotion. Content-checked rollback persists. Project evolution additionally handles small multi-module Python repairs and new modules, with reviewed recovery of interrupted revisions. Live Docker and model validation pending. |
 
 ## Current nested components
 
@@ -35,6 +35,10 @@ tree. Keep the phase order below when extending the desktop.
 - Verification → sandbox_validation → comparison runs the original and proposed code
   against the same trusted unittest file and compares test IDs and outcomes.
 - Governance → rollback_controls → checkpoints retains confirmed versions for sequential undo.
+
+- Evolution → self_programming → project validates multi-module changes and immutable tests.
+- Verification → sandbox_validation → project compares imported modules in isolated containers.
+- Governance → rollback_controls → project_journal persists project revisions and reviewed recovery.
 
 ## Device acceptance
 

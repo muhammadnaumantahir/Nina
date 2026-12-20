@@ -31,9 +31,9 @@ def _components_flat(*keys):
 def _components(*keys: str) -> tuple[ComponentDefinition, ...]:
     branches = {
         "project_knowledge": _nested("index"),
-        "self_programming": _components_flat("proposals", "cycle"),
-        "sandbox_validation": _nested("comparison"),
-        "rollback_controls": _nested("checkpoints"),
+        "self_programming": _components_flat("proposals", "cycle", "project"),
+        "sandbox_validation": _components_flat("comparison", "project"),
+        "rollback_controls": _components_flat("checkpoints", "project_journal"),
         "task_planning": _nested("agenda","exchange"),
         "validation": _nested("python_source"),
         "snapshot_management": _nested("vision","documents"),

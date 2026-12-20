@@ -135,6 +135,9 @@ class Evolution(QObject):
         except (OSError, SyntaxError, ValueError, RecursionError) as error:
             self.stop(str(error))
 
+    def build_command(self, name, source):
+        return command(name, source, self.tests)
+
     def run(self, job, source):
         docker = shutil.which("docker")
         if not docker:
@@ -142,7 +145,7 @@ class Evolution(QObject):
             return
         self.job = job
         self.name = "nina-" + uuid4().hex
-        args, body = command(self.name, source, self.tests)
+        args, body = self.build_command(self.name, source)
         self.buffer = bytearray()
         proc = self.proc = QProcess(self)
         proc.readyReadStandardOutput.connect(lambda: self.read(proc))

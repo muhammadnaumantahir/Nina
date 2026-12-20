@@ -81,7 +81,7 @@ def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> Chat
                 "model": model,
                 "messages": messages,
                 "stream": False,
-                "max_tokens": 256 if prefs.get("ai.lowMemory") else 1024,
+                "max_tokens": 4096 if task == "coding" else 256 if prefs.get("ai.lowMemory") else 1024,
             },
         )
     if provider == "ollama":
@@ -93,6 +93,10 @@ def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> Chat
             payload.update(options={"num_ctx": 2048, "num_predict": 256}, keep_alive=0)
         if task == "coding":
             payload.setdefault("options", {})["temperature"] = 0.1
+            # Coding returns complete modules, which require a larger output budget.
+            if prefs.get("ai.lowMemory"):
+                payload["options"].update(num_ctx=8192, num_predict=4096)
+                payload["keep_alive"] = 0
         return ChatRequest(
             provider,
             ollama_origin(endpoint) + "/api/chat",

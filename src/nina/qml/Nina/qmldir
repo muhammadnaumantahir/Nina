@@ -36,4 +36,5 @@ Exchange 1.0 Exchange.qml
 PatchPanel 1.0 PatchPanel.qml
 KnowledgePanel 1.0 KnowledgePanel.qml
 EvolutionPanel 1.0 EvolutionPanel.qml
-ComponentMap 1.0 ComponentMap.qml
+
+ProjectEvolutionPanel 1.0 ProjectEvolutionPanel.qml

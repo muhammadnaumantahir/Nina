@@ -120,6 +120,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from nina.application.evolution import Evolution
     from nina.application.model_tools import ModelTools
     from nina.application.planner import Planner
+    from nina.application.project_evolution import ProjectEvolution
     from nina.application.research import Research
     from nina.application.studio import Studio
     from nina.application.workspace import Workspace
@@ -152,6 +153,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Studio", Studio(engine))
     ctx.setContextProperty("Research", Research(settings, engine))
     ctx.setContextProperty("Evolution", Evolution(settings, engine))
+    ctx.setContextProperty("ProjectEvolution", ProjectEvolution(settings, engine))
     ctx.setContextProperty("CodeGraph", CodeGraphViewModel(PKG, app))
     ctx.setContextProperty("History", HistoryController(conversations, app))
     ctx.setContextProperty("Devices", devices)

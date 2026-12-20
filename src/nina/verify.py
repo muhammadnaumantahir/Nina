@@ -15,6 +15,7 @@ from PySide6.QtGui import QGuiApplication, QImage
 
 from nina.app import build_settings
 from nina.application.evolution import Evolution
+from nina.application.project_evolution import ProjectEvolution
 from nina.application.research import Research
 from nina.application.workspace import Workspace
 from nina.integrations.speech.local_desktop import build_local_recognizer, build_local_synthesizer
@@ -82,6 +83,48 @@ def evolution_check(settings):
                 run.ledger.db.close()
 
 
+def project_check(settings):
+    from nina.sps.layers.evolution.modules.self_programming.project import snapshot
+
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder) / "sample"
+        root.mkdir()
+        local = SimpleNamespace(values=settings.values, changed=settings.changed, dataFolder=folder)
+        run = ProjectEvolution(local)
+        (root / "arithmetic.py").write_bytes(SOURCE.encode())
+        (root / "service.py").write_bytes(
+            b"from arithmetic import add\ndef total(a, b): return add(a, b)\n"
+        )
+        (root / "test_contract.py").write_bytes(
+            TESTS.replace("import candidate", "import service")
+            .replace("candidate.add", "service.total")
+            .encode()
+        )
+        before = snapshot(root)
+        run.choose_project(QUrl.fromLocalFile(str(root)))
+        run.start("Fix add so total returns a sum. Extract the addition into a new helper module.")
+        try:
+            if not wait(lambda: not run.job, 1900) or not run.pending:
+                return False
+            if snapshot(root) != before or not run.baseline["failed"]:
+                return False
+            # A multi-module change must actually add the requested module.
+            if not (run.candidate_files.keys() - before.keys()):
+                return False
+            run.confirm()
+            if snapshot(root) == before:
+                return False
+            run.rollback()
+            run.confirm()
+            return snapshot(root) == before
+        finally:
+            run.cancel()
+            if run.journal:
+                run.journal.db.close()
+            if run.ledger:
+                run.ledger.db.close()
+
+
 def vision_check(settings):
     if settings.values["ai.providerId"] != "ollama":
         return False
@@ -144,6 +187,11 @@ def main():
     parser.add_argument(
         "--voice", action="store_true", help="Record four seconds and speak a confirmation."
     )
+    parser.add_argument(
+        "--project",
+        action="store_true",
+        help="Exercise multi-file model repair and recovery on a disposable folder.",
+    )
     flags = parser.parse_args()
     app = QGuiApplication([sys.argv[0]])
     app.setApplicationName("Nina")
@@ -194,6 +242,8 @@ def main():
         check("Wikipedia", lambda: wiki_check(settings))
         check("Synthetic vision", lambda: vision_check(settings))
         check("Repair and rollback", lambda: evolution_check(settings))
+    if flags.project:
+        check("Project evolution and recovery", lambda: project_check(settings))
     return int(any(v != "PASS" for v in results.values()))
 
 

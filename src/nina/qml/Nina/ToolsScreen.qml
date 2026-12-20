@@ -42,12 +42,13 @@ Item {
         anchors { top: parent.top; left: parent.left; margins: 24 }
         current: "inspect"
         options: [{label:"Inspect", value:"inspect"}, {label:"Desktop",value:"desktop"},
-                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"},{label:"Knowledge",value:"knowledge"},{label:"Evolution",value:"evolution"}]
+                  {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"},{label:"Knowledge",value:"knowledge"},{label:"Evolution",value:"evolution"},{label:"Project",value:"project"}]
         onPicked: function(v) {
             if (current === v) return
             Workspace.clear()
             Research.clear()
             if(current==="evolution") Evolution.cancel()
+            if(current==="project") ProjectEvolution.cancel()
             Studio.invalidate()
             current = v
             scroll.contentItem.contentY = 0
@@ -67,6 +68,7 @@ Item {
             PatchPanel { Layout.fillWidth: true; visible: tabs.current === "patch" }
             KnowledgePanel { Layout.fillWidth:true; visible:tabs.current === "knowledge" }
             EvolutionPanel { Layout.fillWidth:true; visible:tabs.current === "evolution" }
+            ProjectEvolutionPanel { Layout.fillWidth:true; visible:tabs.current === "project" }
             ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
