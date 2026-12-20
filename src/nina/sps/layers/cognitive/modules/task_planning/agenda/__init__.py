@@ -1,7 +1,7 @@
 """Local tasks, completion state and persistent reminder acknowledgements."""
 
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -37,6 +37,17 @@ class Agenda:
                 raise ValueError("This task is already on your list.")
             self.db.execute(
                 "INSERT INTO tasks(id,title,due) VALUES(?,?,?)", (uuid4().hex, title, due)
+            )
+
+    def snooze(self, key, now):
+        """Move only an outstanding reminder to ten minutes from now."""
+        current = now.strftime(FORMAT)
+        due = (now + timedelta(minutes=10)).strftime(FORMAT)
+        with self.db:
+            self.db.execute(
+                """UPDATE tasks SET due=? WHERE id=? AND done=0 AND acknowledged=0
+                   AND due!='' AND due<=?""",
+                (due, key, current),
             )
 
     def change(self, key, action):

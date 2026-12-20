@@ -63,6 +63,7 @@ class AssistantController(QObject):
         self._speak_replies = True
         self._live_mode = False
         self._real_input = False
+        self._auto_endpoint = False
         self._real_output = False
         self._pending_conversation = None
 
@@ -72,7 +73,7 @@ class AssistantController(QObject):
 
         self._rec.partial.connect(self._on_partial)
         self._rec.final.connect(self._on_final)
-        self._rec.failed.connect(self._fail)
+        self._rec.failed.connect(self._recognition_failed)
         self._ai.reply.connect(self._on_reply)
         self._ai.failed.connect(self._fail)
         self._tts.progress.connect(self._on_progress)
@@ -171,6 +172,9 @@ class AssistantController(QObject):
         elif self._state is State.SPEAKING:
             self.stopSpeaking()
 
+    def set_auto_endpoint(self, enabled):
+        self._auto_endpoint = enabled
+
     def set_live_mode(self, enabled: bool) -> None:
         self._live_mode = enabled
         self.voiceModeChanged.emit()
@@ -193,6 +197,9 @@ class AssistantController(QObject):
             self._begin_listening()
         elif self._state is State.LISTENING:
             self.stopAndSend()
+        elif self._state is State.THINKING and self._real_input and not self._muted:
+            self.cancel()
+            self._begin_listening()
         elif self._state is State.SPEAKING:
             self.interrupt()
 
@@ -219,6 +226,19 @@ class AssistantController(QObject):
             self._set_state(State.IDLE)
 
     # ---- live settings (called from nina.app when a setting changes) ----
+    def setSpeechLanguage(self, language):
+        if hasattr(self._rec, "set_language"):
+            self._rec.set_language(language)
+
+    def setVoiceOutput(self, neural, device):
+        if hasattr(self._tts, "configure"):
+            self._tts.configure(neural, device)
+            self.voiceModeChanged.emit()
+
+    @Property(str, notify=voiceModeChanged)
+    def speechEngine(self):
+        return getattr(self._tts, "description", "Windows SAPI" if self._real_output else "Preview")
+
     def setSpeakReplies(self, on: bool) -> None:
         self._speak_replies = bool(on)
 
@@ -302,6 +322,8 @@ class AssistantController(QObject):
         self._elapsed = 0
         self.elapsedChanged.emit()
         self._set_state(State.LISTENING)
+        if hasattr(self._rec, "set_capture_mode"):
+            self._rec.set_capture_mode("question" if self._auto_endpoint else "manual")
         self._rec.start()
         if self._state is not State.LISTENING:
             return
@@ -316,7 +338,14 @@ class AssistantController(QObject):
             except Exception:  # persistence must never break the voice flow
                 pass
 
-    def _begin_thinking(self, text: str) -> None:
+    def submitVoice(self, text: str) -> None:
+        if self._state is State.IDLE and not self._muted and text.strip():
+            self._begin_thinking(text.strip(), spoken=True)
+
+    def _begin_thinking(self, text: str, *, spoken=False) -> None:
+        self._clock.stop()
+        self._stop_meter()
+        self._set_level(0.0)
         if self._state is not State.THINKING:  # a repeated final must not duplicate the entry
             if hasattr(self._ai, "set_context") and hasattr(self._recorder, "model_context"):
                 self._ai.set_context(self._recorder.model_context())
@@ -325,7 +354,12 @@ class AssistantController(QObject):
         self._user = text
         self.userTextChanged.emit()
         self._set_state(State.THINKING)
-        self._ai.request(text)
+        if spoken and self._speak_replies and hasattr(self._tts, "prepare"):
+            self._tts.prepare()
+        if spoken and hasattr(self._ai, "request_voice"):
+            self._ai.request_voice(text)
+        else:
+            self._ai.request(text)
 
     def _on_partial(self, text: str) -> None:
         if self._state is State.LISTENING:
@@ -334,7 +368,7 @@ class AssistantController(QObject):
 
     def _on_final(self, text: str) -> None:
         if self._state is State.LISTENING:
-            self._begin_thinking(text)
+            self._begin_thinking(text, spoken=True)
 
     def _on_reply(self, text: str) -> None:
         if self._state is not State.THINKING:
@@ -380,10 +414,18 @@ class AssistantController(QObject):
         if self._state is State.SPEAKING:
             self._set_level(v)
 
+    def _recognition_failed(self, message: str) -> None:
+        if self._auto_endpoint and message.startswith("No speech was detected"):
+            if self._state is State.LISTENING:
+                self.cancel()
+            return
+        self._fail(message)
+
     def _fail(self, message: str) -> None:
         self._clock.stop()
         self._stop_meter()
         self._set_level(0.0)
+        self._set_paused(False)
         self._error = message or "Something went wrong."
         self.errorChanged.emit()
         self._set_state(State.ERROR)

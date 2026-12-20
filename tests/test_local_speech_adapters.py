@@ -115,8 +115,20 @@ def test_no_fallback_to_unapproved_speech_engine(qapp, monkeypatch):
     assert build_local_synthesizer() is None
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="The test fixture uses an executable shebang")
-def test_qprocess_sends_mono_wave_and_cleans_workspace(tmp_path, qapp):
+def use_python_fixture(job, monkeypatch):
+    # Launch a real QProcess on Windows as well as POSIX, without shell associations.
+    process = job._process
+    start = process.start
+
+    def launch():
+        process.setArguments(["-I", process.program(), *process.arguments()])
+        process.setProgram(sys.executable)
+        start()
+
+    monkeypatch.setattr(process, "start", launch)
+
+
+def test_qprocess_sends_mono_wave_and_cleans_workspace(tmp_path, qapp, monkeypatch):
     program = tmp_path / "whisper fixture"
     program.write_text(
         f"#!{sys.executable}\n"
@@ -133,11 +145,11 @@ def test_qprocess_sends_mono_wave_and_cleans_workspace(tmp_path, qapp):
         "pathlib.Path(arg('-of') + '.txt').write_text('Sample local words', encoding='utf-8')\n",
         encoding="utf-8",
     )
-    program.chmod(0o700)
     seen, errors = [], []
     job = _WhisperJob(program, tmp_path / "local model.bin", b"\x20\x00" * 4000, None)
     job.completed.connect(seen.append)
     job.failed.connect(errors.append)
+    use_python_fixture(job, monkeypatch)
     job.start()
     workspace = Path(job._workspace.name)
     assert wait_for(lambda: bool(seen or errors))
@@ -145,18 +157,17 @@ def test_qprocess_sends_mono_wave_and_cleans_workspace(tmp_path, qapp):
     assert not workspace.exists()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="The test fixture uses an executable shebang")
-def test_qprocess_cancel_terminates_and_cleans_without_emitting(tmp_path, qapp):
+def test_qprocess_cancel_terminates_and_cleans_without_emitting(tmp_path, qapp, monkeypatch):
     program = tmp_path / "slow fixture"
     program.write_text(
         f"#!{sys.executable}\nimport time\ntime.sleep(10)\n",
         encoding="utf-8",
     )
-    program.chmod(0o700)
     events = []
     job = _WhisperJob(program, tmp_path / "unused.bin", b"\x20\x00" * 4000, None)
     job.completed.connect(events.append)
     job.failed.connect(events.append)
+    use_python_fixture(job, monkeypatch)
     job.start()
     workspace = Path(job._workspace.name)
     assert wait_for(lambda: job._process.processId() != 0)

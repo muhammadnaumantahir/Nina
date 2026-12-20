@@ -1,4 +1,4 @@
-"""Select this test and Nina's wake_phrase/__init__.py in Tools → Evolution."""
+"""Select this test and a disposable copy of wake_before.py in Tools → Evolution."""
 import unittest
 
 import candidate

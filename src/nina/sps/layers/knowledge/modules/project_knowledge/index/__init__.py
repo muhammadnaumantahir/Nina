@@ -61,6 +61,9 @@ class Index:
         words = list(dict.fromkeys(re.findall(r"\w{2,}", query.casefold())))[:20]
         if not words:
             return []
+        # Avoid common question words crowding relevant passages out of the top four.
+        filler = {"what", "is", "how", "the", "are", "does", "کیا", "کا", "کی", "ہے", "ہیں"}
+        words = [word for word in words if word not in filler] or words
         expression = " OR ".join('"' + word + '"' for word in words)
         rows = self.db.execute(
             "SELECT path,line,body FROM chunks WHERE chunks MATCH ? ORDER BY rank LIMIT 4",

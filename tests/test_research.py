@@ -20,6 +20,20 @@ def research(qapp, tmp_path, monkeypatch):
     return r
 
 
+def test_urdu_memory_and_passages_filter_unspecific_matches(tmp_path):
+    from nina.sps.layers.knowledge.modules.context_retrieval.personal_memory.recall import recall
+
+    notes = "میرا شہر لاہور ہے\nمیرا شہر لاہور ہے\nمیرا نام علی ہے"
+    assert recall(notes, "میرا شہر کیا ہے؟") == ["میرا شہر لاہور ہے"]
+    path = tmp_path / "notes.md"
+    path.write_text("میرا نام علی ہے\n" + "x" * 900 + "\nشہر لاہور ہے", encoding="utf8")
+    index = Index(tmp_path)
+    index.add(path)
+    matches = index.search("شہر کیا ہے؟")
+    assert len(matches) == 1 and "لاہور" in matches[0]
+    index.db.close()
+
+
 def test_refresh_and_delete(research, tmp_path):
     path = tmp_path / "notes.md"
     path.write_text("one\n" + "x" * 900 + "\nYour code is Python")

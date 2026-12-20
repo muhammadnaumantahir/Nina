@@ -10,7 +10,10 @@ Item {
     property real level: 0.0
     readonly property color accent: phase === "error" ? "#FF8C83"
         : phase === "thinking" ? "#FFCA83" : phase === "speaking" ? "#A0C4FF" : "#57E2FF"
-    readonly property bool motionRunning: spin.running
+    readonly property bool motionRunning: visible && !reduceMotion && !paused && phase !== "error"
+        && (phase !== "idle" || root.Window.active)
+    readonly property real energy: paused || (muted && phase === "listening")
+        ? 0 : Math.max(0, Math.min(1, level))
 
     Accessible.ignored: true
 
@@ -18,24 +21,8 @@ Item {
         id: dials
         anchors.fill: parent
         renderStrategy: Canvas.Immediate
-        property real sweep: 0
-        readonly property real energy: root.paused || (root.muted && root.phase === "listening") ? 0 : Math.max(0, Math.min(1, root.level))
-
-        NumberAnimation on sweep {
-            id: spin
-            from: 0
-            to: 1
-            duration: root.phase === "thinking" ? 3000 : root.phase === "listening" ? 5000 : 14500
-            running: root.visible && !root.reduceMotion && !root.paused && root.phase !== "error"
-            loops: Animation.Infinite
-        }
-        Timer {
-            interval: 33
-            repeat: true
-            running: spin.running
-            onTriggered: dials.requestPaint()
-        }
-        onEnergyChanged: if (!spin.running) requestPaint()
+        readonly property real energy: root.energy
+        onEnergyChanged: requestPaint()
         onAvailableChanged: if (available) requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
@@ -54,7 +41,6 @@ Item {
             const u = Math.min(width / 300, height / 252)
             c.scale(u, u)
             const edge = width / (2 * u)
-            const turn = (root.reduceMotion ? 0.07 : sweep) * 2 * Math.PI
             const ink = root.accent
             const tone = (alpha) => Qt.rgba(ink.r, ink.g, ink.b, alpha)
             const arc = (r, a, b, stroke, thickness) => {
@@ -118,13 +104,6 @@ Item {
                      Math.cos(a) * r2, Math.sin(a) * r2,
                      tone(major ? 0.56 : 0.25), major ? 1.25 : 0.9)
             }
-            for (let i = 0; i < 4; i++) {
-                const a = i * Math.PI / 2 + turn - 0.44
-                arc(103, a, a + 0.8, tone(0.13 + energy * 0.15), 7)
-                arc(103, a, a + 0.65, tone(i === 0 ? 0.88 : 0.52), 2.3)
-                arc(84, -a, -a + 0.19, tone(i % 2 === 0 ? 0.74 : 0.38), 1.6)
-            }
-
             // Glass body: slightly off-centre highlight, bright aperture rim.
             const glass = c.createRadialGradient(-16, -20, 2, 0, 0, 61)
             glass.addColorStop(0, "#1F4255")
@@ -142,6 +121,59 @@ Item {
             c.fillRect(-15, 33, 30, 1)
             c.fillStyle = tone(0.28)
             c.fillRect(-8, 38, 16, 1)
+        }
+    }
+
+    // Rotate two small cached textures. The static face stays out of the animation loop.
+    Repeater {
+        model: 2
+        delegate: Canvas {
+            id: ring
+            required property int index
+            anchors.centerIn: parent
+            width: Math.ceil(220 * Math.min(root.width / 300, root.height / 252))
+            height: width
+            readonly property real direction: index === 0 ? 1 : -1
+            readonly property real energy: root.energy
+            onEnergyChanged: if (index === 0) requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+            onWidthChanged: requestPaint()
+            Connections {
+                target: root
+                function onAccentChanged() { ring.requestPaint() }
+            }
+            rotation: root.reduceMotion ? direction * 25.2 : 0
+            RotationAnimator on rotation {
+                from: 0
+                to: ring.direction * 360
+                duration: root.phase === "thinking" ? 3000 : root.phase === "listening" ? 5000 : 14500
+                running: root.motionRunning
+                loops: Animation.Infinite
+            }
+            onPaint: {
+                if (width < 4) return
+                const c = getContext("2d")
+                c.reset()
+                c.clearRect(0, 0, width, height)
+                c.translate(width / 2, height / 2)
+                c.scale(width / 220, width / 220)
+                const arc = (r, a, span, alpha, thickness) => {
+                    c.beginPath()
+                    c.arc(0, 0, r, a, a + span)
+                    c.strokeStyle = Qt.rgba(root.accent.r, root.accent.g, root.accent.b, alpha)
+                    c.lineWidth = thickness
+                    c.stroke()
+                }
+                for (let i = 0; i < 4; ++i) {
+                    const a = i * Math.PI / 2 - 0.44
+                    if (index === 0) {
+                        arc(103, a, 0.8, 0.13 + energy * 0.15, 7)
+                        arc(103, a, 0.65, i === 0 ? 0.88 : 0.52, 2.3)
+                    } else {
+                        arc(84, -a, 0.19, i % 2 === 0 ? 0.74 : 0.38, 1.6)
+                    }
+                }
+            }
         }
     }
 

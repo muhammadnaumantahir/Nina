@@ -84,9 +84,14 @@ def _provider_configs(value):
 # key -> (default, validator)
 SCHEMA = {
     "memory.enabled": (True, _bool),
+    "voice.language": ("auto", _choice(("auto", "en", "ur"))),
+    "voice.neural": (True, _bool),
     "voice.followup": (False, _bool),
     "memory.notes": ("", _text(4000)),
     "ai.lowMemory": (False, _bool),
+    "ai.visionModel": ("", _text(200)),
+    "ai.codingModel": ("", _text(200)),
+    "ai.urduModel": ("", _text(200)),
     "ai.localBackup": ("", _text(200)),
     "ai.localPreference": ("", _text(500)),
     "voice.whisperModel": ("", _text(1024)),

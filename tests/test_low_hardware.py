@@ -251,6 +251,52 @@ def test_cancelled_turn_cannot_arm_followup(settings):
     assistant.mutedChanged.emit()
     assert not wake.awaitingReply and not wake.active
 
+
+def test_wake_interrupts_pending_turn_and_never_submits_speaker_audio(settings):
+    assistant, rec = Device(), Device()
+    wake = WakeSession(assistant, settings, rec)
+    wake.setActive(True)
+    rec.final.emit("Hey Nina, explain a compiler")
+    rec.final.emit("Hey Nina, this is another question")
+    assert assistant.state == "thinking" and assistant.text == "explain a compiler"
+    rec.final.emit("ہے نینا، رک جاؤ")
+    assert assistant.state == "idle"
+    rec.final.emit("Hey Nina")
+    assert assistant.state == "listening"
+    wake.followup.stop()  # Waiting for the off-thread transcription.
+    wake.setActive(False)
+    assert assistant.state == "idle" and not wake.active
+
+
+def test_keep_pending_stop_during_transition_to_playback(settings):
+    assistant, rec = Device(), Device()
+    rec.capture_mode = "interrupt"
+    rec.busy = True
+    wake = WakeSession(assistant, settings, rec)
+    wake.setActive(True)
+    assistant.state = "thinking"
+    wake.end.start(2600)
+    assistant.state = "speaking"
+    assistant.stateChanged.emit()
+    assert wake.end.isActive()
+    assistant.muted = True
+    assistant.mutedChanged.emit()
+    assert not wake.active and not wake.end.isActive()
+
+
+def test_specialist_routes_are_ollama_only(settings):
+    settings.set("ai.codingModel", "coder")
+    settings.set("ai.visionModel", "vision")
+    assert desktop_chat_request(settings, [], task="coding").payload["model"] == "tiny"
+    settings.set("ai.providerId", "ollama")
+    settings.set("ai.model", "general")
+    for task, model in [("coding", "coder"), ("vision", "vision"), ("chat", "general")]:
+        assert desktop_chat_request(settings, [], task=task).payload["model"] == model
+    settings.set("ai.codingModel", "example:cloud")
+    with pytest.raises(ValueError, match="local model"):
+        desktop_chat_request(settings, [], task="coding")
+
+
 def test_low_memory_qwen_voice_budget(settings):
     settings.set("ai.providerId", "ollama")
     settings.set("ai.model", "qwen3:1.7b")

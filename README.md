@@ -124,7 +124,7 @@ The Home workspace offers a responsive transcript, prompt starters, a multiline 
 | Assistant state machine (`AssistantController`) | Done, unit-tested |
 | Microphone level meter + device info (Qt Multimedia) | Done |
 | Text models | Local Ollama plus explicit-consent API routes; live credentials are not required by tests |
-| Speech | Optional local whisper.cpp recognition; installed Windows SAPI voices for playback |
+| Speech | Local whisper.cpp recognition, optional Piper voices for Urdu and English, Windows SAPI fallback |
 | Code Graph | Interactive, read-only Python dependency explorer |
 | **Conversations**: saved transcripts (SQLite), list, search, open and continue, rename, delete | Done, unit-tested |
 | **History**: all conversations grouped by day, search, select mode with bulk delete, clear all | Done, unit-tested |
@@ -224,9 +224,30 @@ Open **Set up AI** in Chat, or **Settings → Models & API**.
   choose a compatible GGML Whisper .bin file and restart. Clear the selection and restart to use
   `NINA_WHISPER_MODEL` instead. Selecting a file checks its path and size. Actual decoding
   requires a valid model and a working microphone.
-  Nina transcribes locally after capture. On Windows, an available installed Qt SAPI voice can
-  speak replies locally. With no real speech adapter, a live provider does not simulate that
-  voice capability. Voice devices and spoken-language quality need testing on the target PC.
+  Nina detects pauses for local chat. Choose Auto, English or Urdu in Voice & Audio.
+  English and Urdu generally start faster than automatic language detection. Use a
+  multilingual Whisper model for Urdu. Check sound quality on the target microphone.
+
+### Local playback on Windows
+
+Nina prefers a female Windows SAPI voice when available. For optional neural playback,
+install `piper-tts` in a separate Python environment (tested with 1.9.2) and set
+`NINA_PIPER_PYTHON` to the absolute path of that environment's Python executable.
+Set `NINA_PIPER_VOICES` to the folder containing both pairs below, then restart Nina.
+
+- [Lessac](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium)
+  uses `en_US-lessac-medium.onnx` and `en_US-lessac-medium.onnx.json`.
+- [Aegis](https://huggingface.co/mahwizzzz/piper-voice-ur-aegis-female)
+  uses `ur_PK-aegis_female-medium.onnx` and `ur_PK-aegis_female-medium.onnx.json`.
+
+Review the licenses before redistribution. Nina does not download these dependencies.
+Piper runs in a local process and plays through the selected speaker. It releases its
+models after 90 seconds of inactivity. Turn off **Natural offline voices** to use
+Windows speech on the system default device. Windows speech may lack an Urdu voice.
+
+Source, tests and the launcher live in the checkout. Windows stores per-user settings
+and SQLite data under `%APPDATA%\Nina\Nina`. Credentials stay in the system keyring.
+Copying the checkout alone does not include your models, voice runtime or conversation data.
 
 ## Local inference on limited RAM
 
@@ -236,7 +257,10 @@ The switch is shared by local routes. Nina keeps recent complete exchanges withi
 can still exceed a model's context window. These limits do not shrink model weights.
 
 - **Ollama** requests a 2,048-token context and unloads the model after a reply.
-  Choose a small quantized local model first. Reloading can make the next reply slower.
+  With hands-free follow-up enabled, voice turns request a 90-second keep-alive
+  and up to 96 generated tokens. Use **Models & API** to assign optional local
+  Ollama tags for Urdu voice, images and coding. Blank fields use the chat model.
+  A larger model may improve language quality but switching weights adds latency.
 - **Colibri** uses the external [Colibri engine](https://github.com/JustVugg/colibri).
   Install it separately, select a supported model using its setup and start its local
   server with `coli serve`. Colibri handles CPU inference and reading experts from
@@ -250,12 +274,14 @@ can still exceed a model's context window. These limits do not shrink model weig
 ## Hands-free preview and local notes
 
 With Whisper configured and a local model selected, choose **Enable Hey Nina** in Chat.
-The microphone records four-second windows and transcribes each locally. Say “Hey Nina,
-what is a compiler?” in one window, or say “Hey Nina” alone and wait for the listening
-state before your eight-second follow-up. Gaps while decoding can miss speech.
-This can use significant CPU. Unmatched windows are discarded. A recognized command
-enters normal conversation history. Esc, mute, leaving Chat or losing window focus
-disables wake listening. Use the microphone button to interrupt playback.
+Say “Hey Nina, what is a compiler?” or say “Hey Nina” alone, wait for Listening,
+then ask your question within eight seconds. Nina uses a short rolling audio buffer
+and transcribes speech after a pause. A standby capture resets after 30 seconds.
+Unmatched wake attempts are discarded. A recognized command enters conversation
+history. Esc, mute, leaving Chat or losing window focus disables wake listening.
+While Nina thinks or speaks, say “Hey Nina” to ask another question or “Hey Nina, stop”
+to cancel. The Interrupt button also works. Speaker echo and gaps during decoding can
+cause missed requests. Use headphones when testing interruptions.
 
 **Settings → General → Local memory** stores up to 4,000 characters of plain text.
 Save one fact per line. Up to three matching notes are supplied to a local model.
@@ -361,8 +387,8 @@ depend on the configured model.
 
 ### Supervised self-programming demo
 
-In **Tools → Evolution**, try a disposable copy of Nina's own
-`src/nina/sps/layers/cognitive/modules/intent_interpretation/voice/wake_phrase/__init__.py`
+In **Tools → Evolution**, try a disposable copy of the earlier wake matcher
+`examples/evolution/wake_before.py`
 with `examples/evolution/check_wake.py`. Ask for “Accept a hyphen between Hey and
 Nina without changing other matching rules.” Use only trusted modules and tests.
 Configure local Ollama or Colibri and Docker with python:3.12-slim already present.
@@ -397,7 +423,7 @@ to check local readiness. A nonzero exit status means at least one check needs a
   a synthetic red image sent to the selected Ollama model, and a disposable
   repair and rollback using the local coding model and Docker. Preload the
   image with `docker pull python:3.12-slim`. The sample uses temporary files.
-  If your coding model cannot read images, switch models to check vision separately.
+  Set a separate vision model if the chat model cannot read images.
 - Add `--voice` only when ready to say “Hey Nina”. This uses up to four seconds
   of microphone input and plays a spoken confirmation after recognition.
 - Window discovery checks visibility only. Verify pointer and keyboard behavior

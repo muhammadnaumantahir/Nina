@@ -49,6 +49,10 @@ def apply_setting(key: str, settings, controller, conversations, startup: bool =
     v = settings.values
     if key == "voice.inputDevice":
         controller.setInputDevice(v[key])
+    elif key == "voice.language":
+        controller.setSpeechLanguage(v[key])
+    elif key in ("voice.neural", "voice.outputDevice"):
+        controller.setVoiceOutput(v["voice.neural"], v["voice.outputDevice"])
     elif key == "voice.speakReplies":
         controller.setSpeakReplies(v[key])
     elif key == "voice.speechRate":
@@ -60,7 +64,7 @@ def apply_setting(key: str, settings, controller, conversations, startup: bool =
 
 
 def wire_settings(settings, controller, conversations) -> None:
-    for key in ("voice.inputDevice", "voice.speakReplies", "voice.speechRate", "general.historyRetentionDays"):
+    for key in ("voice.inputDevice", "voice.language", "voice.neural", "voice.speakReplies", "voice.speechRate", "general.historyRetentionDays"):
         apply_setting(key, settings, controller, conversations, startup=True)
     controller.setMuted(settings.values["voice.muteOnStart"])  # startup preference only
     settings.changed.connect(lambda key: apply_setting(key, settings, controller, conversations))
@@ -95,10 +99,11 @@ def build_controller(parent=None, conversations=None, settings=None):
     if settings is not None:
         def apply_mode():
             controller.set_live_mode(bool(settings.values["ai.providerId"]))
+            controller.set_auto_endpoint(settings.values["ai.providerId"] in ("ollama", "colibri"))
 
         apply_mode()
         def route_changed(key):
-            if key in {"ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
+            if key in {"ai.urduModel", "ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
                        "memory.enabled", "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
                 controller.reset_model_turn()
                 apply_mode()
@@ -112,12 +117,12 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
-    from nina.application.model_tools import ModelTools
-    from nina.application.workspace import Workspace
-    from nina.application.planner import Planner
-    from nina.application.studio import Studio
-    from nina.application.research import Research
     from nina.application.evolution import Evolution
+    from nina.application.model_tools import ModelTools
+    from nina.application.planner import Planner
+    from nina.application.research import Research
+    from nina.application.studio import Studio
+    from nina.application.workspace import Workspace
     from nina.audio.devices import AudioDevices
     from nina.audio.mictest import MicTest
     from nina.core.history import HistoryController

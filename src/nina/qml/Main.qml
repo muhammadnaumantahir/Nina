@@ -154,7 +154,7 @@ ApplicationWindow {
         visible: !!Planner.alert.id && !win.onboarding
         z: 80
         anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
-        width: Math.min(520, win.width-60)
+        width: Math.min(620, win.width-60)
         height: alertRow.implicitHeight + 28
         color: Theme.s1; radius: 16; border.color: Theme.cyan
         RowLayout {
@@ -166,6 +166,7 @@ ApplicationWindow {
                 color: Theme.t1; textFormat: Text.PlainText; font.family: Theme.fontUi
                 wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
             }
+            AppButton { text: "Snooze 10 min"; onClicked: Planner.change(Planner.alert.id,"snooze") }
             AppButton { text: "Dismiss"; onClicked: Planner.change(Planner.alert.id,"dismiss") }
             AppButton { text: "Done"; primary: true; onClicked: Planner.change(Planner.alert.id,"complete") }
         }

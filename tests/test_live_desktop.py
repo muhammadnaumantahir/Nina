@@ -92,6 +92,7 @@ def test_local_desktop_entry_point_chat_and_settings_without_cloud(qapp):
         try:
             settings = SettingsController(SettingsStore(), InMemorySecretStore())
             settings.set("general.onboardingDone", True)
+            settings.set("voice.speakReplies", False)
             settings.set("ai.providerId", "ollama")
             settings.set("ai.model", "fixture-model")
             settings.set("ai.baseUrl", f"http://127.0.0.1:{server.server_port}")

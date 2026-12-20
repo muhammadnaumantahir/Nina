@@ -13,7 +13,7 @@ if errorlevel 1 goto problem
 :check
 "%NINA_PY%" -c "import sys; sys.exit(sys.version_info < (3, 11))"
 if errorlevel 1 goto problem
-"%NINA_PY%" -c "import nina, keyring, PySide6.QtMultimedia, PySide6.QtQuick" >nul 2>&1
+"%NINA_PY%" -c "import nina, keyring, webrtcvad, PySide6.QtMultimedia, PySide6.QtQuick" >nul 2>&1
 if not errorlevel 1 goto launch
 "%NINA_PY%" -m pip install -e ".[desktop]"
 if errorlevel 1 goto problem

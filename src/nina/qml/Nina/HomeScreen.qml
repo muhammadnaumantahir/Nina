@@ -19,7 +19,7 @@ Item {
         : Settings.currentProvider.credential_required && !Settings.hasApiKey ? "Add your API key"
         : !localRoute && !cloudAllowed ? "Cloud requests are off" : model
     readonly property bool compactWorkspace: width < 850 || height < 660
-    readonly property bool readyForText: s === "idle" || s === "error"
+    readonly property bool readyForText: s === "idle" || s === "error" || s === "speaking"
     readonly property string coreStatus: s === "listening" ? (preview ? "Demo listening" : "Listening")
         : s === "thinking" ? "Thinking"
         : s === "speaking" ? (Assistant.paused ? "Playback paused" : preview ? "Demo speaking" : "Speaking")
@@ -28,7 +28,7 @@ Item {
     readonly property color coreColor: s === "thinking" ? "#FFCA83" : s === "speaking" ? "#A0C4FF"
         : s === "error" ? "#FF8C83" : "#78E7FA"
     readonly property bool voiceActionAvailable: !voiceUnavailable
-        && ((s === "idle" && !Assistant.muted) || s === "listening" || (s === "speaking" && !Assistant.muted))
+        && ((s === "idle" && !Assistant.muted) || s === "listening" || ((s === "speaking" || (s === "thinking" && Assistant.speechInputAvailable)) && !Assistant.muted))
     property string initialDraft: ""
     signal draftEdited(string value)
     signal openModelSetup()
@@ -159,7 +159,7 @@ Item {
                         }
                         ConsoleButton {
                             text: "+ New chat"
-                            enabled: root.readyForText
+                            enabled: root.s === "idle" || root.s === "error"
                             Accessible.name: "New chat"
                             Controls.ToolTip.visible: hovered && Settings.values["general.showShortcutHints"]
                             Controls.ToolTip.text: "New chat (Ctrl+N)"
@@ -395,10 +395,10 @@ Item {
                             }
                             ConsoleButton {
                                 visible: !root.voiceUnavailable && textTranscript.count > 0
-                                text: root.s === "listening" ? "Finish voice" : root.s === "speaking" ? "Interrupt" : root.preview ? "Try voice" : "Talk"
+                                text: root.s === "listening" ? "Finish voice" : (root.s === "speaking" || root.s === "thinking") ? "Interrupt" : root.preview ? "Try voice" : "Talk"
                                 enabled: root.voiceActionAvailable
                                 Accessible.name: root.s === "listening" ? "Finish voice message"
-                                    : root.s === "speaking" ? "Interrupt and talk" : root.preview ? "Try the voice preview" : "Start talking"
+                                    : (root.s === "speaking" || root.s === "thinking") ? "Interrupt and talk" : root.preview ? "Try the voice preview" : "Start talking"
                                 Controls.ToolTip.visible: hovered && root.preview
                                 Controls.ToolTip.text: "Try the voice controls in demo mode."
                                 onClicked: Assistant.toggleMicrophone()
@@ -416,7 +416,7 @@ Item {
                         Icon { name: root.voiceUnavailable ? "micoff" : "mic"; size: 13; color: "#91A0BB" }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
-                            text: Wake.message || (Wake.awaitingReply ? "Listening for your follow-up" : Wake.active ? (root.s === "idle" ? "Listening for Hey Nina" : root.s === "speaking" ? "Say Hey Nina, stop" : "Wake paused") :
+                            text: Wake.message || (Wake.awaitingReply ? "Listening for your follow-up" : Wake.active ? (root.s === "idle" ? "Listening for Hey Nina" : (root.s === "speaking" || root.s === "thinking") ? "Say Hey Nina to interrupt" : "Wake paused") :
                                 root.preview ? "Preview does not call a model"
                                 : root.voiceUnavailable ? "Voice not configured" : Assistant.muted ? "Microphone muted" : "Voice available")
                             color: "#A5B2C9"; font.family: Theme.fontUi; font.pixelSize: 11

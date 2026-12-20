@@ -173,7 +173,9 @@ class Research(QObject):
             self.fail("Select Ollama or Colibri first. No model request sent.")
             return
         try:
-            route = desktop_chat_request(self.settings, messages)
+            route = desktop_chat_request(
+                self.settings, messages, task="coding" if job == "proposal" else "chat"
+            )
         except ValueError as error:
             self.fail(str(error))
             return

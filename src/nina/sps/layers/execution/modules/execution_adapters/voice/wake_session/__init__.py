@@ -1,8 +1,11 @@
 """Session-only hands-free activation using a separate offline recognizer."""
 
-from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from nina.sps.layers.cognitive.modules.intent_interpretation.voice.wake_phrase import wake_request
+from nina.sps.layers.cognitive.modules.intent_interpretation.voice.wake_phrase import (
+    stop_request,
+    wake_request,
+)
 from nina.sps.layers.governance.modules.authorization.voice import can_listen
 
 
@@ -16,9 +19,12 @@ class WakeSession(QObject):
         self.after_reply = False
         self.prefix = False
         self.enabled = False
+        self.owns_question = False
         if hasattr(assistant, "replyTextChanged"):
             assistant.replyTextChanged.connect(self.reply_ready)
         self.error = ""
+        self.split_timeout = QTimer(self, singleShot=True)
+        self.split_timeout.timeout.connect(self.expire_prefix)
         self.followup = QTimer(self, singleShot=True)
         self.followup.timeout.connect(assistant.stopAndSend)
         self.timer = QTimer(self, singleShot=True)
@@ -40,6 +46,9 @@ class WakeSession(QObject):
     def message(self):
         return self.error
 
+    def expire_prefix(self):
+        self.prefix = False
+
     def reply_ready(self):
         if self.enabled and self.after_reply:
             self.awaiting = self.settings.values.get("voice.followup", False)
@@ -57,7 +66,9 @@ class WakeSession(QObject):
     @Slot(bool)
     def setActive(self, value):
         self.prefix = self.after_reply = self.awaiting = False
-        if not value and self.followup.isActive():
+        self.split_timeout.stop()
+        if not value and self.owns_question:
+            self.owns_question = False
             self.followup.stop()
             self.enabled = False
             self.assistant.cancel()
@@ -68,6 +79,7 @@ class WakeSession(QObject):
 
     def sync(self):
         if self.assistant.state != "listening":
+            self.owns_question = False
             self.followup.stop()
         if self.assistant.state in ("error", "listening", "thinking"):
             self.awaiting = False
@@ -75,6 +87,16 @@ class WakeSession(QObject):
         if self.assistant.state in ("idle", "error"):
             self.after_reply = False
         self.changed.emit()
+        if (
+            self.enabled
+            and self.assistant.state in ("thinking", "speaking")
+            and self.end.isActive()
+            and getattr(self.rec, "capture_mode", "") == "interrupt"
+            and can_listen(self.assistant, self.settings.values)
+            and getattr(self.rec, "busy", False)
+        ):
+            # Preserve an interruption already in progress when the first reply arrives.
+            return
         self.timer.stop()
         self.end.stop()
         if self.rec is None:
@@ -83,22 +105,37 @@ class WakeSession(QObject):
         if self.enabled and not can_listen(self.assistant, self.settings.values):
             self.enabled = self.awaiting = self.prefix = self.after_reply = False
             self.changed.emit()
-        if self.enabled and self.assistant.state in ("idle", "speaking"):
+        if self.enabled and self.assistant.state in ("idle", "speaking", "thinking"):
             self.timer.start(150)
 
     def capture(self):
-        if self.enabled and self.assistant.state in ("idle", "speaking"):
+        if self.enabled and self.assistant.state in ("idle", "speaking", "thinking"):
             self.rec.set_device_id(self.settings.values["voice.inputDevice"])
-            self.end.start(
-                2200 if self.assistant.state == "speaking" else 6000 if self.awaiting else 4000
-            )
+            busy = self.assistant.state in ("thinking", "speaking")
+            mode = "interrupt" if busy else "followup" if self.awaiting else "wake"
+            if hasattr(self.rec, "set_capture_mode"):
+                self.rec.set_language(self.settings.values.get("voice.language", "auto"))
+                self.rec.set_capture_mode(mode)
+                # The endpoint detector normally completes the turn before this safety cap.
+                self.end.start(2600 if busy else 6000 if self.awaiting else 30000)
+            else:
+                self.end.start(2200 if busy else 6000 if self.awaiting else 4000)
             self.rec.start()
 
     def transcribed(self, text):
-        if self.enabled and self.assistant.state == "speaking":
-            if (wake_request(text) or "").lower().strip(" .!?") in {"stop", "pause", "quiet"}:
-                self.awaiting = False
+        if self.enabled and self.assistant.state in ("speaking", "thinking"):
+            request = wake_request(text)
+            if request is None or (request and not stop_request(request)):
+                self.sync()
+                return
+            self.awaiting = self.after_reply = False
+            if self.assistant.state == "speaking":
                 self.assistant.stopSpeaking()
+            else:
+                self.assistant.cancel()
+            # Never forward captured speaker audio. Only re-arm after a bare wake.
+            if not request:
+                self.listen_for_question()
             else:
                 self.sync()
             return
@@ -108,11 +145,16 @@ class WakeSession(QObject):
         request = wake_request(("Hey " if self.prefix else "") + text)
         if request is None:
             request = wake_request(text)
-        self.prefix = text.lower().strip(" .,!?") == "hey"
+        self.prefix = text.casefold().strip(" .,!?،۔") in {"hey", "ہیے", "ہے", "हे"}
+        if self.prefix:
+            self.split_timeout.start(4500)
+            self.sync()
+            return
+        self.split_timeout.stop()
         activated = request is not None
         if self.awaiting:
             self.awaiting = False
-            if text.lower().strip(" .!?") in {"stop", "cancel", "done"}:
+            if stop_request(text) or text.lower().strip(" .!?") in {"cancel", "done", "ختم"}:
                 self.setActive(False)
                 return
             if request is None:
@@ -120,14 +162,22 @@ class WakeSession(QObject):
         self.changed.emit()
         if request is None:
             self.sync()
+        elif stop_request(request):
+            self.awaiting = False
+            self.sync()
         elif request:
             self.after_reply = activated
-            self.assistant.submitText(request)
+            submit = getattr(self.assistant, "submitVoice", self.assistant.submitText)
+            submit(request)
         else:
-            self.after_reply = True
-            self.assistant.toggleMicrophone()
-            if self.assistant.state == "listening":
-                self.followup.start(8000)
+            self.listen_for_question()
+
+    def listen_for_question(self):
+        self.after_reply = True
+        self.assistant.toggleMicrophone()
+        if self.assistant.state == "listening":
+            self.owns_question = True
+            self.followup.start(8000)
 
     def failed(self, message):
         self.awaiting = self.prefix = False

@@ -7,6 +7,19 @@ from nina.sps.layers.cognitive.modules.task_planning.agenda import Agenda
 from nina.sps.layers.verification.modules.validation.python_source import github_url, inspect_source
 
 
+def test_snooze_survives_restart(tmp_path):
+    agenda = Agenda(tmp_path)
+    agenda.add("Read", "2030-04-05 17:00")
+    now = datetime(2030, 4, 5, 17, 12)
+    key = agenda.next_alert(now)["id"]
+    agenda.snooze(key, now)
+    agenda.db.close()
+    agenda = Agenda(tmp_path)
+    assert not agenda.next_alert(datetime(2030, 4, 5, 17, 21))
+    assert agenda.next_alert(datetime(2030, 4, 5, 17, 22))["id"] == key
+    agenda.db.close()
+
+
 def test_overdue_after_restart_and_acknowledge(tmp_path, qapp):
     planner = Planner(tmp_path)
     assert not planner.add("Task", "bad date")

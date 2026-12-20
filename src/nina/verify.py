@@ -115,6 +115,9 @@ def voice_check(rec, speaker, settings):
         return False
     result = []
     rec.set_device_id(settings.values["voice.inputDevice"])
+    rec.set_capture_mode("wake")
+    if hasattr(speaker, "configure"):
+        speaker.configure(settings.values["voice.neural"], settings.values["voice.outputDevice"])
     rec.final.connect(lambda text: result.append(wake_request(text) is not None))
     rec.failed.connect(lambda _: result.append(False))
     print("Say 'Hey Nina' now. Four seconds of local microphone input.", flush=True)

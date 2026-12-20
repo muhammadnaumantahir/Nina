@@ -53,6 +53,16 @@ def test_image_and_cancel(workspace, tmp_path):
     assert not workspace.capture_timer.isActive() and not workspace.image
 
 
+def test_input_review_expires_without_sending(workspace, monkeypatch):
+    workspace.targets = {123: (1001, "Fixture")}
+    workspace.reviewInput("123", "Home", 0, 0)
+    assert workspace.input_expiry.isActive() and workspace.pending
+    monkeypatch.setattr("nina.application.workspace.Input.apply", lambda self: pytest.fail())
+    workspace.expire_input()
+    workspace.approve(True)
+    assert not workspace.pending and "expired" in workspace.status
+
+
 def test_single_approval(workspace, monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(

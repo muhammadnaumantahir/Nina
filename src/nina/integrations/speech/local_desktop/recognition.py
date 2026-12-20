@@ -22,6 +22,8 @@ try:
 except ImportError:
     from PySide6.QtMultimedia import QAudio
 
+from .endpoint import Endpoint, clean_transcript
+
 _TARGET_RATE = 16_000
 _MAX_RECORDING_SECONDS = 30
 _MAX_TRANSCRIPT_BYTES = 65_536
@@ -68,6 +70,12 @@ class _WhisperJob(QObject):
     def __init__(self, executable: Path, model: Path, pcm: bytes, parent: QObject | None) -> None:
         super().__init__(parent)
         self._executable, self._model, self._pcm = executable, model, pcm
+        self.duration = len(pcm) / (2 * _TARGET_RATE)
+        mode = getattr(parent, "capture_mode", "manual")
+        self.language = getattr(parent, "language", "auto")
+        # The wake words are English even when the next question is in Urdu.
+        if mode == "interrupt" or (mode == "wake" and self.duration <= 2.15):
+            self.language = "en"
         self._workspace: tempfile.TemporaryDirectory | None = None
         self._output: Path | None = None
         self._cancelled = False
@@ -107,7 +115,11 @@ class _WhisperJob(QObject):
                 "-f",
                 str(audio),
                 "-l",
-                "auto",
+                self.language,
+                "-t", "3",
+                "-bs", "1",
+                "-bo", "1",
+                "-ac", str(min(1500, max(320, math.ceil(self.duration * 50) + 160))),
                 "-otxt",
                 "-of",
                 str(prefix),
@@ -153,7 +165,7 @@ class _WhisperJob(QObject):
             if len(content) > _MAX_TRANSCRIPT_BYTES:
                 self._finish(error="The local transcription exceeded the output limit.")
                 return
-            text = content.decode("utf-8-sig").strip()
+            text = clean_transcript(content.decode("utf-8-sig"))
         except (OSError, UnicodeError):
             self._finish(error="whisper.cpp did not produce a readable transcript.")
             return
@@ -201,6 +213,11 @@ class WhisperRecognizer(SpeechRecognizer):
         self._audio = bytearray()
         self._format = QAudioFormat()
         self._device_id = ""
+        self.language = "auto"
+        self.capture_mode = "manual"
+        self._endpoint = None
+        self._endpoint_timer = QTimer(self, singleShot=True)
+        self._endpoint_timer.timeout.connect(self.stop)
         self._recording = QTimer(self)
         self._recording.setSingleShot(True)
         self._recording.setInterval(_MAX_RECORDING_SECONDS * 1000)
@@ -208,6 +225,16 @@ class WhisperRecognizer(SpeechRecognizer):
         app = QCoreApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self._shutdown)
+
+    @property
+    def busy(self):
+        return self._source is not None or self._job is not None
+
+    def set_language(self, language):
+        self.language = language if language in ("en", "ur") else "auto"
+
+    def set_capture_mode(self, mode):
+        self.capture_mode = mode
 
     def set_device_id(self, value: str) -> None:
         self._device_id = value
@@ -241,6 +268,8 @@ class WhisperRecognizer(SpeechRecognizer):
             self.failed.emit("The microphone does not offer a supported audio format.")
             return
         self._format = fmt
+        if self.capture_mode != "manual":
+            self._endpoint = Endpoint(12 if self.capture_mode == "interrupt" else 24)
         source = QAudioSource(device, fmt, self)
         self._source = source
         stream = source.start()
@@ -274,7 +303,15 @@ class WhisperRecognizer(SpeechRecognizer):
         if count <= 0:
             return
         chunk = bytes(self._input.read(count))
-        self._audio.extend(chunk)
+        if self._endpoint is None:
+            self._audio.extend(chunk)
+        else:
+            pcm = wav_pcm(
+                chunk, fmt.channelCount(), fmt.sampleRate(),
+                floating=fmt.sampleFormat() == QAudioFormat.SampleFormat.Float,
+            )
+            if self._endpoint.feed(pcm) and not self._endpoint_timer.isActive():
+                self._endpoint_timer.start(0)
         floating = fmt.sampleFormat() == QAudioFormat.SampleFormat.Float
         samples = array("f" if floating else "h")
         samples.frombytes(chunk[: min(256, len(chunk)) // samples.itemsize * samples.itemsize])
@@ -287,6 +324,7 @@ class WhisperRecognizer(SpeechRecognizer):
 
     def _finish_capture(self) -> None:
         self._recording.stop()
+        self._endpoint_timer.stop()
         source, self._source = self._source, None
         self._input = None
         if source is not None:
@@ -300,12 +338,19 @@ class WhisperRecognizer(SpeechRecognizer):
         self._read_input()
         self._finish_capture()
         fmt = self._format
-        pcm = wav_pcm(
-            self._audio,
-            fmt.channelCount(),
-            fmt.sampleRate(),
-            floating=fmt.sampleFormat() == QAudioFormat.SampleFormat.Float,
-        )
+        endpoint, self._endpoint = self._endpoint, None
+        if endpoint is not None:
+            if not endpoint.started:
+                self.failed.emit("No speech was detected. Please try again.")
+                return
+            pcm = bytes(endpoint.audio)
+        else:
+            pcm = wav_pcm(
+                self._audio,
+                fmt.channelCount(),
+                fmt.sampleRate(),
+                floating=fmt.sampleFormat() == QAudioFormat.SampleFormat.Float,
+            )
         self._audio.clear()
         if len(pcm) < 2 * (_TARGET_RATE // 8):
             self.failed.emit("The recording was too short. Please try again.")
@@ -327,6 +372,7 @@ class WhisperRecognizer(SpeechRecognizer):
 
     def cancel(self) -> None:
         self._finish_capture()
+        self._endpoint = None
         self._audio.clear()
         job, self._job = self._job, None
         if job is not None:
@@ -334,6 +380,7 @@ class WhisperRecognizer(SpeechRecognizer):
 
     def _shutdown(self) -> None:
         self._finish_capture()
+        self._endpoint = None
         self._audio.clear()
         self._job = None
         for job in self.findChildren(_WhisperJob):

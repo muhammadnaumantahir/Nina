@@ -6,7 +6,11 @@ from uuid import uuid4
 
 from PySide6.QtCore import Property, QObject, QProcess, QTimer, QUrl, Signal, Slot
 
-from nina.application.model_selection import desktop_chat_reply, desktop_chat_request
+from nina.application.model_selection import (
+    desktop_chat_reply,
+    desktop_chat_request,
+    selected_model,
+)
 from nina.application.model_transport import JsonTransport
 from nina.sps.layers.evolution.modules.self_programming.cycle import (
     LIMIT,
@@ -124,7 +128,7 @@ class Evolution(QObject):
             compile(self.tests, "checks.py", "exec", dont_inherit=True)
             if self.settings.values["ai.providerId"] not in ("ollama", "colibri"):
                 raise ValueError("Choose a local model. Source was not sent.")
-            self.model = self.settings.values["ai.model"]
+            self.model = selected_model(self.settings.values, "coding")
             if not self.model:
                 raise ValueError("Choose a model first.")
             self.run("baseline", self.source)
@@ -214,7 +218,9 @@ class Evolution(QObject):
         self.attempt += 1
         try:
             route = desktop_chat_request(
-                self.settings, instructions(self.candidate or self.source, self.goal, self.tests, feedback)
+                self.settings,
+                instructions(self.candidate or self.source, self.goal, self.tests, feedback),
+                task="coding",
             )
             self.provider = route.provider
             self.show(self.report + f"\nGenerating attempt {self.attempt} of {LIMIT}…")

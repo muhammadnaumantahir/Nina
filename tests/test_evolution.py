@@ -80,6 +80,22 @@ def test_repair_review_restart_rollback(cycle):
     assert fresh.path.read_text() == SOURCE
 
 
+def test_candidate_cannot_replace_an_existing_function_with_a_value():
+    with pytest.raises(ValueError, match="masks"):
+        check(SOURCE, FIX + "add = None\n")
+
+
+def test_retry_keeps_definition_list_and_coding_route(cycle):
+    cycle.settings.set("ai.codingModel", "coder")
+    cycle.start("add a feature")
+    cycle.generated({"message": {"content": "def other(): pass"}})
+    assert len(cycle.calls) == 2
+    for call in cycle.calls:
+        assert call[2]["model"] == "coder"
+        assert "definitions: add" in call[2]["messages"][-1]["content"]
+    assert cycle.path.read_text() == SOURCE and not cycle.pending
+
+
 def test_attempt_limit(cycle):
     cycle.start("repair")
     for _ in range(4):
@@ -118,11 +134,11 @@ def test_reject_coverage_loss():
         check(SOURCE, "def add(a): return a")
 
 
-def test_nina_own_wake_component_demo():
+def test_wake_repair_demo():
     from pathlib import Path
 
     path = Path(
-        "src/nina/sps/layers/cognitive/modules/intent_interpretation/voice/wake_phrase/__init__.py"
+        "examples/evolution/wake_before.py"
     )
     original = path.read_text()
     checks = Path("examples/evolution/check_wake.py").read_text()

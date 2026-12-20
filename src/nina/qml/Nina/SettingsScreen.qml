@@ -134,8 +134,26 @@ Item {
                         ? "Restart Nina to apply the speech model."
                         : (Assistant.speechInputAvailable ? "Whisper configured." :
                            "Install whisper-cli on PATH and choose a GGML model for offline input.")
-                          + (Assistant.speechOutputAvailable ? " Windows speech is ready." :
+                          + (Assistant.speechOutputAvailable ? " " + Assistant.speechEngine + " ready." :
                              " Windows SAPI playback is unavailable.")
+                }
+                SettingRow {
+                    width: parent.width
+                    title: "Speech recognition"
+                    description: "Auto detects the language. Select English or Urdu for faster recognition."
+                    Select {
+                        width: 202
+                        options: [{ label: "Auto", value: "auto" }, { label: "English", value: "en" }, { label: "Urdu · اردو", value: "ur" }]
+                        current: root.v["voice.language"]
+                        accessibleName: "Speech recognition language"
+                        onPicked: function(val) { Settings.set("voice.language", val) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    title: "Natural offline voices"
+                    description: "Use Piper when installed. Lessac speaks English and Aegis speaks Urdu."
+                    Toggle { accessibleName: "Natural offline voices"; checked: root.v["voice.neural"]; onToggled: function(on) { Settings.set("voice.neural", on) } }
                 }
                 SettingRow {
                     width: parent.width
@@ -174,7 +192,7 @@ Item {
                 SettingRow {
                     width: parent.width
                     title: "Speaker"
-                    description: "Windows SAPI uses the system default. This selection is saved for other adapters."
+                    description: "Piper uses this speaker. Windows speech uses the system default."
                     Select {
                         width: 300; options: root.outputOptions; current: root.v["voice.outputDevice"]
                         placeholder: "Saved device not found, using the system default"
@@ -304,7 +322,7 @@ Item {
                     width: parent.width
                     visible: root.prov.provider_type === "local"
                     title: "Low memory"
-                    description: root.colibri ? "Shorter chat history and up to 256 reply tokens. Colibri controls disk streaming." : "2K context, up to 256 reply tokens. Unloads Ollama after each reply, so the next turn may start slower."
+                    description: root.colibri ? "Shorter chat history and up to 256 reply tokens. Colibri controls disk streaming." : "2K context, up to 256 reply tokens. Unloads after each reply. Voice follow-ups keep the model ready for 90 seconds."
                     Toggle {
                         accessibleName: "Low memory"
                         checked: root.v["ai.lowMemory"]
@@ -334,6 +352,39 @@ Item {
                             placeholder: "Select installed model"
                             onPicked: function (model) { Settings.set("ai.model", model) }
                         }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Urdu voice model"
+                    description: "Optional local model for spoken Urdu questions."
+                    TextBox {
+                        width: 300; accessibleName: "Urdu voice model"; placeholder: "Use chat model"
+                        text: root.v["ai.urduModel"]
+                        onCommitted: function(t) { Settings.set("ai.urduModel", t) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Vision model"
+                    description: "Use a local model that can read images."
+                    TextBox {
+                        width: 300; accessibleName: "Vision model"; placeholder: "Use chat model"
+                        text: root.v["ai.visionModel"]
+                        onCommitted: function(t) { Settings.set("ai.visionModel", t) }
+                    }
+                }
+                SettingRow {
+                    width: parent.width
+                    visible: root.v["ai.providerId"] === "ollama"
+                    title: "Coding model"
+                    description: "Used for editor proposals and supervised repairs."
+                    TextBox {
+                        width: 300; accessibleName: "Coding model"; placeholder: "Use chat model"
+                        text: root.v["ai.codingModel"]
+                        onCommitted: function(t) { Settings.set("ai.codingModel", t) }
                     }
                 }
                 SettingRow {

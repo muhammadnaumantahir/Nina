@@ -51,10 +51,22 @@ def colibri_base(endpoint: str) -> str:
     return f"http://{host}:{int(match[2] or 8000)}/v1"
 
 
-def desktop_chat_request(settings, messages: list[dict[str, str]]) -> ChatRequest:
+def selected_model(prefs, task="chat"):
+    """Specialized tags apply only to the configured local Ollama server."""
+    key = {"vision": "ai.visionModel", "coding": "ai.codingModel", "urdu": "ai.urduModel"}.get(task)
+    if key and prefs["ai.providerId"] == "ollama":
+        tag = prefs.get(key, "").strip()
+        if tag:
+            if tag.lower().endswith(("-cloud", ":cloud")):
+                raise ValueError("Choose an installed local model for this task.")
+            return tag
+    return prefs["ai.model"].strip()
+
+
+def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> ChatRequest:
     prefs = settings.values
     provider = prefs["ai.providerId"]
-    model = prefs["ai.model"].strip()
+    model = selected_model(prefs, task)
     endpoint = prefs["ai.baseUrl"]
     if not model:
         raise ValueError("Choose or enter a model in Settings → AI Configuration.")
@@ -79,6 +91,8 @@ def desktop_chat_request(settings, messages: list[dict[str, str]]) -> ChatReques
                 # Preserve the short response budget for the spoken answer.
                 payload["think"] = False
             payload.update(options={"num_ctx": 2048, "num_predict": 256}, keep_alive=0)
+        if task == "coding":
+            payload.setdefault("options", {})["temperature"] = 0.1
         return ChatRequest(
             provider,
             ollama_origin(endpoint) + "/api/chat",

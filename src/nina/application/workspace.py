@@ -28,6 +28,8 @@ class Workspace(QObject):
         self.transport = JsonTransport(self)
         self.transport.done.connect(self.finished)
         self.transport.failed.connect(self.result)
+        self.input_expiry = QTimer(self, singleShot=True, interval=30000)
+        self.input_expiry.timeout.connect(self.expire_input)
         self.capture_timer = QTimer(self, singleShot=True)
         self.capture_timer.timeout.connect(self.capture)
         self.doc = self.undo = None
@@ -162,12 +164,13 @@ class Workspace(QObject):
                     },
                     message,
                 ],
+                task="vision" if "images" in message else "chat",
             )
         except ValueError as error:
             self.result(str(error))
             return
         self.busy = True
-        self.output = "Waiting for Ollama…"
+        self.output = f"Waiting for {route.payload['model']}…"
         self.changed.emit()
         self.transport.request(route.url, {}, route.payload)
 
@@ -197,6 +200,12 @@ class Workspace(QObject):
         )
         self.changed.emit()
 
+    def expire_input(self):
+        if isinstance(self.pending, Input):
+            self.pending = None
+            self.status = "Window action expired. Review the target again."
+            self.changed.emit()
+
     @Slot(str, str, int, int)
     def reviewInput(self, key, kind, x, y):
         self.pending = None
@@ -206,7 +215,8 @@ class Workspace(QObject):
             and kind in {"Move pointer", "Left click", "Home", "End", "Page up", "Page down"}
         ):
             self.pending = Input(kind, int(key), self.targets[int(key)], x, y)
-            self.status = f"Focus this window and send {kind}? This cannot be undone."
+            self.input_expiry.start()
+            self.status = f"Focus this window and send {kind}? Review expires in 30 seconds."
         else:
             self.status = "Select a window and action."
         self.changed.emit()
@@ -229,6 +239,7 @@ class Workspace(QObject):
 
     @Slot(bool)
     def approve(self, allowed):
+        self.input_expiry.stop()
         action, self.pending = self.pending, None
         if not action:
             return

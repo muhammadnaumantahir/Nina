@@ -37,7 +37,7 @@ def build_local_recognizer(parent=None, *, saved_model="") -> SpeechRecognizer |
 
 
 def build_local_synthesizer(parent=None) -> SpeechSynthesizer | None:
-    """Use installed Windows SAPI voices only; return None elsewhere."""
+    """Use configured local Piper voices with a Windows SAPI fallback."""
     if sys.platform != "win32":
         return None
     try:
@@ -58,6 +58,11 @@ def build_local_synthesizer(parent=None) -> SpeechSynthesizer | None:
             if voice.gender() == QVoice.Gender.Female:
                 engine.setVoice(voice)
                 break
+    from .neural import NeuralSpeechSynthesizer, piper_files
+
+    files = piper_files()
+    if files:
+        return NeuralSpeechSynthesizer(engine, files, parent)
     return SystemSpeechSynthesizer(engine, parent)
 
 

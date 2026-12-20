@@ -41,6 +41,10 @@ recordings/
 
 # Downloaded models and caches
 models/
+*.gguf
+*.onnx
+*.onnx.json
+ggml-*.bin
 model_cache/
 .cache/
 huggingface/

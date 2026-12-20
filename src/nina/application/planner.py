@@ -75,9 +75,12 @@ class Planner(QObject):
 
     @Slot(str, str)
     def change(self, key, action):
-        if self.store and action in {"complete", "reopen", "dismiss", "remove"}:
+        if self.store and action in {"complete", "reopen", "dismiss", "remove", "snooze"}:
             try:
-                self.store.change(key, action)
+                if action == "snooze":
+                    self.store.snooze(key, datetime.now())
+                else:
+                    self.store.change(key, action)
             except sqlite3.Error:
                 self._error = "Could not update this task."
                 self.changed.emit()
@@ -108,6 +111,7 @@ class Planner(QObject):
     @Slot(str, result=str)
     def confirm(self, destination):
         from pathlib import Path
+
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
 
