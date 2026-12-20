@@ -81,3 +81,14 @@ def combine(*groups):
             if len(group) > i:
                 items.append(re.sub(r"^\[\d+\] ", "", group[i]))
     return "\n\n".join(f"[{n}] {item}" for n, item in enumerate(items[:6], 1))
+
+
+def citation_warning(answer, count):
+    """Check citation numbering only. Evidence relevance still requires human review."""
+    available = {str(i) for i in range(1, count + 1)}
+    cited = set(re.findall(r"\[(\d+)\]", answer))
+    if cited - available:
+        return "Citation warning: answer cites references outside the retrieved set.\n"
+    if not cited:
+        return "Citation warning: no numbered evidence references in the answer.\n"
+    return ""

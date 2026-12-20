@@ -60,7 +60,10 @@ def selected_model(prefs, task="chat"):
             if tag.lower().endswith(("-cloud", ":cloud")):
                 raise ValueError("Choose an installed local model for this task.")
             return tag
-    return prefs["ai.model"].strip()
+    model = prefs["ai.model"].strip()
+    if prefs["ai.providerId"] == "ollama" and model.lower().endswith(("-cloud", ":cloud")):
+        raise ValueError("Choose an installed local model.")
+    return model
 
 
 def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> ChatRequest:
@@ -81,7 +84,11 @@ def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> Chat
                 "model": model,
                 "messages": messages,
                 "stream": False,
-                "max_tokens": 4096 if task == "coding" else 256 if prefs.get("ai.lowMemory") else 1024,
+                "max_tokens": 4096
+                if task == "coding"
+                else 256
+                if prefs.get("ai.lowMemory")
+                else 1024,
             },
         )
     if provider == "ollama":

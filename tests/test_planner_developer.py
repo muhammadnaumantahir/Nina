@@ -91,3 +91,19 @@ def test_mail_handoff(qapp, monkeypatch):
     p.confirm("")
     p.confirm("")
     assert len(sent) == 1 and b"%26bcc" in sent[0]
+
+
+def test_edit_task_reschedules_and_persists(tmp_path):
+    agenda = Agenda(tmp_path)
+    agenda.add("Read", "2030-04-05 17:00")
+    key = agenda.rows()[0]["id"]
+    agenda.change(key, "dismiss")
+    agenda.edit(key, "Read next chapter", "2030-04-05 18:00")
+    agenda.db.close()
+    fresh = Agenda(tmp_path)
+    assert fresh.rows()[0]["title"] == "Read next chapter"
+    assert not fresh.next_alert(datetime(2030, 4, 5, 17, 59))
+    assert fresh.next_alert(datetime(2030, 4, 5, 18, 0))["id"] == key
+    with pytest.raises(ValueError):
+        fresh.edit("unknown", "missing", "")
+    fresh.db.close()

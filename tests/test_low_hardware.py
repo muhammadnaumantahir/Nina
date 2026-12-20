@@ -307,3 +307,48 @@ def test_low_memory_qwen_voice_budget(settings):
     settings.set("ai.model", "qwen3:1.7b")
     settings.set("ai.lowMemory", False)
     assert "think" not in desktop_chat_request(settings, turns).payload
+
+
+def test_coding_budget_and_default_cloud_tag_guard(settings):
+    settings.set("ai.providerId", "ollama")
+    settings.set("ai.model", "coder")
+    settings.set("ai.lowMemory", True)
+    coding = desktop_chat_request(settings, [], task="coding")
+    assert coding.payload["options"]["num_predict"] == 4096
+    assert coding.payload["options"]["num_ctx"] == 8192
+    assert desktop_chat_request(settings, []).payload["options"]["num_predict"] == 256
+    settings.set("ai.model", "example:cloud")
+    with pytest.raises(ValueError, match="local model"):
+        desktop_chat_request(settings, [])
+
+
+def test_history_recall_opt_in_and_forget(qapp, tmp_path):
+    from nina.application.desktop_chat import DesktopChatProvider
+    from nina.core.conversations import ConversationsController
+    from nina.core.store import ConversationStore
+
+    store = ConversationStore(tmp_path / "chat.db")
+    old = store.create_conversation()
+    store.add_message(old, "user", "My project Atlas needs a parser")
+    store.add_message(old, "assistant", "Assistant guess Atlas is blue")
+    history = ConversationsController(store)
+    prefs = SettingsController(SettingsStore(), InMemorySecretStore())
+    prefs.set("ai.providerId", "ollama")
+    prefs.set("ai.model", "fixture")
+    provider = DesktopChatProvider(prefs, conversations=history)
+    calls = []
+    provider._transport.request = lambda *args, **kw: calls.append(args[2])
+    provider.request("What about Atlas?")
+    assert "needs a parser" not in str(calls[-1])
+    prefs.set("memory.historyRecall", True)
+    provider.request("What about Atlas?")
+    assert "needs a parser" in str(calls[-1])
+    assert "Assistant guess" not in str(calls[-1])
+    prefs.set("memory.enabled", False)
+    provider.request("What about Atlas?")
+    assert "needs a parser" not in str(calls[-1])
+    prefs.set("memory.enabled", True)
+    store.delete(old)
+    provider.request("What about Atlas?")
+    assert "needs a parser" not in str(calls[-1])
+    store.close()

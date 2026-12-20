@@ -113,3 +113,32 @@ def test_cancel_web_does_not_send_to_model(research):
             {"query": {"pages": [{"title": "Test", "pageid": 4, "extract": "late"}]}}
         )
         assert not research.calls and not research.output
+
+
+def test_pdf_page_sources(research, tmp_path):
+    from PySide6.QtGui import QPainter, QPdfWriter
+
+    path = tmp_path / "book.pdf"
+    writer = QPdfWriter(str(path))
+    painter = QPainter(writer)
+    painter.drawText(100, 200, "First section apples")
+    writer.newPage()
+    painter.drawText(100, 200, "Second section oranges")
+    painter.end()
+    del painter, writer
+    research.add(QUrl.fromLocalFile(str(path)))
+    research.search("oranges", False)
+    assert "page 2" in research.output and "oranges" in research.output
+
+
+def test_citation_warnings(research, tmp_path):
+    path = tmp_path / "notes.txt"
+    path.write_text("Evidence about Nina")
+    research.add(QUrl.fromLocalFile(str(path)))
+    for answer in ("Answer [9]", "Uncited answer"):
+        research.search("Nina", True)
+        research.transport.done.emit({"message": {"content": answer}})
+        assert "Citation warning" in research.output
+    research.search("Nina", True)
+    research.transport.done.emit({"message": {"content": "Answer [1]"}})
+    assert "Citation warning" not in research.output

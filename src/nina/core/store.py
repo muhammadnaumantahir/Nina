@@ -3,6 +3,7 @@
 Pure Python (stdlib only, no Qt) so it is trivial to test and reuse. The
 schema is versioned with ``PRAGMA user_version`` so later steps can migrate it.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -90,7 +91,9 @@ class ConversationStore:
         if not title:
             return False
         with self._db:
-            cur = self._db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, conv_id))
+            cur = self._db.execute(
+                "UPDATE conversations SET title = ? WHERE id = ?", (title, conv_id)
+            )
         return cur.rowcount > 0
 
     def delete(self, conv_id: int) -> bool:
@@ -150,6 +153,17 @@ class ConversationStore:
                     (make_title(text), conv_id),
                 )
         return int(cur.lastrowid)
+
+    def past_user_messages(self, exclude: int) -> list[str]:
+        """Bounded recent user statements from other saved conversations."""
+        return [
+            row[0]
+            for row in self._db.execute(
+                """SELECT substr(text,1,1200) FROM messages
+               WHERE role='user' AND conversation_id!=? ORDER BY id DESC LIMIT 400""",
+                (exclude,),
+            )
+        ]
 
     def messages(self, conv_id: int) -> list[dict]:
         rows = self._db.execute(

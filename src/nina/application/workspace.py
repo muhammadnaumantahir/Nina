@@ -221,6 +221,22 @@ class Workspace(QObject):
             self.status = "Select a window and action."
         self.changed.emit()
 
+    @Slot(str, str)
+    def reviewText(self, key, text):
+        from nina.sps.layers.execution.modules.action_dispatch.desktop.input import validate_text
+
+        self.pending = None
+        try:
+            if not key.isdecimal() or int(key) not in self.targets:
+                raise ValueError("Select a window.")
+            value = validate_text(text)
+            self.pending = Input("Type text", int(key), self.targets[int(key)], 0, 0, value)
+            self.input_expiry.start()
+            self.status = "Review the exact text and target. Select a safe, focused input field first."
+        except ValueError as error:
+            self.status = str(error)
+        self.changed.emit()
+
     @Slot(str, QUrl, str)
     def reviewFile(self, kind, url, name):
         self.pending = None

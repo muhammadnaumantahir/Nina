@@ -87,7 +87,7 @@ def build_controller(parent=None, conversations=None, settings=None):
     local_output = build_local_synthesizer(parent)
     controller = AssistantController(
         local_input or DemoRecognizer(parent),
-        DesktopChatProvider(settings, parent) if settings is not None else DemoProvider(parent),
+        DesktopChatProvider(settings, parent, conversations=conversations) if settings is not None else DemoProvider(parent),
         local_output or DemoSynthesizer(parent),
         level_meter=None if local_input is not None else LevelMeter(parent),
         recorder=conversations,
@@ -104,7 +104,7 @@ def build_controller(parent=None, conversations=None, settings=None):
         apply_mode()
         def route_changed(key):
             if key in {"ai.urduModel", "ai.providerId", "ai.model", "ai.baseUrl", "ai.cloudApproved", "ai.keys",
-                       "memory.enabled", "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
+                       "memory.enabled", "memory.historyRecall", "memory.notes", "ai.lowMemory", "ai.localBackup", "ai.localPreference"}:
                 controller.reset_model_turn()
                 apply_mode()
 

@@ -20,7 +20,8 @@ class Agenda:
             id TEXT PRIMARY KEY, title TEXT NOT NULL, due TEXT NOT NULL,
             done INTEGER NOT NULL DEFAULT 0, acknowledged INTEGER NOT NULL DEFAULT 0)""")
 
-    def add(self, title, due):
+    @staticmethod
+    def validate(title, due):
         title = title.strip()
         due = due.strip()
         if not 0 < len(title) <= 250 or not title.isprintable():
@@ -30,6 +31,10 @@ class Agenda:
                 due = datetime.strptime(due, FORMAT).strftime(FORMAT)
             except ValueError:
                 raise ValueError("Enter a local date and time like 2027-01-31 14:30.") from None
+        return title, due
+
+    def add(self, title, due):
+        title, due = self.validate(title, due)
         with self.db:
             if self.db.execute(
                 "SELECT 1 FROM tasks WHERE title=? AND due=? AND done=0", (title, due)
@@ -37,6 +42,23 @@ class Agenda:
                 raise ValueError("This task is already on your list.")
             self.db.execute(
                 "INSERT INTO tasks(id,title,due) VALUES(?,?,?)", (uuid4().hex, title, due)
+            )
+
+    def edit(self, key, title, due):
+        title, due = self.validate(title, due)
+        with self.db:
+            if self.db.execute(
+                "SELECT 1 FROM tasks WHERE title=? AND due=? AND done=0 AND id!=?",
+                (title, due, key),
+            ).fetchone():
+                raise ValueError("This task is already on your list.")
+            row = self.db.execute("SELECT * FROM tasks WHERE id=?", (key,)).fetchone()
+            if not row:
+                raise ValueError("Task no longer exists.")
+            self.db.execute(
+                """UPDATE tasks SET title=?, due=?, acknowledged=CASE WHEN due!=? THEN 0
+                   ELSE acknowledged END WHERE id=?""",
+                (title, due, due, key),
             )
 
     def snooze(self, key, now):

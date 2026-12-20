@@ -84,6 +84,7 @@ def _provider_configs(value):
 # key -> (default, validator)
 SCHEMA = {
     "memory.enabled": (True, _bool),
+    "memory.historyRecall": (False, _bool),
     "voice.language": ("auto", _choice(("auto", "en", "ur"))),
     "voice.neural": (True, _bool),
     "voice.followup": (False, _bool),

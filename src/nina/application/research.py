@@ -10,6 +10,7 @@ from nina.application.model_transport import JsonTransport
 from nina.sps.layers.evolution.modules.self_programming.proposals import prompt, validate
 from nina.sps.layers.knowledge.modules.code_knowledge_graph.indexing import index_python_package
 from nina.sps.layers.knowledge.modules.context_retrieval.federated import (
+    citation_warning,
     combine,
     graph_results,
     web_results,
@@ -196,7 +197,13 @@ class Research(QObject):
                     f"Why · {self.goal}\nWhat · Current editor source\nWhen · Manual request\nHow · {self.provider} · syntax checked, untested\n{changes}"
                 )
             else:
-                self.fail(self.warning + answer + "\n\nRetrieved passages\n" + self.references)
+                self.fail(
+                    self.warning
+                    + citation_warning(answer, min(6, sum(len(group) for group in self.groups)))
+                    + answer
+                    + "\n\nRetrieved passages\n"
+                    + self.references
+                )
         except (ValueError, SyntaxError, RecursionError) as error:
             self.fail(str(error))
 

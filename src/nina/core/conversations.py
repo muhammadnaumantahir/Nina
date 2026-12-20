@@ -4,13 +4,14 @@
 *current* conversation: everything Nina hears and says is appended to it, and
 the Conversations screen lets the user open, rename, search and delete them.
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import (
+    Property,
     QAbstractListModel,
     QModelIndex,
     QObject,
-    Property,
     Qt,
     Signal,
     Slot,
@@ -172,6 +173,22 @@ class ConversationsController(QObject):
         self._reload_current()
         self._refresh_list()
 
+    def memory_context(self, question):
+        import sqlite3
+
+        from nina.sps.layers.knowledge.modules.context_retrieval.personal_memory.recall import (
+            recall,
+        )
+
+        try:
+            snippets = [
+                " ".join(text.split())[:300]
+                for text in self._store.past_user_messages(self._current)
+            ]
+            return recall("\n".join(snippets), question)
+        except sqlite3.Error:
+            return []
+
     def model_context(self) -> list[dict]:
         """Return a bounded window from this conversation before recording a new turn."""
         if self._current < 0:
@@ -238,7 +255,9 @@ class ConversationsController(QObject):
 
     def applyRetention(self, days: int) -> int:
         """Drop conversations older than ``days`` (0 = keep everything); the open one is kept."""
-        removed = self._store.purge_older_than(days, keep=self._current if self._current >= 0 else None)
+        removed = self._store.purge_older_than(
+            days, keep=self._current if self._current >= 0 else None
+        )
         if removed:
             self._refresh_list()
         return removed
@@ -258,5 +277,7 @@ class ConversationsController(QObject):
 
     def _refresh_list(self) -> None:
         self._list.set_rows(self._store.list_conversations(self._query))
-        self._total = len(self._store.list_conversations()) if self._query.strip() else self._list.rowCount()
+        self._total = (
+            len(self._store.list_conversations()) if self._query.strip() else self._list.rowCount()
+        )
         self.listChanged.emit()

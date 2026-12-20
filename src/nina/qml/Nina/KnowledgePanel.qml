@@ -8,7 +8,7 @@ ColumnLayout {
     spacing: 12
     Dialogs.FileDialog {
         id: picker
-        nameFilters: ["Local sources (*.txt *.md *.csv *.py)"]
+        nameFilters: ["Local sources (*.txt *.md *.csv *.py *.pdf)"]
         onAccepted: Research.add(selectedFile)
     }
     Text { text:"Knowledge search"; color:Theme.t1; font.family:Theme.fontDisplay; font.pixelSize:24 }

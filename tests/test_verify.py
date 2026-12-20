@@ -73,3 +73,24 @@ def test_reviewed_click(monkeypatch, change):
         with pytest.raises(ValueError):
             action.apply()
         api.mouse_event.assert_not_called()
+
+
+def test_unicode_input_payload():
+    from unittest.mock import MagicMock
+
+    from nina.sps.layers.execution.modules.action_dispatch.desktop.input import send_text
+
+    api = MagicMock()
+    captured = []
+
+    def send(count, items, size):
+        captured.extend(
+            (items[i].payload.keyboard.scan, items[i].payload.keyboard.flags) for i in range(count)
+        )
+        return count
+
+    api.SendInput.side_effect = send
+    send_text(api, "A ن")
+    assert captured == [(ord(ch), flag) for ch in "A ن" for flag in (4, 6)]
+    with pytest.raises(ValueError):
+        send_text(api, "unsafe\ncommand")

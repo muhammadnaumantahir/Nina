@@ -165,16 +165,22 @@ Item {
                 visible: tabs.current === "tasks"
                 Layout.fillWidth: true
                 spacing: 12
+                id: taskPanel
+                property string editing: ""
                 Heading { text: "Tasks and reminders" }
                 Copy { text: "Use local time or leave the reminder blank. Nina shows overdue reminders when you reopen the app." }
                 RowLayout {
                     TextBox { id: task; Layout.fillWidth: true; placeholder: "Task title"; accessibleName: "Task title" }
                     TextBox { id: due; Layout.preferredWidth: 198; placeholder: "YYYY-MM-DD HH:MM"; accessibleName: "Remind at" }
                     AppButton {
-                        primary: true; text: "Add task"; enabled: !!task.text.trim()
-                        onClicked: if(Planner.add(task.text,due.text)) { task.clear(); due.clear() }
+                        primary: true; text: taskPanel.editing ? "Save task" : "Add task"; enabled: !!task.text.trim()
+                        onClicked: {
+                            const ok = taskPanel.editing ? Planner.edit(taskPanel.editing,task.text,due.text) : Planner.add(task.text,due.text)
+                            if(ok) { taskPanel.editing=""; task.clear(); due.clear() }
+                        }
                     }
                 }
+                AppButton { visible:!!taskPanel.editing; text:"Cancel edit"; onClicked:{ taskPanel.editing=""; task.clear(); due.clear() } }
                 Copy { text: Planner.error; visible: !!text; color: Theme.err }
                 Exchange { Layout.fillWidth: true }
                 Copy { text: "No saved tasks."; visible: !Planner.tasks.length }
@@ -189,6 +195,7 @@ Item {
                         RowLayout {
                             anchors.fill: parent; anchors.margins: 10
                             Copy { id: taskTitle; text: card.modelData.title + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
+                            AppButton { text:"Edit"; onClicked:{ taskPanel.editing=card.modelData.id; task.text=card.modelData.title; due.text=card.modelData.due; task.forceActiveFocus() } }
                             AppButton { text: card.modelData.done ? "Reopen" : "Done"; onClicked: Planner.change(card.modelData.id,card.modelData.done ? "reopen" : "complete") }
                             AppButton {
                                 property bool confirming: false
@@ -238,7 +245,7 @@ Item {
                 Select {
                     id: inputAction
                     Layout.preferredWidth: 165
-                    options: ["Move pointer","Left click","Page up","Page down","Home","End"].map(v=>({value:v,label:v}))
+                    options: ["Move pointer","Left click","Page up","Page down","Home","End","Type text"].map(v=>({value:v,label:v}))
                     current: "Move pointer"
                     accessibleName: "Window action"
                     onPicked: function(v) { current=v; Workspace.approve(false) }
@@ -262,7 +269,11 @@ Item {
                         }
                     }
                 }
-                AppButton { text: "Review input"; enabled: !!target.current; onClicked: Workspace.reviewInput(target.current,inputAction.current,coords.itemAt(0).value,coords.itemAt(1).value) }
+                TextBox { id: typed; Layout.fillWidth: true; visible:inputAction.current==="Type text"; placeholder:"Text to insert"; accessibleName:"Text to type"; onTextChanged:Workspace.approve(false) }
+                AppButton { text: "Review input"; enabled: !!target.current; onClicked: {
+                    if(inputAction.current==="Type text") Workspace.reviewText(target.current,typed.text)
+                    else Workspace.reviewInput(target.current,inputAction.current,coords.itemAt(0).value,coords.itemAt(1).value)
+                } }
             }
             }
             Copy { text: root.dataView.status; visible: !!text }

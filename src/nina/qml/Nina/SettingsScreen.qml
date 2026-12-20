@@ -504,9 +504,15 @@ Item {
                 Item { width: 1; height: Settings.settingsRecovered ? 12 : 0 }
                 SettingRow {
                     width: parent.width
-                    title: "Recall saved notes"
-                    description: "Turn off to pause recall. Notes stay until you remove them, independently of chat history."
+                    title: "Recall local memory"
+                    description: "Turn off to pause notes and history recall. Saved notes remain until you remove them."
                     Toggle { accessibleName: "Recall notes"; checked: root.v["memory.enabled"]; onToggled: function(on) { Settings.set("memory.enabled", on) } }
+                }
+                SettingRow {
+                    width: parent.width
+                    title: "Recall past conversations"
+                    description: "Optional. Matching excerpts from other saved user messages are supplied only to local models. Deleting history removes its source."
+                    Toggle { accessibleName:"Recall past conversations"; checked:root.v["memory.historyRecall"]; onToggled:function(on){Settings.set("memory.historyRecall",on)} }
                 }
                 SettingRow {
                     width: parent.width

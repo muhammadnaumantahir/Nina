@@ -286,8 +286,12 @@ cause missed requests. Use headphones when testing interruptions.
 **Settings → General → Local memory** stores up to 4,000 characters of plain text.
 Save one fact per line. Up to three matching notes are supplied to a local model.
 Clear the field and save to remove notes. History deletion and note deletion are
-independent. Previous answers may include recalled facts, so start a fresh conversation
-before switching to a cloud provider if those answers should stay private.
+independent. Optional Recall past conversations in General is off by default. When enabled,
+Nina matches up to three excerpts from recent saved user messages in other chats
+and provides them only to local models. Pause memory to disable both note and
+history recall. Deleting history removes its source. Previous answers may include
+recalled facts, so start a fresh conversation before switching to a cloud provider
+if those answers should stay private.
 
 See [the ten delivery phases and their SPS component owners](docs/PHASES.md).
 
@@ -334,12 +338,13 @@ Copy is limited to 64 MiB. Confirm the exact paths. Undo applies to the most
 recent file operation in this session, provided the file has not changed.
 Windows controls target a selected window by process, handle and title. X/Y
 are relative to its client area. Try Move pointer before Left click. Keyboard
-actions are limited to Home, End, Page Up and Page Down. Clicks and keystrokes
+actions include Home, End, Page Up, Page Down and confirmed printable Unicode text.
+Focus the intended field before sending text. No Enter or shortcuts are injected. Clicks and keystrokes
 cannot be undone. Only confirm when the intended target is stable.
 
 ### Tasks and developer tools
 
-**Tools → Tasks** stores tasks in a separate local SQLite database beside the
+**Tools → Tasks** stores editable tasks in a separate local SQLite database beside the
 conversation store. The optional due field uses local wall-clock time in
 `YYYY-MM-DD HH:MM` format. Nina checks every 15 seconds while open and on startup.
 Dismiss silences a reminder without completing the task. Reopening a completed
@@ -371,11 +376,13 @@ file using the reviewed blob SHA. A local undo does not revert remote commits.
 ### Knowledge and supervised proposals
 
 Tools → Knowledge indexes selected UTF-8 TXT, Markdown, CSV and Python files up
-to 1 MiB each in a local SQLite FTS5 database. Search is lexical and offline.
+to 1 MiB each in a local SQLite FTS5 database. Text PDFs up to 32 MiB, 200 pages
+and 1 MiB of extracted text can also be indexed with page references. Scanned
+PDFs without text require a separate OCR step. Search is lexical and offline.
 Refresh after editing a source. Removing it deletes the indexed entries, not the
 original file. Ask local AI sends the question, matching excerpts and their paths
 to the selected Ollama or Colibri server. Use local model tags and avoid secrets.
-Check generated citations against the displayed passages.
+Nina warns about missing or invalid numbered citations. Verify factual support against the displayed passages.
 
 Tools → Patch → Propose sends the editor buffer and goal to that local server.
 Use small files, especially in low-memory mode. Nina checks syntax and top-level

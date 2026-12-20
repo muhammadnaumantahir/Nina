@@ -73,6 +73,19 @@ class Planner(QObject):
         self.refresh()
         return True
 
+    @Slot(str, str, str, result=bool)
+    def edit(self, key, title, due):
+        if not self.store:
+            return False
+        try:
+            self.store.edit(key, title, due)
+        except (ValueError, sqlite3.Error) as error:
+            self._error = str(error)
+            self.changed.emit()
+            return False
+        self.refresh()
+        return True
+
     @Slot(str, str)
     def change(self, key, action):
         if self.store and action in {"complete", "reopen", "dismiss", "remove", "snooze"}:
