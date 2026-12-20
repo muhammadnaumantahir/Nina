@@ -65,6 +65,28 @@ class CodeGraphViewModel(QObject):
     def details(self):
         return self._details
 
+    @Slot(str, result="QVariantMap")
+    def diagram(self, name):
+        """Return one level of the SPS map and its full ancestry in manifest order."""
+        def card(key):
+            row = self._tree[key]
+            return {
+                "name": key,
+                "title": row["title"],
+                "count": len(row["children"]),
+                "depth": row["depth"],
+            }
+
+        trail = [
+            card(key) for key in self._tree if key == name or name.startswith(key + ".")
+        ]
+        children = (
+            self._tree[name]["children"]
+            if name in self._tree
+            else [key for key, row in self._tree.items() if not row["depth"]]
+        )
+        return {"trail": trail, "nodes": [card(key) for key in children], "total": len(self._tree)}
+
     @Slot(str, "QStringList", result="QVariantList")
     def branches(self, query, expanded):
         query = query.strip().lower().replace("_", " ")

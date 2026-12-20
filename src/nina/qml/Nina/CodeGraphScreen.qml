@@ -6,6 +6,34 @@ Item {
     id: root
     property bool treeMode: true
     property var expanded: []
+    property bool overview: true
+    readonly property bool showingMap: treeMode && (overview || details.depth !== undefined)
+    readonly property var diagram: CodeGraph.diagram(overview ? "" : (details.name || ""))
+
+    function navigate(key) {
+        overview = !key
+        if (key) {
+            CodeGraph.inspect(key)
+            const ancestors = diagram.trail.map(node => node.name)
+            expanded = expanded.concat(ancestors.filter(name => !expanded.includes(name)))
+        } else {
+            expanded = []
+        }
+        filter.clear()
+        pane.contentY = 0
+        Qt.callLater(function() {
+            const rows = CodeGraph.branches("", root.expanded)
+            const index = rows.findIndex(row => row.name === key)
+            tree.positionViewAtIndex(Math.max(0, index), ListView.Contain)
+        })
+    }
+
+    function inspectModule(key) {
+        overview = false
+        CodeGraph.inspect(key)
+        pane.contentY = 0
+    }
+
     property var details: CodeGraph.details
     Component.onCompleted: if (CodeGraph.moduleCount === 0) CodeGraph.refresh()
 
@@ -78,7 +106,7 @@ Item {
                         AppButton {
                             text: root.treeMode ? "All files" : "Layer tree"
                             implicitHeight: 34
-                            onClicked: { root.treeMode = !root.treeMode; filter.clear() }
+                            onClicked: { root.treeMode = !root.treeMode; root.overview = root.treeMode; filter.clear(); pane.contentY = 0 }
                         }
                     }
                     TextBox {
@@ -88,6 +116,7 @@ Item {
                         accessibleName: "Filter Python modules"
                     }
                     ListView {
+                        id: tree
                         objectName: "componentTree"
                         visible: root.treeMode
                         Layout.fillWidth: true
@@ -105,17 +134,17 @@ Item {
                             Accessible.name: modelData.title
                             background: Rectangle {
                                 radius: 8
-                                color: root.details.name === branch.modelData.name ? Theme.s3 : branch.hovered ? Theme.s2 : "transparent"
+                                color: !root.overview && root.details.name === branch.modelData.name ? Theme.s3 : branch.hovered ? Theme.s2 : "transparent"
                             }
                             contentItem: Caption {
-                                text: (branch.modelData.children.length ? (branch.opened ? "▾  " : "▸  ") : "·  ") + branch.modelData.title
+                                text: (branch.modelData.children.length ? (branch.opened ? "−  " : "+  ") : "·  ") + branch.modelData.title
                                 color: branch.modelData.depth ? Theme.t1 : Theme.cyan
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap
                             }
                             onClicked: {
                                 const key = modelData.name
-                                CodeGraph.inspect(key)
+                                root.inspectModule(key)
                                 if (modelData.children.length && !filter.text.trim())
                                     root.expanded = opened ? root.expanded.filter(x => x !== key) : root.expanded.concat([key])
                             }
@@ -138,7 +167,7 @@ Item {
                             text: modelData
                             highlighted: root.details.name === modelData
                             Accessible.name: "Inspect " + modelData
-                            onClicked: CodeGraph.inspect(modelData)
+                            onClicked: root.inspectModule(modelData)
                             contentItem: Caption { text: moduleButton.text; elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
                             background: Rectangle {
                                 radius: 8
@@ -155,6 +184,7 @@ Item {
                 radius: 16
                 border.color: Theme.line1
                 Flickable {
+                    id: pane
                     anchors.fill: parent
                     anchors.margins: 18
                     clip: true
@@ -165,40 +195,55 @@ Item {
                         id: moduleDetails
                         width: parent.width - 6
                         spacing: 10
-                        Caption { width: parent.width; color: Theme.cyan; text: root.details.path || "Select a module" }
-                        Heading { width: parent.width; text: root.details.title || root.details.name || "No module selected" }
-                        Caption { width: parent.width; text: root.details.description || "Links show static Python imports." }
-                        Heading { visible: !!root.details.children && root.details.children.length > 0; text: "Components" }
-                        Repeater {
-                            model: root.details.children || []
-                            AppButton {
-                                required property string modelData
-                                width: parent.width
-                                text: modelData.split(".").pop().replace(/_/g, " ")
-                                onClicked: {
-                                    root.expanded = root.expanded.concat([root.details.name])
-                                    CodeGraph.inspect(modelData)
-                                }
-                            }
+                        AppButton {
+                            visible: root.treeMode && !root.showingMap
+                            text: "All layers"
+                            onClicked: root.navigate("")
                         }
-                        Item { height: 6; width: 1 }
-                        Heading { text: "Depends on" }
-                        Caption { visible: !root.details.uses || root.details.uses.length === 0; text: "No internal imports found." }
-                        Repeater {
-                            model: root.details.uses || []
-                            AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: CodeGraph.inspect(modelData) }
-                        }
-                        Heading { text: "Used by" }
-                        Caption { visible: !root.details.usedBy || root.details.usedBy.length === 0; text: "No other indexed module imports this one." }
-                        Repeater {
-                            model: root.details.usedBy || []
-                            AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: CodeGraph.inspect(modelData) }
-                        }
-                        Heading { text: "Declared symbols" }
-                        Caption {
+                        ComponentMap {
+                            visible: root.showingMap
                             width: parent.width
-                            text: root.details.symbols && root.details.symbols.length
-                                  ? Array.from(root.details.symbols).join("\n") : "No functions or classes declared."
+                            diagram: root.diagram
+                            onNavigate: function(key) { root.navigate(key) }
+                        }
+                        Column {
+                            visible: !root.overview
+                            width: parent.width
+                            spacing: 10
+                            Heading {
+                                visible: !root.showingMap
+                                width: parent.width
+                                text: root.details.title || root.details.name || "No module selected"
+                            }
+                            Caption {
+                                width: parent.width
+                                color: Theme.cyan
+                                text: root.details.path || "Select a module"
+                                wrapMode: Text.WrapAnywhere
+                            }
+                            Caption {
+                                visible: root.details.depth === 0
+                                width: parent.width
+                                text: root.details.description || ""
+                            }
+                            Heading { text: "Depends on" }
+                            Caption { visible: !root.details.uses || root.details.uses.length === 0; text: "No internal imports found." }
+                            Repeater {
+                                model: root.details.uses || []
+                                AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: root.inspectModule(modelData) }
+                            }
+                            Heading { text: "Used by" }
+                            Caption { visible: !root.details.usedBy || root.details.usedBy.length === 0; text: "No other indexed module imports this one." }
+                            Repeater {
+                                model: root.details.usedBy || []
+                                AppButton { required property string modelData; text: modelData.split(".").slice(-2).join("  ›  "); width: parent.width; onClicked: root.inspectModule(modelData) }
+                            }
+                            Heading { text: "Declared symbols" }
+                            Caption {
+                                width: parent.width
+                                text: root.details.symbols && root.details.symbols.length
+                                      ? Array.from(root.details.symbols).join("\n") : "No functions or classes declared."
+                            }
                         }
                     }
                 }
