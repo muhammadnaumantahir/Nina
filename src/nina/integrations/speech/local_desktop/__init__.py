@@ -41,7 +41,7 @@ def build_local_synthesizer(parent=None) -> SpeechSynthesizer | None:
     if sys.platform != "win32":
         return None
     try:
-        from PySide6.QtTextToSpeech import QTextToSpeech
+        from PySide6.QtTextToSpeech import QTextToSpeech, QVoice
 
         from .synthesis import SystemSpeechSynthesizer
     except ImportError:
@@ -52,6 +52,12 @@ def build_local_synthesizer(parent=None) -> SpeechSynthesizer | None:
     if engine.state() == QTextToSpeech.State.Error:
         engine.deleteLater()
         return None
+    # Select a voice for Nina only, leaving the Windows default untouched.
+    if engine.voice().gender() != QVoice.Gender.Female:
+        for voice in engine.availableVoices():
+            if voice.gender() == QVoice.Gender.Female:
+                engine.setVoice(voice)
+                break
     return SystemSpeechSynthesizer(engine, parent)
 
 

@@ -173,3 +173,16 @@ def test_recognizer_uses_audio_source_enums(qapp):
     source = QAudioSource()
     assert type(source.error()) is recognition.QAudio.Error
     assert type(source.state()) is recognition.QAudio.State
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires Windows SAPI")
+def test_nina_uses_a_female_voice_when_installed(qapp):
+    from PySide6.QtTextToSpeech import QVoice
+
+    if "sapi" not in QTextToSpeech.availableEngines():
+        pytest.skip("SAPI unavailable")
+    engine = QTextToSpeech("sapi")
+    if not any(v.gender() == QVoice.Gender.Female for v in engine.availableVoices()):
+        pytest.skip("No female voice installed for this locale")
+    speaker = build_local_synthesizer()
+    assert speaker._engine.voice().gender() == QVoice.Gender.Female
