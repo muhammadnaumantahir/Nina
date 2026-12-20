@@ -18,6 +18,7 @@ if not errorlevel 1 goto launch
 "%NINA_PY%" -m pip install -e ".[desktop]"
 if errorlevel 1 goto problem
 :launch
+if defined NINA_OLLAMA_EXECUTABLE "%NINA_PY%" scripts\start_local_ollama.py
 "%NINA_PY%" -m nina
 if errorlevel 1 goto problem
 popd

@@ -75,6 +75,9 @@ def desktop_chat_request(settings, messages: list[dict[str, str]]) -> ChatReques
     if provider == "ollama":
         payload = {"model": model, "messages": messages, "stream": False}
         if prefs.get("ai.lowMemory"):
+            if model.partition(":")[0] in {"qwen3", "qwen3.5"}:
+                # Preserve the short response budget for the spoken answer.
+                payload["think"] = False
             payload.update(options={"num_ctx": 2048, "num_predict": 256}, keep_alive=0)
         return ChatRequest(
             provider,

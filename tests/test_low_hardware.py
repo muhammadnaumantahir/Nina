@@ -250,3 +250,14 @@ def test_cancelled_turn_cannot_arm_followup(settings):
     assistant.muted = True
     assistant.mutedChanged.emit()
     assert not wake.awaitingReply and not wake.active
+
+def test_low_memory_qwen_voice_budget(settings):
+    settings.set("ai.providerId", "ollama")
+    settings.set("ai.model", "qwen3:1.7b")
+    turns = [{"role": "user", "content": "Hello"}]
+    assert desktop_chat_request(settings, turns).payload["think"] is False
+    settings.set("ai.model", "qwen2.5-coder:3b")
+    assert "think" not in desktop_chat_request(settings, turns).payload
+    settings.set("ai.model", "qwen3:1.7b")
+    settings.set("ai.lowMemory", False)
+    assert "think" not in desktop_chat_request(settings, turns).payload
