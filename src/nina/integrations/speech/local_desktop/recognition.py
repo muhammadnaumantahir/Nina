@@ -10,11 +10,17 @@ from array import array
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QObject, QProcess, QTimer, Signal
-from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSource
+from PySide6.QtCore import QCoreApplication, QObject, QProcess, QTimer, Signal, Slot
+from PySide6.QtMultimedia import QAudioFormat, QAudioSource
 
 from nina.audio.devices import find_input
 from nina.core.interfaces import SpeechRecognizer
+
+# Newer PySide6 exposes distinct QAudio and QtAudio enums. QAudioSource uses QtAudio.
+try:
+    from PySide6.QtMultimedia import QtAudio as QAudio
+except ImportError:
+    from PySide6.QtMultimedia import QAudio
 
 _TARGET_RATE = 16_000
 _MAX_RECORDING_SECONDS = 30
@@ -247,8 +253,13 @@ class WhisperRecognizer(SpeechRecognizer):
         stream.readyRead.connect(self._read_input)
         self._recording.start()
 
-    def _audio_state_changed(self, state: QAudio.State) -> None:
-        if self.sender() is self._source and state == QAudio.State.StoppedState:
+    @Slot()
+    def _audio_state_changed(self) -> None:
+        # Reading state directly avoids Qt's legacy QAudio::State signal conversion.
+        source = self._source
+        if source is None or self.sender() is not source:
+            return
+        if source.state() == QAudio.State.StoppedState:
             if self._source.error() != QAudio.Error.NoError:
                 self._finish_capture()
                 self._audio.clear()

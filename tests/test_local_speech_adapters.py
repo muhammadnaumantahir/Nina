@@ -163,3 +163,13 @@ def test_qprocess_cancel_terminates_and_cleans_without_emitting(tmp_path, qapp):
     job.cancel()
     assert wait_for(lambda: not workspace.exists())
     assert events == []
+
+
+def test_recognizer_uses_audio_source_enums(qapp):
+    from PySide6.QtMultimedia import QAudioSource
+
+    from nina.integrations.speech.local_desktop import recognition
+
+    source = QAudioSource()
+    assert type(source.error()) is recognition.QAudio.Error
+    assert type(source.state()) is recognition.QAudio.State
