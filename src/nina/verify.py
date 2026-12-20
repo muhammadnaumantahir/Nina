@@ -91,18 +91,26 @@ def project_check(settings):
         root.mkdir()
         local = SimpleNamespace(values=settings.values, changed=settings.changed, dataFolder=folder)
         run = ProjectEvolution(local)
-        (root / "arithmetic.py").write_bytes(SOURCE.encode())
-        (root / "service.py").write_bytes(
-            b"from arithmetic import add\ndef total(a, b): return add(a, b)\n"
+        package = root / "src" / "sample_math"
+        package.mkdir(parents=True)
+        checks = root / "tests"
+        checks.mkdir()
+        (package / "__init__.py").write_bytes(b"")
+        (package / "arithmetic.py").write_bytes(SOURCE.encode())
+        (package / "service.py").write_bytes(
+            b"from .arithmetic import add\ndef total(a, b): return add(a, b)\n"
         )
-        (root / "test_contract.py").write_bytes(
-            TESTS.replace("import candidate", "import service")
+        (checks / "test_contract.py").write_bytes(
+            TESTS.replace("import candidate", "from sample_math import service")
             .replace("candidate.add", "service.total")
             .encode()
         )
         before = snapshot(root)
         run.choose_project(QUrl.fromLocalFile(str(root)))
-        run.start("Fix add so total returns a sum. Extract the addition into a new helper module.")
+        run.start(
+            "Fix add so total returns a sum. Extract addition into a new helper module in src/sample_math.",
+            "src/sample_math/arithmetic.py",
+        )
         try:
             if not wait(lambda: not run.job, 1900) or not run.pending:
                 return False

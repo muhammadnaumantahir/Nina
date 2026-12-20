@@ -2,22 +2,29 @@
 
 import json
 
+from nina.sps.layers.evolution.modules.self_programming.project import module_layout
 from nina.sps.layers.verification.modules.test_orchestration.container import test_command
 
 # In-memory loader avoids project mounts, temp paths, and host writes.
-HARNESS = """import contextlib,io,json,sys,time,unittest,importlib.abc,importlib.util
-files=json.load(sys.stdin)
-modules={name[:-3]:source for name,source in files.items()}
-tests=sorted(name for name in modules if name.casefold().startswith('test_'))
+HARNESS = """import contextlib,io,json,sys,time,unittest,importlib.abc,importlib.util,importlib.machinery
+layout=json.load(sys.stdin)
+modules=layout['modules']
+namespaces=set(layout['namespaces'])
+tests=layout['tests']
 class Loader(importlib.abc.MetaPathFinder,importlib.abc.Loader):
     def find_spec(self,fullname,path=None,target=None):
         if fullname in modules:
-            return importlib.util.spec_from_loader(fullname,self)
+            return importlib.util.spec_from_loader(fullname,self,is_package=modules[fullname]['package'])
+        if fullname in namespaces:
+            spec=importlib.machinery.ModuleSpec(fullname,None,is_package=True)
+            spec.submodule_search_locations=[]
+            return spec
     def create_module(self,spec):
         return None
     def exec_module(self,module):
-        module.__file__=module.__name__+'.py'
-        exec(compile(modules[module.__name__],module.__file__,'exec'),module.__dict__)
+        item=modules[module.__name__]
+        module.__file__=item['path']
+        exec(compile(item['source'],module.__file__,'exec'),module.__dict__)
 sys.meta_path.insert(0,Loader())
 log=io.StringIO()
 start=time.monotonic()
@@ -38,4 +45,4 @@ print(json.dumps(dict(ids=sorted(ids),failed=len(result.failures)+len(result.err
 def command(name, files):
     args = test_command(name)
     args[-1] = HARNESS
-    return args, json.dumps(files).encode()
+    return args, json.dumps(module_layout(files)).encode()

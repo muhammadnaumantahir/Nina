@@ -16,15 +16,32 @@ ColumnLayout {
     }
     Dialogs.FolderDialog {
         id: picker
-        onAccepted: ProjectEvolution.choose_project(selectedFolder)
+        onAccepted: { scopeField.clear(); ProjectEvolution.choose_project(selectedFolder) }
+    }
+    Dialogs.FileDialog {
+        id: reportPicker
+        fileMode: Dialogs.FileDialog.SaveFile
+        defaultSuffix: "txt"
+        nameFilters: ["Evidence report (*.txt)"]
+        onAccepted: ProjectEvolution.save_report(selectedFile)
     }
     Info { text: "Project evolution"; font.pixelSize: 24; color: Theme.t1 }
-    Info { text: "Choose a small trusted folder of Python modules and test_*.py files (up to 12 files and 16 KB). Docker tests all selected modules together. Nina can add modules and change existing implementations while preserving test files and interfaces." }
+    Info { text: "Choose a trusted Python project with packages and unittest tests (up to 96 files and 256 KiB). Docker compares the entire Python snapshot. Nina edits a bounded selection of source modules." }
     RowLayout {
         AppButton { text: "Choose project"; enabled: !root.info.busy; onClicked: picker.open() }
         Info { text: root.info.path || "Select a disposable project folder." }
     }
+    Info { text: root.info.files.length + " Python files · " + root.info.editable.length + " editable modules" }
     Info { text: root.info.files.join(", ") }
+    TextBox {
+        id: scopeField
+        Layout.fillWidth: true
+        accessibleName: "Editable source paths"
+        placeholder: "Optional: comma-separated module paths (blank = automatic)"
+        enabled: !root.info.busy
+        onTextChanged: if(root.info.action) ProjectEvolution.cancel()
+    }
+    Info { text: root.info.scope.length ? "Selected scope · " + root.info.scope.join(", ") : "Up to eight modules and 8 KB per revision. Test and support files remain unchanged." }
     TextBox {
         id: goal
         Layout.fillWidth: true
@@ -33,9 +50,9 @@ ColumnLayout {
         enabled: !root.info.busy
         onTextChanged: if(root.info.action) ProjectEvolution.cancel()
     }
-    Info { text: "Only the listed Python files and goal are sent to the configured local model. Confirmed changes write to the selected folder. A durable recovery journal retains originals, candidates and test evidence." }
+    Info { text: "Only bounded source, test excerpts, project paths and the goal are sent to the configured local model. Confirmed changes write to the selected folder. A durable recovery journal retains originals, candidates and test evidence." }
     RowLayout {
-        AppButton { text: "Start comparison"; primary: true; enabled: !root.info.busy && !!goal.text.trim() && !!root.info.path; onClicked: ProjectEvolution.start(goal.text) }
+        AppButton { text: "Start comparison"; primary: true; enabled: !root.info.busy && !!goal.text.trim() && !!root.info.path; onClicked: ProjectEvolution.start(goal.text,scopeField.text) }
         AppButton { text: "Review recovery"; visible: root.info.undo && !root.info.busy; onClicked: ProjectEvolution.rollback() }
         AppButton { text: "Cancel"; visible: root.info.busy || !!root.info.action; onClicked: ProjectEvolution.cancel() }
     }
@@ -51,5 +68,19 @@ ColumnLayout {
         color: Theme.t1
     }
     AppButton { visible: !!root.info.action; primary: true; text: "Confirm · " + root.info.action; onClicked: ProjectEvolution.confirm() }
+    Info { text: "Evolution history"; font.pixelSize: 20; color: Theme.t1; visible: root.info.revisions.length > 0 }
+    Repeater {
+        model: root.info.revisions
+        RowLayout {
+            required property var modelData
+            Layout.fillWidth: true
+            Info { text: "Revision " + modelData.id + " · " + modelData.status + " · " + modelData.created + " UTC\n" +
+                         modelData.beforeFiles + " → " + modelData.afterFiles + " files · " +
+                         modelData.beforeBytes + " → " + modelData.afterBytes + " bytes\n" +
+                         modelData.paths.join(", ") }
+            AppButton { text: "Evidence"; enabled: !root.info.busy && !root.info.action; onClicked: ProjectEvolution.show_revision(modelData.id) }
+        }
+    }
+    AppButton { text: "Export selected evidence"; visible: root.info.selectedRevision > 0; enabled: !root.info.busy && !root.info.action; onClicked: reportPicker.open() }
     Component.onDestruction: ProjectEvolution.cancel()
 }

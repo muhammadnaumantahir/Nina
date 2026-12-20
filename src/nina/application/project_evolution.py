@@ -15,9 +15,12 @@ from nina.application.model_selection import (
 from nina.sps.layers.evolution.modules.self_programming.cycle import LIMIT, summary
 from nina.sps.layers.evolution.modules.self_programming.project import (
     instructions,
+    is_test,
+    linked,
     snapshot,
     validate_files,
 )
+from nina.sps.layers.evolution.modules.self_programming.project.scope import select
 from nina.sps.layers.execution.modules.file_operations.patch import diff
 from nina.sps.layers.governance.modules.rollback_controls.checkpoints import digest
 from nina.sps.layers.governance.modules.rollback_controls.project_journal import Journal
@@ -41,6 +44,9 @@ class ProjectEvolution(Evolution):
     def __init__(self, settings, parent=None):
         super().__init__(settings, parent)
         self.files = {}
+        self.scope = []
+        self.revisions = []
+        self.selected_revision = 0
         self.candidate_files = {}
         self.journal = None
         try:
@@ -53,6 +59,10 @@ class ProjectEvolution(Evolution):
         return dict(
             path=str(self.path or ""),
             files=sorted(self.files),
+            editable=sorted(k for k in self.files if not is_test(k)),
+            scope=self.scope,
+            revisions=self.revisions,
+            selectedRevision=self.selected_revision,
             busy=bool(self.job),
             output=self.output,
             action=self.pending[0] if self.pending else "",
@@ -62,18 +72,54 @@ class ProjectEvolution(Evolution):
     @Slot(QUrl)
     def choose_project(self, url):
         self.stop("")
-        self.path, self.files = None, {}
+        self.path, self.files, self.scope = None, {}, []
+        self.revisions, self.selected_revision = [], 0
         try:
             if not url.isLocalFile() or url.host():
                 raise ValueError("Choose a local folder.")
             path = Path(url.toLocalFile())
-            if path.is_symlink():
+            if linked(path):
                 raise ValueError("Choose a regular project folder.")
             path = path.resolve(strict=True)
             self.files = snapshot(path)
             self.path = path
+            self.refresh_history()
             self.show("Review all included files. Other files are outside this experiment.")
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, sqlite3.Error) as error:
+            self.show(str(error))
+
+    def refresh_history(self):
+        self.revisions = self.journal.history(self.path) if self.path and self.journal else []
+
+    @Slot(int)
+    def show_revision(self, key):
+        if self.job or self.pending or not self.path or not self.journal:
+            return
+        try:
+            report = self.journal.report(self.path, key)
+            if report:
+                self.selected_revision = key
+                self.show(report)
+        except sqlite3.Error as error:
+            self.show(str(error))
+
+    @Slot(QUrl)
+    def save_report(self, url):
+        if not self.path or not self.journal or not self.selected_revision:
+            return
+        try:
+            if not url.isLocalFile() or url.host():
+                raise ValueError("Choose a local report destination.")
+            path = Path(url.toLocalFile())
+            if path.suffix.lower() != ".txt":
+                raise ValueError("Choose a new .txt report file.")
+            report = self.journal.report(self.path, self.selected_revision)
+            if not report:
+                raise ValueError("This revision is no longer available.")
+            with path.open("x", encoding="utf-8") as stream:
+                stream.write(report)
+            self.show("Report saved to " + str(path) + "\n\n" + report)
+        except (OSError, ValueError, sqlite3.Error) as error:
             self.show(str(error))
 
     def unchanged(self):
@@ -81,10 +127,12 @@ class ProjectEvolution(Evolution):
             raise ValueError("Project changed. Reload the folder.")
 
     @Slot(str)
-    def start(self, goal):
+    @Slot(str, str)
+    def start(self, goal, editable=""):
         if self.job:
             return
         self.pending = None
+        self.selected_revision = 0
         self.report = ""
         self.attempt = 0
         self.candidate_files = {}
@@ -98,11 +146,13 @@ class ProjectEvolution(Evolution):
             if previous and previous[4] != "applied":
                 raise ValueError("Recover the interrupted revision before continuing.")
             self.unchanged()
+            self.scope = select(self.files, self.goal, editable)
             if self.settings.values["ai.providerId"] not in ("ollama", "colibri"):
                 raise ValueError("Choose a local coding model first.")
             self.model = selected_model(self.settings.values, "coding")
             if not self.model:
                 raise ValueError("Choose a local coding model first.")
+            self.report = "Editable scope · " + ", ".join(self.scope)
             self.run("baseline", self.files)
         except (OSError, ValueError, sqlite3.Error) as error:
             self.stop(str(error))
@@ -115,6 +165,9 @@ class ProjectEvolution(Evolution):
             self.baseline = result
             self.report = (
                 f"Why · {self.goal}\nWhat · {self.path}\nWhen · Manual request\nHow · {self.model}\n"
+                + "Editable scope · "
+                + ", ".join(self.scope)
+                + "\n"
                 + summary("Original", result)
             )
             self.generate(result["log"])
@@ -148,7 +201,7 @@ class ProjectEvolution(Evolution):
         try:
             route = desktop_chat_request(
                 self.settings,
-                instructions(self.files, self.candidate_files, self.goal, feedback),
+                instructions(self.files, self.candidate_files, self.goal, feedback, self.scope),
                 task="coding",
             )
             self.provider = route.provider
@@ -162,7 +215,7 @@ class ProjectEvolution(Evolution):
             return
         try:
             answer = desktop_chat_reply(self.provider, body)
-            self.candidate_files = validate_files(self.files, answer)
+            self.candidate_files = validate_files(self.files, answer, self.scope)
             self.run("candidate", self.candidate_files)
         except (ValueError, SyntaxError, RecursionError) as error:
             self.report += f"\nAttempt {self.attempt} rejected · {error}"
@@ -173,6 +226,7 @@ class ProjectEvolution(Evolution):
         if self.job or not self.path or not self.journal:
             return
         self.pending = None
+        self.selected_revision = 0
         try:
             row = self.journal.review(self.path)
             if row:
@@ -193,10 +247,15 @@ class ProjectEvolution(Evolution):
                 self.journal.undo(self.path, *value)
             else:
                 self.unchanged()
-                self.journal.apply(self.path, self.files, value, self.report)
+                self.journal.apply(self.path, self.files, value, self.report, self.scope)
             self.files = snapshot(self.path)
+            self.refresh_history()
             self.show(action + " completed. Reload affected modules before using them.")
         except (OSError, ValueError, sqlite3.Error) as error:
+            try:
+                self.refresh_history()
+            except sqlite3.Error:
+                self.revisions = []
             self.stop(
                 str(error) + "\nIf a write was interrupted, review recovery before continuing."
             )

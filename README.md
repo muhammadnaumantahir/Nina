@@ -441,11 +441,18 @@ to check local readiness. A nonzero exit status means at least one check needs a
 Open **Tools → Project**. Copy `examples/project_evolution` to a disposable
 folder, select it, and request: "Fix addition and extract the addition logic
 into a new helper module." Review the filename list before starting. This
-workflow supports flat standard-library Python projects up to 12 Python files
-and 16 KiB in total, including separate `test_*.py` files. It does not traverse
-subdirectories or mount the host project in Docker. All tests and existing
-interfaces must be preserved. New modules are permitted; deletion of existing
-modules is not supported. The tests must be trusted and cannot prove safety
+workflow supports nested standard-library Python packages and conventional
+`src/` and `tests/` layouts, up to 96 Python files, 256 KiB total and 32 KiB per
+file. The full snapshot runs in Docker through an in-memory package loader.
+Choose existing editable paths (comma-separated) or let Nina rank modules
+against the goal. Each revision is limited to eight editable modules and
+8 KB of source, with bounded read-only test excerpts and diagnostics sent
+to the configured local coding model. Hidden directories, caches, build
+outputs and common virtual environments are excluded. Test folders and test
+helpers are immutable. New modules must be in an existing editable source
+directory. Deletion of existing modules and creation of new directories
+are not supported. Non-Python resources, third-party dependencies and arbitrary
+test runners are outside this workflow. The tests must be trusted and cannot prove safety
 of model-generated code. Review every diff.
 
 Nina compares baseline and candidate test IDs and retries up to three times.
@@ -455,9 +462,11 @@ file is published separately, so do not run or edit the project concurrently.
 Reopen the same folder and choose Review recovery to undo the latest revision
 or recover a partially applied revision. Conflicting external edits block
 recovery. Keep Git backups. The sample does not modify Nina's installed code
-automatically.
+automatically. Evolution history shows the latest 20 applied, reverted or
+interrupted revisions, file and byte deltas, and exportable plaintext
+evidence. A process lock prevents concurrent Nina revision operations.
 
 Run `python -m nina.verify --project` after local model and Docker setup for
-the disposable multi-file repair and recovery check. Coding requests use a
+the disposable nested-package repair and recovery check. The manual nested example is in `examples/nested_evolution`. Coding requests use a
 larger context and output allowance than ordinary low-memory voice turns.
 Large projects and dependency installation remain outside this workflow.
