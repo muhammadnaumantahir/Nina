@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from nina.sps.layers.evolution.modules.self_programming.project import snapshot
+from nina.sps.layers.evolution.modules.self_programming.project import snapshot, validate_files
 from nina.sps.layers.execution.modules.file_operations.patch import replace_file
 
 
@@ -38,7 +38,11 @@ class Journal:
                         fh.write(new.encode())
                         fh.flush()
                         os.fsync(fh.fileno())
-                    os.link(temp, path)
+                    if os.name == "nt":
+                        # Windows rename refuses to overwrite a destination.
+                        os.rename(temp, path)
+                    else:
+                        os.link(temp, path)
                 finally:
                     Path(temp).unlink(missing_ok=True)
             elif new is None:
@@ -62,6 +66,10 @@ class Journal:
         return None
 
     def apply(self, root, before, after, report):
+        # Revalidate the reviewed artifact at the persistence boundary.
+        changed = {name: code for name, code in after.items() if before.get(name) != code}
+        if validate_files(before, json.dumps(changed)) != after:
+            raise ValueError("Revision does not preserve all original files.")
         if snapshot(root) != before:
             raise ValueError("Project changed. Reload and review again.")
         row = self.latest(root)

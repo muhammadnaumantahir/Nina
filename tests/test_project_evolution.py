@@ -138,3 +138,15 @@ def test_external_edit_blocks_rollback(folder, tmp_path):
 
 def test_coverage_comparison():
     assert passes(fixed_fixture(ORIGINAL), fixed_fixture(EXPECTED))
+
+
+def test_journal_rejects_test_edits_and_module_removals(folder, tmp_path):
+    ledger = Journal(tmp_path)
+    for after in (
+        EXPECTED | {"test_contract.py": "pass\n"},
+        {k: v for k, v in EXPECTED.items() if k != "service.py"},
+    ):
+        with pytest.raises(ValueError):
+            ledger.apply(folder, ORIGINAL, after, "untrusted revision")
+        assert snapshot(folder) == ORIGINAL and ledger.latest(folder) is None
+    ledger.db.close()
