@@ -85,15 +85,20 @@ def test_tools_navigation(qapp, workspace):
         assert wait_for(lambda: win.findChild(QObject, "componentTree") is not None)
         assert win.findChild(QObject, "componentTree").property("count") == 10
         diagram = win.findChild(QObject, "componentMap")
-        assert diagram.property("nodeCount") == 10
         graph = engine.rootContext().contextProperty("CodeGraph")
-        for row in graph.branches("wake_phrase", []):
+        tree = win.findChild(QObject, "componentTree")
+        path = graph.branches("wake_phrase", [])
+        count = 10
+        for row in path:
             diagram.navigate.emit(row["name"])
+            count += len(row["children"])
+            assert tree.property("count") == count
             assert graph.details["name"] == row["name"]
-            assert diagram.property("nodeCount") == len(row["children"])
         assert "wake_request" in graph.details["symbols"]
+        diagram.navigate.emit(path[0]["name"])
+        assert tree.property("count") == 10
         diagram.navigate.emit("")
-        assert wait_for(lambda: diagram.property("nodeCount") == 10)
+        assert tree.property("count") == 10
     finally:
         shiboken6.delete(engine)
 

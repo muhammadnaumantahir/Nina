@@ -38,3 +38,17 @@ def test_component_diagram_covers_every_branch(qapp):
         pending.extend((child, parents + [key]) for child in branch["nodes"])
     assert len(seen) == overview["total"]
     assert any(name.endswith(".voice.wake_phrase") for name in seen)
+
+
+def test_tree_connectors_and_filtered_path(qapp):
+    from pathlib import Path
+
+    view = CodeGraphViewModel(Path("src/nina"))
+    rows = view.branches("", view.expandableNames)
+    assert len(rows) == view.diagram("")["total"]
+    for i, row in enumerate(rows):
+        assert len(row["guides"]) == row["depth"]
+        next_sibling = next((item for item in rows[i + 1 :] if item["depth"] <= row["depth"]), None)
+        assert row["last"] == (not next_sibling or next_sibling["depth"] < row["depth"])
+    path = view.branches("wake_phrase", [])
+    assert all(row["last"] and not any(row["guides"]) for row in path)

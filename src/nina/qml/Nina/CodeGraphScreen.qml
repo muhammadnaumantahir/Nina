@@ -5,32 +5,11 @@ import QtQuick.Layouts
 Item {
     id: root
     property bool treeMode: true
-    property var expanded: []
-    property bool overview: true
-    readonly property bool showingMap: treeMode && (overview || details.depth !== undefined)
-    readonly property var diagram: CodeGraph.diagram(overview ? "" : (details.name || ""))
-
-    function navigate(key) {
-        overview = !key
-        if (key) {
-            CodeGraph.inspect(key)
-            const ancestors = diagram.trail.map(node => node.name)
-            expanded = expanded.concat(ancestors.filter(name => !expanded.includes(name)))
-        } else {
-            expanded = []
-        }
-        filter.clear()
-        pane.contentY = 0
-        Qt.callLater(function() {
-            const rows = CodeGraph.branches("", root.expanded)
-            const index = rows.findIndex(row => row.name === key)
-            tree.positionViewAtIndex(Math.max(0, index), ListView.Contain)
-        })
-    }
+    property bool inspecting: false
 
     function inspectModule(key) {
-        overview = false
         CodeGraph.inspect(key)
+        inspecting = true
         pane.contentY = 0
     }
 
@@ -62,7 +41,7 @@ Item {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 100
+            Layout.preferredHeight: 94
             radius: 20
             border.color: Theme.line2
             gradient: Gradient {
@@ -71,7 +50,7 @@ Item {
             }
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 20
+                anchors.margins: 14
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -80,6 +59,14 @@ Item {
                         Layout.fillWidth: true
                         text: CodeGraph.moduleCount + " modules  •  " + CodeGraph.edgeCount
                               + " internal dependencies  •  " + CodeGraph.issueCount + " parse issues"
+                    }
+                }
+                AppButton {
+                    text: root.treeMode ? "All files" : "SPS tree"
+                    onClicked: {
+                        root.treeMode = !root.treeMode
+                        root.inspecting = false
+                        filter.clear()
                     }
                 }
                 AppButton { text: "Refresh index"; onClicked: CodeGraph.refresh() }
@@ -91,64 +78,28 @@ Item {
             Layout.fillHeight: true
             spacing: 14
             Rectangle {
-                Layout.preferredWidth: Math.min(340, root.width * 0.36)
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: Theme.s1
                 radius: 16
                 border.color: Theme.line1
+                ComponentMap {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    visible: root.treeMode
+                    onInspect: function(key) { root.inspectModule(key) }
+                    onExpandedChanged: root.inspecting = false
+                }
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 14
+                    visible: !root.treeMode
                     spacing: 10
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Heading { text: root.treeMode ? "SPS layers" : "Modules"; Layout.fillWidth: true }
-                        AppButton {
-                            text: root.treeMode ? "All files" : "Layer tree"
-                            implicitHeight: 34
-                            onClicked: { root.treeMode = !root.treeMode; root.overview = root.treeMode; filter.clear(); pane.contentY = 0 }
-                        }
-                    }
                     TextBox {
                         id: filter
                         Layout.fillWidth: true
-                        placeholder: root.treeMode ? "Find a component" : "Filter by module name"
-                        accessibleName: "Filter Python modules"
-                    }
-                    ListView {
-                        id: tree
-                        objectName: "componentTree"
-                        visible: root.treeMode
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-                        model: CodeGraph.branches(filter.text, root.expanded)
-                        ScrollBar.vertical: ScrollBar {}
-                        delegate: ItemDelegate {
-                            id: branch
-                            required property var modelData
-                            width: ListView.view.width
-                            height: 41
-                            leftPadding: 8 + modelData.depth * 13
-                            readonly property bool opened: root.expanded.includes(modelData.name) || !!filter.text.trim()
-                            Accessible.name: modelData.title
-                            background: Rectangle {
-                                radius: 8
-                                color: !root.overview && root.details.name === branch.modelData.name ? Theme.s3 : branch.hovered ? Theme.s2 : "transparent"
-                            }
-                            contentItem: Caption {
-                                text: (branch.modelData.children.length ? (branch.opened ? "−  " : "+  ") : "·  ") + branch.modelData.title
-                                color: branch.modelData.depth ? Theme.t1 : Theme.cyan
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                            }
-                            onClicked: {
-                                const key = modelData.name
-                                root.inspectModule(key)
-                                if (modelData.children.length && !filter.text.trim())
-                                    root.expanded = opened ? root.expanded.filter(x => x !== key) : root.expanded.concat([key])
-                            }
-                        }
+                        placeholder: "Filter by module name"
+                        accessibleName: placeholder
                     }
                     ListView {
                         visible: !root.treeMode
@@ -178,43 +129,40 @@ Item {
                 }
             }
             Rectangle {
-                Layout.fillWidth: true
+                visible: root.inspecting
+                Layout.preferredWidth: Math.min(390, root.width * 0.41)
                 Layout.fillHeight: true
                 color: Theme.s1
                 radius: 16
                 border.color: Theme.line1
-                Flickable {
-                    id: pane
+                ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 18
-                    clip: true
-                    contentHeight: moduleDetails.height
-                    boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {}
-                    Column {
-                        id: moduleDetails
-                        width: parent.width - 6
-                        spacing: 10
+                    anchors.margins: 14
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading {
+                            Layout.fillWidth: true
+                            text: root.details.title || root.details.name || "Module"
+                            wrapMode: Text.WrapAnywhere
+                        }
                         AppButton {
-                            visible: root.treeMode && !root.showingMap
-                            text: "All layers"
-                            onClicked: root.navigate("")
+                            text: "Close"
+                            implicitHeight: 34
+                            onClicked: root.inspecting = false
                         }
-                        ComponentMap {
-                            visible: root.showingMap
-                            width: parent.width
-                            diagram: root.diagram
-                            onNavigate: function(key) { root.navigate(key) }
-                        }
+                    }
+                    Flickable {
+                        id: pane
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        contentHeight: moduleDetails.height
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar {}
                         Column {
-                            visible: !root.overview
-                            width: parent.width
+                            id: moduleDetails
+                            width: parent.width - 6
                             spacing: 10
-                            Heading {
-                                visible: !root.showingMap
-                                width: parent.width
-                                text: root.details.title || root.details.name || "No module selected"
-                            }
                             Caption {
                                 width: parent.width
                                 color: Theme.cyan

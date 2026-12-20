@@ -87,6 +87,10 @@ class CodeGraphViewModel(QObject):
         )
         return {"trail": trail, "nodes": [card(key) for key in children], "total": len(self._tree)}
 
+    @Property("QStringList", constant=True)
+    def expandableNames(self):
+        return [name for name, row in self._tree.items() if row["children"]]
+
     @Slot(str, "QStringList", result="QVariantList")
     def branches(self, query, expanded):
         query = query.strip().lower().replace("_", " ")
@@ -100,7 +104,23 @@ class CodeGraphViewModel(QObject):
                 visible.add(name)
                 if name in expanded:
                     visible.update(row["children"])
-        return [row for name, row in self._tree.items() if name in visible]
+        rows = []
+        # Track later siblings at each depth so connector lines end at the last child.
+        later = set()
+        for name, row in reversed(self._tree.items()):
+            if name not in visible:
+                continue
+            depth = row["depth"]
+            later = {level for level in later if level <= depth}
+            rows.append(dict(row, last=depth not in later))
+            later.add(depth)
+        rows.reverse()
+        guides = []
+        for row in rows:
+            guides = guides[:row["depth"]]
+            row["guides"] = guides.copy()
+            guides.append(not row["last"])
+        return rows
 
     @Slot()
     def refresh(self):
