@@ -378,7 +378,19 @@ file using the reviewed blob SHA. A local undo does not revert remote commits.
 Tools → Knowledge indexes selected UTF-8 TXT, Markdown, CSV and Python files up
 to 1 MiB each in a local SQLite FTS5 database. Text PDFs up to 32 MiB, 200 pages
 and 1 MiB of extracted text can also be indexed with page references. Scanned
-PDFs without text require a separate OCR step. Search is lexical and offline.
+PDFs without text require a separate OCR step. Keyword search is lexical and offline.
+Optional semantic search matches meaning using a locally installed Ollama embedding
+model. Install a model yourself (for example, `ollama pull embeddinggemma`),
+select Ollama in Settings, turn on Semantic search in Knowledge, and enter its tag.
+Nina checks the local model inventory before sending the question and document
+passages to the configured loopback server; it does not download a model.
+Use a trusted local Ollama server and do not index sensitive data unless you trust
+its configuration. It embeds at most 256 passages in batches of eight, caches
+normalized vectors only in memory for the session and invalidates them on source
+refresh/removal or model digest changes. It falls back to keyword search with a
+warning if the model is unavailable or returns invalid data. Larger collections
+remain fully searchable using keywords. Initial embedding may take time on a CPU;
+cancel to stop further requests.
 Refresh after editing a source. Removing it deletes the indexed entries, not the
 original file. Ask local AI sends the question, matching excerpts and their paths
 to the selected Ollama or Colibri server. Use local model tags and avoid secrets.
@@ -413,8 +425,8 @@ source and report remain in plaintext in evolution.sqlite3 in the app data folde
 Reopen the same file to review and confirm rollback, including after a restart.
 A changed file blocks stale writes. No automatic installation, restart or Git push.
 
-Knowledge search can combine up to six numbered results from local files,
-Nina's Python dependency graph and optional English Wikipedia extracts.
+Knowledge search combines up to six distinct numbered results from keyword or
+semantic file matches, Nina's Python dependency graph and optional English Wikipedia extracts.
 Wikipedia is off by default. When enabled it receives the search question
 only, never the other excerpts. Offline failures leave local results available.
 The graph is re-indexed for each enabled search. Verify citations against the
@@ -425,6 +437,8 @@ displayed passages before relying on generated claims.
 Run Start-Nina.cmd once to install the desktop dependencies, then close Nina.
 From PowerShell in this repository run `.\.venv\Scripts\python.exe -m nina.verify`
 to check local readiness. A nonzero exit status means at least one check needs attention.
+Use `--embedding-model embeddinggemma` to test semantic retrieval against two
+disposable synthetic passages rather than your real documents.
 
 - Add `--live` for a read-only GitHub CLI request, an English Wikipedia lookup,
   a synthetic red image sent to the selected Ollama model, and a disposable

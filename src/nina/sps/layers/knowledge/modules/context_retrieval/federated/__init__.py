@@ -74,13 +74,19 @@ def web_results(data):
     return matches
 
 
-def combine(*groups):
+def combined_items(*groups):
     items = []
     for i in range(4):
         for group in groups:
             if len(group) > i:
-                items.append(re.sub(r"^\[\d+\] ", "", group[i]))
-    return "\n\n".join(f"[{n}] {item}" for n, item in enumerate(items[:6], 1))
+                item = re.sub(r"^\[\d+\] ", "", group[i])
+                if item not in items:
+                    items.append(item)
+    return items[:6]
+
+
+def combine(*groups):
+    return "\n\n".join(f"[{n}] {item}" for n, item in enumerate(combined_items(*groups), 1))
 
 
 def citation_warning(answer, count):

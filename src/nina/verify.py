@@ -161,6 +161,33 @@ def wiki_check(settings):
                 research.index.db.close()
 
 
+def embedding_check(settings, model):
+    """Use only disposable synthetic documents, never the user's knowledge index."""
+    if settings.values["ai.providerId"] != "ollama":
+        return False
+    with tempfile.TemporaryDirectory() as folder:
+        local = SimpleNamespace(values=settings.values, changed=settings.changed, dataFolder=folder)
+        research = Research(local)
+        try:
+            for name, passage in (
+                ("transport.txt", "Vehicles travel along roads."),
+                ("food.txt", "Pasta is prepared using boiling water."),
+            ):
+                path = Path(folder) / name
+                path.write_text(passage, encoding="utf-8")
+                research.update(str(path), False)
+            research.retrieve("automobile transport", False, False, False, model)
+            return (
+                wait(lambda: not research.job, 260)
+                and not research.warning
+                and research.output.startswith("[1] " + str(Path(folder) / "transport.txt"))
+            )
+        finally:
+            research.clear()
+            if research.index:
+                research.index.db.close()
+
+
 def voice_check(rec, speaker, settings):
     if not rec or not speaker:
         return False
@@ -199,6 +226,11 @@ def main():
         "--project",
         action="store_true",
         help="Exercise multi-file model repair and recovery on a disposable folder.",
+    )
+    parser.add_argument(
+        "--embedding-model",
+        metavar="TAG",
+        help="Test an installed local Ollama embedding model using two disposable passages.",
     )
     flags = parser.parse_args()
     app = QGuiApplication([sys.argv[0]])
@@ -250,6 +282,8 @@ def main():
         check("Wikipedia", lambda: wiki_check(settings))
         check("Synthetic vision", lambda: vision_check(settings))
         check("Repair and rollback", lambda: evolution_check(settings))
+    if flags.embedding_model:
+        check("Local semantic retrieval", lambda: embedding_check(settings, flags.embedding_model))
     if flags.project:
         check("Project evolution and recovery", lambda: project_check(settings))
     return int(any(v != "PASS" for v in results.values()))

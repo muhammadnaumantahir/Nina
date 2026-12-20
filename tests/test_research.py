@@ -142,3 +142,158 @@ def test_citation_warnings(research, tmp_path):
     research.search("Nina", True)
     research.transport.done.emit({"message": {"content": "Answer [1]"}})
     assert "Citation warning" not in research.output
+
+
+@pytest.fixture
+def embeddings(research, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        research.semantic.transport,
+        "request",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    return calls, research.semantic.transport
+
+
+def installed_model(transport, digest="v1", **fields):
+    transport.done.emit(
+        {"models": [{"name": "embed:latest", "digest": digest, "size": 1000, **fields}]}
+    )
+
+
+def test_semantic_synonyms_cache_and_model_change(research, tmp_path, embeddings):
+    calls, transport = embeddings
+    path = tmp_path / "road.txt"
+    path.write_text("Vehicles drive on roads")
+    research.add(QUrl.fromLocalFile(str(path)))
+    assert not research.index.search("automobile")
+    research.retrieve("automobile", False, False, False, "embed")
+    assert calls[-1][0] == ("http://127.0.0.1:11434/api/tags",)
+    assert research.state["busy"]
+    installed_model(transport)
+    assert calls[-1][0][2]["input"] == ["automobile"]
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert "Vehicles drive" in calls[-1][0][2]["input"][0]
+    assert calls[-1][0][2]["keep_alive"] == 0
+    transport.done.emit({"embeddings": [[2, 0]]})
+    assert "Vehicles drive" in research.output and not research.state["busy"]
+    research.retrieve("automobile", False, False, False, "embed")
+    installed_model(transport)
+    assert calls[-1][0][2]["keep_alive"] == 0
+    count = len(calls)
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert len(calls) == count
+    assert "Vehicles drive" in research.output
+    research.retrieve("automobile", False, False, False, "embed")
+    installed_model(transport, "v2")
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert "Vehicles drive" in calls[-1][0][2]["input"][0]
+    research.clear()
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert not research.output
+
+
+def test_semantic_refresh_and_remove_invalidate(research, tmp_path, embeddings):
+    calls, transport = embeddings
+    p = tmp_path / "notes.md"
+    p.write_text("first")
+    research.update(str(p), False)
+    research.retrieve("alternative", False, False, False, "embed")
+    installed_model(transport)
+    transport.done.emit({"embeddings": [[1, 0]]})
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert research.semantic.cache
+    p.write_text("second")
+    research.update(str(p), False)
+    assert not research.semantic.cache
+    research.retrieve("alternative", False, False, False, "embed")
+    installed_model(transport)
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert "second" in calls[-1][0][2]["input"][0]
+    research.update(str(p), True)
+    assert not research.semantic.cache
+    transport.done.emit({"embeddings": [[1, 0]]})
+    assert "Source removed." == research.output
+
+
+@pytest.mark.parametrize(
+    "fields", [{"size": 0}, {"remote_host": "https://example.net"}, {"remote_model": "cloud"}]
+)
+def test_semantic_rejects_unverified_models(research, tmp_path, embeddings, fields):
+    calls, transport = embeddings
+    p = tmp_path / "notes.md"
+    p.write_text("private road")
+    research.update(str(p), False)
+    research.retrieve("road", False, False, False, "embed")
+    installed_model(transport, **fields)
+    assert len(calls) == 1
+    assert "using keyword search" in research.output and "private road" in research.output
+
+
+def test_semantic_cloud_and_malformed_vectors_fallback(research, tmp_path, embeddings):
+    calls, transport = embeddings
+    p = tmp_path / "notes.md"
+    p.write_text("private road")
+    research.update(str(p), False)
+    research.retrieve("road", False, False, False, "embed:cloud")
+    assert not calls and "private road" in research.output
+    research.retrieve("road", False, False, False, "embed")
+    installed_model(transport)
+    transport.done.emit({"embeddings": [[0, 0]]})
+    assert "using keyword search" in research.output and "private road" in research.output
+    count = len(calls)
+    research.settings.set("ai.providerId", "openai")
+    research.retrieve("road", False, False, False, "embed")
+    assert len(calls) == count and "requires local Ollama" in research.output
+
+
+def test_hybrid_references_are_unique(research, tmp_path, embeddings):
+    _, transport = embeddings
+    p = tmp_path / "notes.md"
+    p.write_text("Road safety")
+    research.update(str(p), False)
+    research.retrieve("road", True, False, False, "embed")
+    installed_model(transport)
+    transport.done.emit({"embeddings": [[1, 1]]})
+    transport.done.emit({"embeddings": [[1, 1]]})
+    assert research.reference_count == 1
+    research.transport.done.emit({"message": {"content": "Invalid citation [2]"}})
+    assert "Citation warning" in research.output
+
+
+def test_semantic_limits_and_invalid_vectors():
+    from nina.sps.layers.knowledge.modules.project_knowledge.semantic import MAX_DIMENSIONS, vectors
+
+    for raw in (
+        [[0, 0]],
+        [[True]],
+        [[float("nan")]],
+        [[1] * (MAX_DIMENSIONS + 1)],
+        [[1], [2]],
+        [[1.7e308, 1.7e308]],
+    ):
+        with pytest.raises(ValueError):
+            vectors({"embeddings": raw}, 1)
+    assert len(vectors({"embeddings": [[3, 4]]}, 1)[0]) == 2
+
+
+def test_semantic_bounded_batches_and_truncation(research, tmp_path, embeddings):
+    from nina.sps.layers.knowledge.modules.project_knowledge.semantic import BATCH_SIZE, MAX_CHUNKS
+
+    calls, transport = embeddings
+    path = tmp_path / "many.md"
+    with research.index.db:
+        research.index.db.executemany(
+            "INSERT INTO chunks VALUES (?,?,?)",
+            [(str(path), i, f"document {i}") for i in range(1, MAX_CHUNKS + 2)],
+        )
+    research.retrieve("unrelated", False, False, False, "embed")
+    installed_model(transport)
+    transport.done.emit({"embeddings": [[1, 0]]})
+    for _ in range(MAX_CHUNKS // BATCH_SIZE):
+        batch = calls[-1][0][2]["input"]
+        assert len(batch) <= BATCH_SIZE
+        transport.done.emit({"embeddings": [[1, 0]] * len(batch)})
+    assert len(research.semantic.cache) == MAX_CHUNKS
+    assert "limited to the first" in research.output
+    assert not research.state["busy"]

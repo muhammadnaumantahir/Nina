@@ -20,7 +20,7 @@ tree. Keep the phase order below when extending the desktop.
 | 6 Developer Assistant | L4 code_knowledge_graph, L9 test_orchestration, L10 file_operations | Python diagnostics, test discovery and GitHub navigation implemented. Single-file patch review and undo, Docker unittest runner and confirmed gh commits implemented. Docker and signed-in gh require target-machine checks. |
 | 7 Skills & Plugins | L1 capability_registry and module_discovery, L2 risk_assessment | Deferred. Install, inspect, revoke and remove skills and MCP connectors. Enforce permissions before invoking external services. |
 | 8 Autonomous Agents | L3 task_planning, L5 execution_traces, L10 action_dispatch | Deferred. Delegate bounded background tasks with independent scopes, visible progress, cancellation and recovery. |
-| 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Combined local FTS5 passages including page-addressable PDFs, fresh code graph and optional English Wikipedia extracts with citation-number warnings. Live endpoint and citation quality checks remain. |
+| 9 Knowledge System | L4 project_knowledge, code_knowledge_graph and context_retrieval | Combined local FTS5 passages including page-addressable PDFs, optional bounded local Ollama semantic search (session cache, installed model check, keyword fallback), fresh code graph and opt-in English Wikipedia extracts with deduplicated citations. Live model/endpoint and relevance checks remain. |
 | 10 Self-Programming | L6 evidence_analysis, L7 behavior_adjustment, L8 self_programming, L9 sandbox_validation, L2 rollback_controls | Evolution compares the original and generated candidates on a separate suite, retries up to three attempts and requires confirmed promotion. Content-checked rollback persists. Project evolution additionally supports nested packages and src/test layouts, bounded edit scopes over complete Python snapshots, new modules, reviewed interrupted-revision recovery and exportable evolution history. Live Docker and model validation pending. |
 
 ## Current nested components
@@ -28,6 +28,7 @@ tree. Keep the phase order below when extending the desktop.
 - Governance → authorization → voice controls eligibility for wake listening.
 - Cognitive → intent_interpretation → voice → wake_phrase parses the beginning of a transcript.
 - Knowledge → context_retrieval → personal_memory → recall ranks matching notes.
+- Knowledge → project_knowledge → semantic validates and ranks bounded embedding batches.
 - Adaptation → configuration_adaptation → inference → low_memory trims complete earlier turns.
 - Execution → execution_adapters → voice → wake_session coordinates the local recognizer.
 - Evolution → self_programming → cycle checks existing Python definitions, including

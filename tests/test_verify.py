@@ -94,3 +94,23 @@ def test_unicode_input_payload():
     assert captured == [(ord(ch), flag) for ch in "A ن" for flag in (4, 6)]
     with pytest.raises(ValueError):
         send_text(api, "unsafe\ncommand")
+
+
+def test_embedding_check(qapp, tmp_path, monkeypatch):
+    settings = SettingsController(SettingsStore(), InMemorySecretStore(), str(tmp_path))
+    settings.set("ai.providerId", "ollama")
+    calls = []
+
+    def request(self, url, headers=None, payload=None, **kwargs):
+        calls.append(url)
+        if url.endswith("/api/tags"):
+            self.done.emit({"models": [{"name": "embed:latest", "digest": "v1", "size": 1000}]})
+        else:
+            self.done.emit(
+                {"embeddings": [[0, 1] if "Pasta" in text else [1, 0] for text in payload["input"]]}
+            )
+
+    monkeypatch.setattr(JsonTransport, "request", request)
+    assert verify.embedding_check(settings, "embed")
+    assert len(calls) == 3
+    assert not (tmp_path / "knowledge.sqlite3").exists()
