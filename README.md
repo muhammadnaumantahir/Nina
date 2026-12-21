@@ -81,8 +81,9 @@ demonstrate the new capability on another request → compare experimental resul
 Open **SPS Research** in the desktop sidebar. The four destinations now render
 actual locally captured baseline, lifecycle events, registry revisions,
 historical graph and source deltas. Refresh after task research actions.
-Experiments & Evaluation is empty until actual scenario results are recorded;
-R7 adds the repeatable runner and measured summaries. The earlier dashboard
+Experiments & Evaluation displays recorded S1–S6 results, comparison rates,
+scenario timings, rejected candidates, rollback, reuse stability, traceability
+and scoped principle checks; it is empty until a trial runs. The earlier dashboard
 image is a design concept, not evidence of implementation.
 
 ### Research scenarios and evaluation
@@ -90,7 +91,8 @@ image is a design concept, not evidence of implementation.
 Use a disposable, resettable Nina task domain and fixed test fixtures. The
 baseline has ordinary task creation/reminders and does not contain the requested
 priority capability. Freeze actual source, active registry, model configuration,
-test contract and hashes before the trial. Examples are planned, not results.
+test contract and hashes before the trial. Fixture-model runs verify the
+mechanisms with deterministic responses; they are not live AI experiments.
 
 | ID | Scenario | Observable acceptance |
 |---|---|---|
@@ -111,6 +113,31 @@ traceability (rubric), and per-principle adherence with evidence and limitations
 Do not infer thesis validity from generic app tests or report hypothetical data
 as measured results. The synopsis permits a reduced representative implementation;
 scope and gaps must remain explicit.
+
+Run paired scenarios in isolated directories (six scenarios per mode per
+repetition, default three repetitions). Choose the research directory under the
+data folder shown in Nina's Settings to see the recorded results in the app;
+or use a separate directory as below. The user task database is not touched.
+
+```powershell
+python -m nina.sps run-experiments .nina-data/research --repeats 3 --fixture-model
+python -m nina.sps run-experiments .nina-data/research --repeats 3 --ollama-model qwen3:4b
+python -m nina.sps export-experiments .nina-data/research --full > nina-experiment-evidence.json
+```
+
+Run the fixture command first to check the workflow; it deliberately injects
+one invalid candidate per SPS repetition. The second command requires an
+installed local Ollama coding tag and interactive approval of each exact
+candidate and rollback. No cloud calls or automatic live approvals. It records
+actual outcomes even if a model fails or an approval is declined. Both modes
+start from the same persisted fixture and bounds; the fixed-rule counterpart
+can adapt the task read batching but cannot add or repair missing capabilities.
+A zero denominator is N/A. Timings are observed wall time per scenario, not
+isolated model latency or a performance guarantee; live timing includes review.
+The evaluation is intentionally representative, not a comparison with all
+conventional adaptive software. Export verifies every linked event and baseline
+and optionally includes full trial evidence. Store locally, not in Git.
+
 
 ## Current application and technologies
 
@@ -269,9 +296,12 @@ Changes to the protected source or the documentation base block approval.
 Installed copies without a checkout stage a local status projection; a
 checkout's canonical STATUS is read to prepare a review patch, never silently
 modified. The atomic local evidence transaction is not a repository push.
-Model-produced source is restricted to a single pure function with a bounded
-AST; this does not authorize unrestricted Python or third-party plugins.
-Live model and Windows acceptance still require verification.
+Model-produced source is restricted to a bounded pure-expression AST (one
+deadline function, plus one importance function for the improved contract); this does not authorize unrestricted Python or third-party plugins.
+Low-memory task listing selects a bounded SQLite read batch (2 rather than 64
+rows); the complete output remains available and no source changes. This is
+not a measured whole-app memory reduction. Live model and Windows acceptance
+still require verification.
 The model command requires a local
 Ollama instance. `--live` exercises trusted disposable samples, Docker, GitHub
 CLI read, Wikipedia and configured local model; `--project` exercises nested

@@ -1,13 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-21 against pre-change main `33dcfc5` and R6 implementation.
+Last reconciled: 2026-12-21 against pre-change main `32b1ff2` and R7 implementation.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. Latest code verification: 344 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
+supervised project code evolution. Latest code verification: 350 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -34,9 +34,7 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | Shared: AI gateway | Local Ollama and Colibri loopback; provider-specific or compatible cloud codecs with explicit consent, optional Ollama backup retry; low-memory context/output/model release; `application/model_selection.py`, `model_transport.py`, provider integrations, `tests/test_live_desktop.py`, `test_low_hardware.py`. | Actual target-device model performance, provider compatibility; no automatic cross-provider failover/full health monitor. |
 
 Current desktop Code Graph is interactive and read-only and shows the actual
-nested SPS tree, symbols and Python import relationships. Immutable baseline, candidate, activation and rollback source/graph/registry snapshots and deltas are implemented; historical UI and evolution overlays are available in SPS Research. Current supervised
-journal has per-revision file/byte deltas and report export, not the complete
-research event/experiment ledger; the separate internal task ledger now records real gap, denial and failure decisions. Existing folders do not establish that all
+nested SPS tree, symbols and Python import relationships. Immutable baseline, candidate, activation and rollback source/graph/registry snapshots and deltas are implemented; historical UI and evolution overlays are available in SPS Research. The external project journal retains per-revision file/byte deltas and report export; the separate internal task ledger records gap, denial, lifecycle decisions and paired experiment results with linked trial evidence. Existing folders do not establish that all
 ten layer responsibilities or all C/P criteria are implemented.
 
 ## Locked research delivery plan
@@ -48,9 +46,9 @@ ten layer responsibilities or all C/P criteria are implemented.
 | R3 | Governed internal capability lifecycle | **Implemented and automated checks passed.** L8 local model prompt, L9 bounded AST interpreter and independent deadline oracle, L2 exact candidate review, atomic L5 source/registry/local STATUS delta; L10 real persisted-task classification, restore/reuse/revert. `tests/test_priority_lifecycle.py` exercises the model path with a deterministic double, not live generation. |
 | R4 | Feedback, improvement and regeneration | **Implemented and automated checks passed for locked task case.** L5 distinct hashed task feedback; L6 compares alternatives, L8 improvement/repair prompts; L9 v2 independent importance plus v1 regression, isolated fault witness, scope and stable revision preservation. Real task ordering and previous version restore tested in `tests/test_priority_learning.py`; model double only. |
 | R5 | Real historical code graph and documentation sync | **Implemented and automated checks passed for local research transaction.** L4 revision capture/materialization, source/manifest/module/symbol/dependency comparisons, source diff, trusted deterministic STATUS patch with exact review and conflict gate; L5 atomic ledger stores snapshots/source/registry/patch; rollback preview and checkpoint restoration. No automatic repository writes/push; publication remains separate and explicit. `tests/test_research_snapshots.py`. |
-| R6 | Research visual workspace | **Implemented and automated checks passed.** Native Evolution Journey, searchable Capabilities, reused interactive Code Graph with before/after statuses and source diff, Experiments & Evaluation with honest empty state; actual event detail, lineage, verification, approval, activation/reuse and contextual C/P evidence. `tests/test_research_dashboard.py`. Measured experiment summaries are R7. |
-| R7 | Six repeatable scenarios and evaluation | **Next.** S1–S6 defined in README; fixed fixtures, independent oracle, conventional adaptive comparator, repeated runs, actual counts/rates, stress stability, traceability rubric, compliance evidence; demo export from real ledger. |
-| R8 | Target-machine and defense acceptance | Pending. End-to-end live Windows, model, Docker, voice and demo validation; present baseline vs evolved source, active behavior, rejection/recovery and measured limitations. |
+| R6 | Research visual workspace | **Implemented and automated checks passed.** Native Evolution Journey, searchable Capabilities, reused interactive Code Graph with before/after statuses and source diff, Experiments & Evaluation with honest empty state; actual event detail, lineage, verification, approval, activation/reuse and contextual C/P evidence. `tests/test_research_dashboard.py`. Measured experiment summaries are implemented in R7. |
+| R7 | Six repeatable scenarios and evaluation | **Implemented and automated checks passed for fixture-mode trials.** Real S1 read batching and unchanged outputs/source, isolated S2–S6 task lifecycle, fixed-rule counterpart, independent scenario oracles, paired repetition, measured counts/rates, repeated triggers, scoped P01–P10 criteria and four-part traceability rubric, linked evidence/graph and verifiable JSON export. Explicit live Ollama trial route with interactive review; live measurement pending. `tests/test_research_experiments.py`. |
+| R8 | Target-machine and defense acceptance | **Blocked on target-machine access.** Linux/offscreen check and real fixture demo/export completed; Windows SAPI/window input, local model, Docker, voice I/O, performance and actual live-model S2–S4 remain unverified. Run target checklist below. |
 
 Order is a dependency guide, not eight additional product phases. Implement
 vertical slices, not empty packages. Stop and record blockers instead of faking
@@ -64,18 +62,45 @@ mechanisms, not final experimental results.
 
 | Requirements | Existing evidence | Still needed |
 |---|---|---|
-| C01/C03 (goal/reasoning) | Goal-driven supervised proposals; model-assisted context. | Actual gap/fitness decision trace and independent execution. |
-| C02/C09/C12, P02/P03/P10 (governance/verification/override) | Explicit approval, independent test comparison, cancel, reviewed rollback. | Guarded internal runtime dispatch/activation tests; actual Docker verification. |
-| C04/C05, P08 (knowledge/memory) | Files, code graph, local notes/history, semantic lookup and revision journals. | Evolution decisions demonstrably use validated acquired knowledge/feedback. |
-| C06 (meta-adaptive) | Bounded candidate retries and test evidence. | Compare learning strategies and persist evidence-based strategy change; retry alone is insufficient. |
-| C07/P09 (context) | Low-memory settings, preferences and scoped retrieval. | S1 prove valid behavior and unchanged source under controlled context. |
-| C08, P06 (self-modification/lifecycle) | Supervised external project modification; stored versions. | Own capability creation, activation without restart, reuse, adaptation/differentiation/retirement; actual lifecycle lineage. |
-| C10 (action) | Confirmed file actions/tasks/dev tools. | Execute original missing task via genuinely new active capability. |
-| C11/P04 (explainable/observability) | Diffs, test outcomes, revision reports. | Complete linked why/what/when/how, telemetry/decision trace and evidence rubric. |
-| P01/P05 (separation/modularity) | SPS manifest, modular boundary and nested contract checks. | Demonstrate independent capability contract and changes limited to owning component. |
-| P07 (preservation) | Durable snapshots, reviewed recovery and rollback. | Validate denied/failed internal promotion, atomic consistency, docs sync and stable restoration in actual runtime. |
+| C01/C03 (goal/reasoning) | Scoped priority gap, fitness and independent decision traces; model prompt. | Live-model acceptance. |
+| C02/C09/C12, P02/P03/P10 (governance/verification/override) | Exact candidate review/hash and independent verifier, cancellation, protected request denial, rollback; fixture checks. | Actual target Docker/model verification. |
+| C04/C05, P08 (knowledge/memory) | Immutable graph, local notes/history, semantic lookup, distinct persisted importance feedback and evaluated improvement. | Live relevance and wider knowledge-dependent evolution. |
+| C06 (meta-adaptive) | Actual distinct feedback pressure; compare reuse/adapt/improve/defer; v2 enhancement and repeated reuse. | Live model and broader strategy selection. |
+| C07/P09 (context) | Low-memory SQLite read batching, S1 actual policy change, valid result and unchanged source. | Measure target working set and latency, not inferred from batching. |
+| C08, P06 (self-modification/lifecycle) | Bounded internal source creation, improvement, isolated repair, activation, reuse, rollback and lineage demonstrated with fixture candidates. | Live generated module acceptance; not unrestricted evolution. |
+| C10 (action) | Actual persisted task priority dispatch through new approved restricted module; verified reuse and restart. | Live-model candidate on target. |
+| C11/P04 (explainable/observability) | Four-destination dashboard, linked decisions and lifecycle source/graph diffs; measured traceability rubric. | Live defense walkthrough. |
+| P01/P05 (separation/modularity) | Manifest, independent contract, scoped activation changes only the owned generated logical module; trial oracle checks persisted state. | Wider domain validation. |
+| P07 (preservation) | Hash-chain, atomically reviewed local STATUS/snapshot/registry/source, failed candidate preservation and prior registry/behavior restoration. | Target recovery and authorized repository publication. |
 
 ## Verification and acceptance
+
+- R7: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 350 passed, 1 Windows
+  SAPI skip, 0 failures. Six new tests verify paired repeated real task-domain
+  fixture execution, independent acceptance, rates, actual read batching,
+  evidence/path/hash checks, read-only dashboard/linked graph, explicit live
+  approval boundary and local Ollama request shape (transport double). Populated
+  evaluation and journey screens rendered offscreen without QML warnings.
+  `python -m nina.sps run-experiments <local-research-folder> --repeats 3 --fixture-model`
+  run `2529f5b5a00548a7a8c7cbf42687d8f7`: 36 actual scenario outcomes,
+  fixed-rule counterpart 6/18 (S1/S5 only) and SPS fixture workflow 18/18
+  (all S1–S6, three repetitions). SPS failures 3/12 candidates, all deliberate
+  S6 injections; non-injected failures 0/9; rollback 3/3; valid reuse 18/18.
+  Four-part local trace rubric 72/72 each mode; all scoped SPS principle
+  criteria met (not general P01–P10 proof). Mean per-scenario wall time:
+  fixed-rule 76.96 ms, fixture SPS 1411.09 ms; not live model latency. An
+  earlier trial exposed a tuple/list comparison mismatch on S6 (restored
+  behavior and revision were correct); canonical JSON comparison fixed it,
+  and final rerun passed. Full export verified 36 results, six immutable
+  baseline snapshots and 150 linked events. Evidence remains local; no private
+  trial data or fabricated live results committed. Live Ollama S2–S4 pending.
+- R8 readiness: `QT_QPA_PLATFORM=offscreen python -m nina.verify` returned 1:
+  GitHub CLI present; Whisper files, Windows SAPI/window discovery, Docker CLI
+  and configured local model not ready. Headless Linux has no usable microphone
+  or speaker, no Docker/Ollama. Default graphical launch needs a display;
+  offscreen verification used here. Actual target Windows, live hardware,
+  local model and defense acceptance still blocked. Static component export:
+  10 layers; graph 239 modules, zero index issues.
 
 - R6: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 344 passed, 1 Windows
   SAPI skip, 0 failures. Actual frozen baseline and candidate/activation ledger
@@ -126,7 +151,7 @@ mechanisms, not final experimental results.
   This is a local disposable baseline capture, not a live S2–S4 experiment.
   SQLite immutability and digest detect ordinary corruption, not an owner with
   arbitrary local database privileges. Baseline uses no model.
-- Research delivery count: **6/8 (75%)** R milestones implemented and
+- Research delivery count: **7/8 (87.5%)** R milestones implemented and
   automated-verified; this is an unweighted count, not thesis validity or
   production readiness. Windows/live verification remains pending.
 
@@ -145,7 +170,7 @@ mechanisms, not final experimental results.
   peak working set (Nina **and** engine), available RAM, disk activity, model
   settings, cold/warm latency, output truncation. Repeat voice cases: silence,
   no wake, valid request, mute, focus loss, cancellation, interruption, echo.
-- Thesis evaluation: no measured S1–S6 comparison results yet. Store test
+- Thesis evaluation: fixture-mode S1–S6 paired comparison recorded above; no live S2–S4 results yet. Store test
   fixture/run IDs, versions, inputs/contracts, metrics, and evidence in the local
   research ledger, not invented screenshots or committed private logs.
 
@@ -157,6 +182,7 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 
 | Date | Change | Verification / next |
 |---|---|---|
+| 2026-12-21 | R7: paired S1–S6 runner and actual fixture measurements, bounded context policy, verified trial export and dashboard evaluation; local Ollama interactive live route. | 350 passed, 1 Windows-only skip; final three-repeat fixture SPS 18/18 vs fixed-rule 6/18. R8 target acceptance blocked. |
 | 2026-12-21 | R6: native read-only evolution timeline, capability catalogue, actual historical graph/source comparison and experiment destination. | 344 passed, 1 Windows-only skip; R7 next. |
 | 2026-12-21 | R5: actual revision source/graph/registry snapshots, computed component/symbol/import diffs and exact reviewed STATUS patch transaction; rollback review. | 342 passed, 1 Windows-only skip; R6 next. |
 | 2026-12-21 | R4: feedback-derived strategy selection, importance contract extension with regression, isolated fault/repair, version lineage and rollback. | 339 passed, 1 Windows-only skip; R5 next. |
@@ -167,6 +193,10 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 | 2026-12-20 | `9972939`: optional local hybrid semantic retrieval, validated model inventory, bounded cache, citation dedup, readiness flag. | 304 passed, 1 Windows-only skip; live model pending. |
 | 2026-12-20 | `e1d486a`: nested packages/src layouts, scoped edits/new modules, immutable tests, persisted journal/revision export and recovery. | 294 passed, 1 Windows-only skip; live Docker/model pending. |
 
-**Handoff:** R7 next: implement S1–S6 paired scenario runner, measured evaluation
-and local evidence export; distinguish fixture/model-double evidence from live
-model experiments. Keep Phase 7/8 deferred.
+**Handoff:** R8 target acceptance is the remaining research milestone. On the
+real Windows target install/configure Ollama and Docker, run the documented
+interactive live paired trials and `nina.verify` live/project/voice checks,
+confirm physical I/O and UI walkthrough, capture timing/working-set measurements
+and export actual defense evidence; record failures/limitations and resulting
+acceptance without claiming results from fixture tests. Keep product Phases 7
+and 8 deferred.

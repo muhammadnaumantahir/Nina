@@ -9,6 +9,7 @@ Item {
     readonly property var detail: SPSResearch.detail
     readonly property var comparison: SPSResearch.comparison
     Component.onCompleted: SPSResearch.refresh()
+    function percentage(value) { return value === null || value === undefined ? "N/A" : (100*value).toFixed(1)+"%" }
 
     component Copy: Text {
         color: Theme.t2
@@ -129,6 +130,15 @@ Item {
                             onClicked: { root.destination = "graph"; SPSResearch.graphSide("after") }
                         }
                         Copy { Layout.fillWidth: true; visible: !!root.detail.run; text: "Run " + (root.detail.run || "") + "\nEvent " + (root.detail.event || ""); wrapMode: Text.WrapAnywhere }
+                        AppButton { visible: !!root.detail.experimentEvent && root.detail.event !== root.detail.experimentEvent; text: "Back to scenario result"; onClicked: SPSResearch.selectEvent(root.detail.experimentEvent) }
+                        Repeater {
+                            model: root.detail.linkedEvidence || []
+                            AppButton {
+                                required property var modelData
+                                text: "Inspect " + modelData.kind
+                                onClicked: SPSResearch.selectTrialEvent(root.detail.experimentEvent, modelData.event_id)
+                            }
+                        }
                         AppButton { id: reveal; text: raw.visible ? "Hide supporting evidence" : "Inspect supporting evidence"; visible: !!root.detail.evidence; onClicked: raw.visible = !raw.visible }
                         ColumnLayout {
                             id: raw; Layout.fillWidth: true; visible: false
@@ -255,19 +265,49 @@ Item {
                 anchors.fill: parent; anchors.margins: 14
                 Heading { text: "Experiments & Evaluation" }
                 Copy { Layout.fillWidth: true; visible: !SPSResearch.experiments.length; text: "No recorded scenario results. Planned S1–S6 are not measured outcomes." }
+                Copy { Layout.fillWidth: true; visible: SPSResearch.experiments.length > 0; text: "Fixture test doubles are not live model evidence. Counts describe the locked six objectives, not thesis validity." }
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(280, root.height * 0.42)
+                    visible: SPSResearch.evaluation.length > 0
+                    contentWidth: availableWidth
+                    clip: true
+                    ColumnLayout {
+                        width: parent.width
+                        Repeater {
+                            model: SPSResearch.evaluation
+                            ColumnLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Heading { font.pixelSize: 16; text: modelData.mode + " · " + modelData.execution }
+                                Copy { Layout.fillWidth: true; text: modelData.successes + " / " + modelData.runs + " objectives passed  ·  " + modelData.mean_ms.toFixed(0) + " ms mean"; color: Theme.t1 }
+                                Rectangle {
+                                    Layout.fillWidth: true; implicitHeight: 5; radius: 2; color: Theme.s3
+                                    Rectangle { width: parent.width * modelData.success_rate; height: parent.height; radius: 2; color: Theme.cyan }
+                                }
+                                Copy { Layout.fillWidth: true; text: "Candidate failure " + root.percentage(modelData.candidate_failure_rate) + " (non-injected " + root.percentage(modelData.noninjected_failure_rate) + ")  ·  Rollback " + root.percentage(modelData.rollback_success_rate) + "  ·  Stability " + root.percentage(modelData.stability_rate) }
+                                Copy { Layout.fillWidth: true; text: "Traceability " + modelData.traceability_checks + "/" + modelData.traceability_total + "  ·  " + modelData.scenarios.map(s => s.scenario + " " + s.successes + "/" + s.runs).join("  |  ") }
+                                Copy { Layout.fillWidth: true; text: "Scoped principle checks: " + Object.keys(modelData.principle_criteria).sort().map(k => k + " " + modelData.principle_criteria[k].met + "/" + modelData.principle_criteria[k].evaluated).join("  ·  ") }
+                            }
+                        }
+                    }
+                }
                 ListView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     model: SPSResearch.experiments
+                    spacing: 6
                     ScrollBar.vertical: ScrollBar {}
                     delegate: ItemDelegate {
                         id: experimentRow
                         required property var modelData
                         width: ListView.view.width
-                        implicitHeight: 70
+                        implicitHeight: 62
+                        background: Rectangle { radius: 8; color: experimentRow.hovered ? Theme.s3 : Theme.s2 }
                         onClicked: { SPSResearch.selectEvent(modelData.event_id); root.destination = "journey" }
                         contentItem: Column {
+                            spacing: 4
                             Copy { text: experimentRow.modelData.scenario + " · " + experimentRow.modelData.mode + " · " + (experimentRow.modelData.passed ? "PASS" : "FAIL"); color: experimentRow.modelData.passed ? Theme.ok : Theme.err }
-                            Copy { text: experimentRow.modelData.utc }
+                            Copy { text: experimentRow.modelData.execution + " · Trial " + experimentRow.modelData.repetition + " · " + experimentRow.modelData.elapsed_ms.toFixed(1) + " ms" }
                         }
                     }
                 }

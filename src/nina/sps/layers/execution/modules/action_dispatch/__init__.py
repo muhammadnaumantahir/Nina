@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from nina.sps.layers.adaptation.modules.behavior_adjustment import task_batch_size
 from nina.sps.layers.cognitive.modules.task_planning.agenda import FORMAT
 from nina.sps.layers.verification.modules.sandbox_validation.priority_module import PriorityModule
 from nina.sps.layers.software_dna.modules.capability_registry import TaskCapabilityRegistry
@@ -15,10 +16,11 @@ class TaskDispatcher:
     def __init__(self, agenda):
         self.registry = TaskCapabilityRegistry()
         self._agenda = agenda
+        self._batch_size = task_batch_size(False)
         self._handlers = {
             "task.create": agenda.add,
             "task.edit": agenda.edit,
-            "task.list": agenda.rows,
+            "task.list": self._list,
             "task.reminder": agenda.next_alert,
             "task.snooze": agenda.snooze,
             "task.complete": lambda key: agenda.change(key, "complete"),
@@ -28,6 +30,12 @@ class TaskDispatcher:
         }
         if set(self._handlers) != {cap.capability_id for cap in self.registry.active()}:
             raise RuntimeError("Task dispatcher and baseline registry disagree.")
+
+    def set_task_context(self, *, constrained: bool):
+        self._batch_size = task_batch_size(constrained)
+
+    def _list(self):
+        return self._agenda.rows(batch_size=self._batch_size)
 
     def dispatch(self, capability_id: str, **arguments):
         capability = self.registry.resolve(capability_id)
@@ -59,7 +67,7 @@ class TaskDispatcher:
         def prioritize():
             now = datetime.now().strftime(FORMAT)
             result = []
-            for row in self._agenda.rows():
+            for row in self._list():
                 category = module.classify(row["due"], bool(row["done"]), now)
                 entry = {**row, "priority": category}
                 if version_two:

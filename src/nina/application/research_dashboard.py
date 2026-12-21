@@ -59,6 +59,12 @@ class ResearchDashboard(QObject):
                  "run_id": row["run_id"], "utc": row["event"]["utc"]}
                 for row in self._records if row["event"]["kind"] == "experiment_result"]
 
+    @Property("QVariantList", notify=changed)
+    def evaluation(self):
+        from nina.sps.layers.verification.modules.validation.research_scenarios import summarize
+
+        return summarize(self.experiments)
+
     @Property("QVariantMap", notify=changed)
     def comparison(self):
         if not self._diff:
@@ -223,16 +229,71 @@ class ResearchDashboard(QObject):
                     if event["kind"] == "priority_reverted":
                         self._detail.update(why="Explicit user rollback", what="Restore an approved checkpoint",
                                             when=event["utc"], how="Atomic restoration; retained history")
+                    if event["kind"] == "experiment_result":
+                        from nina.sps.runtime.experiments import load_trial_evidence
+
+                        _, linked = load_trial_evidence(self.folder, detail)
+                        self._detail.update(
+                            title=f'{detail["scenario"]} · {detail["mode"]}',
+                            summary=f'{"PASS" if detail["passed"] else "FAIL"} · {detail["execution"]} · {detail["elapsed_ms"]:.1f} ms',
+                            why="Compare the same task-domain fixture with and without structural generation.",
+                            what="Measured acceptance checks, execution mode, timing and linked trial evidence.",
+                            when=event["utc"], how="Disposable paired scenario; inspect the linked lifecycle records.",
+                            verification=json.dumps(detail["checks"], indent=2),
+                            linkedEvidence=[{"event_id": r["event_id"], "kind": r["event"]["kind"].replace("_", " ")} for r in linked],
+                            experimentEvent=event_id,
+                        )
                     after = detail.get("active_snapshot", detail.get("candidate_snapshot"))
                     if self._baseline and after and detail.get("before_snapshot"):
                         self._before = materialize(self._baseline, detail["before_snapshot"])
                         self._after = materialize(self._baseline, after)
             if self._before and self._after:
                 self._diff = compare_snapshots(self._before, self._after)
-        except (ValueError, KeyError, TypeError):
-            self._error = "Selected snapshot could not be verified."
+        except (ValueError, KeyError, TypeError, OSError, sqlite3.Error):
+            self._error = "Selected snapshot or trial evidence could not be verified."
             self._before = self._after = None
             self._diff = {}
+        self.changed.emit()
+
+    @Slot(str, str)
+    def selectTrialEvent(self, experiment_event, linked_event):
+        """Inspect the actual linked trial record and its independently verified graph."""
+        from nina.sps.runtime.experiments import load_trial_evidence
+
+        try:
+            result = next(r["event"]["details"] for r in self._records
+                          if r["event_id"] == experiment_event and r["event"]["kind"] == "experiment_result")
+            baseline, records = load_trial_evidence(self.folder, result)
+            record = next(r for r in records if r["event_id"] == linked_event)
+            event = record["event"]
+            detail = event["details"]
+            self._selected = experiment_event
+            self._before = self._after = None
+            self._diff = {}
+            self._source_diff = ""
+            self._detail = {
+                "title": event["kind"].replace("_", " ").title(),
+                "summary": f'{result["scenario"]} · {result["execution"]} · linked trial evidence',
+                "utc": event["utc"], "event": linked_event, "run": record["run_id"],
+                "experimentEvent": experiment_event,
+                "verification": json.dumps(detail.get("verification", detail.get("checks", {})), indent=2),
+                "requirements": json.dumps(detail.get("requirements", {}), indent=2),
+                "decision": json.dumps(detail.get("decision", {}), indent=2),
+                "evidence": json.dumps({k: v for k, v in detail.items() if k not in
+                    ("before_snapshot", "active_snapshot", "candidate_snapshot", "active_registry_before", "active_registry_after")}, indent=2),
+                "statusPatch": detail.get("status_patch", {}).get("patch", ""),
+            }
+            snapshot = detail.get("active_snapshot", detail.get("candidate_snapshot"))
+            if snapshot and detail.get("before_snapshot"):
+                self._before = materialize(baseline, detail["before_snapshot"])
+                self._after = materialize(baseline, snapshot)
+                self._diff = compare_snapshots(self._before, self._after)
+        except (ValueError, OSError, KeyError, StopIteration, sqlite3.Error):
+            self._error = "Linked trial evidence could not be verified."
+            self._detail = {}
+            self._before = self._after = None
+            self._diff = {}
+            self._source_diff = ""
         self.changed.emit()
 
     @Slot(str)

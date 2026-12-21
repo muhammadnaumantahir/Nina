@@ -213,6 +213,8 @@ class Planner(QObject):
         self.changed.emit()
 
     def _setting_changed(self, key):
+        if key == "ai.lowMemory" and self.store is not None:
+            self.dispatcher.set_task_context(constrained=self._settings.values["ai.lowMemory"])
         if key.startswith("ai.") and (self._generating or self._pending_review):
             self.cancelPriority()
 
@@ -292,6 +294,7 @@ class Planner(QObject):
 
     def refresh(self):
         try:
+            self.dispatcher.set_task_context(constrained=bool(self._settings and self._settings.values["ai.lowMemory"]))
             self._rows = self._decorate_feedback(self.dispatcher.dispatch("task.list"))
             self._error = ""
             self.poll()

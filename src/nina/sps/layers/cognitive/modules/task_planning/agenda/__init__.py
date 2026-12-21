@@ -82,11 +82,12 @@ class Agenda:
         with self.db:
             self.db.execute(query[action], (key,))
 
-    def rows(self):
-        return [
-            dict(row)
-            for row in self.db.execute("SELECT * FROM tasks ORDER BY done, due='', due, title")
-        ]
+    def rows(self, *, batch_size=64):
+        cursor = self.db.execute("SELECT * FROM tasks ORDER BY done, due='', due, title")
+        rows = []
+        while batch := cursor.fetchmany(batch_size):
+            rows.extend(dict(row) for row in batch)
+        return rows
 
     def next_alert(self, now):
         row = self.db.execute(
