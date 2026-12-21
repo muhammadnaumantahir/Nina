@@ -258,7 +258,12 @@ importance extension; the original deadline categories are retained and high
 importance sorts ahead within the same unfinished category. **Test isolated
 repair** injects a controlled fault into a copy, records the failed oracle, and
 allows a separately reviewed replacement; the stable active module is not
-faulted. The local reviewed STATUS delta is never an automatic Git push.
+faulted. Candidate, approved and reverted revisions now retain exact source-derived
+graph snapshots and a trusted unified STATUS patch staged before review.
+Changes to the protected source or the documentation base block approval.
+Installed copies without a checkout stage a local status projection; a
+checkout's canonical STATUS is read to prepare a review patch, never silently
+modified. The atomic local evidence transaction is not a repository push.
 Model-produced source is restricted to a single pure function with a bounded
 AST; this does not authorize unrestricted Python or third-party plugins.
 Live model and Windows acceptance still require verification.

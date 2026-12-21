@@ -197,8 +197,9 @@ Failed/rejected attempts update the local immutable run ledger, never pretend
 a capability was added. If the installed app has no authorized writable repo,
 save evidence/proposed doc diff locally for explicit review; never silently edit
 another checkout or push Git. Only an explicit reviewed publication may push.
-Scoped local task capability activation and reviewed local STATUS deltas now
-exist; trusted repository-level documentation sync remains pending. See STATUS
+Scoped local task capability activation, source/registry snapshots, and a trusted
+reviewed STATUS patch are now stored atomically in the ledger. Repository
+publication requires a separately authorized reviewed checkout operation. See STATUS
 for implementation limits, verification and acceptance.
 
 Keep exactly README.md, AGENTS.md and docs/STATUS.md as canonical maintained

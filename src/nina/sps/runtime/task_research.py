@@ -16,7 +16,7 @@ class TaskResearch:
         self.dispatcher = dispatcher
         self.baseline = BaselineStore(folder)
         self.ledger = ResearchLedger(folder)
-        self.lifecycle = PriorityLifecycle(dispatcher, self.ledger)
+        self.lifecycle = PriorityLifecycle(dispatcher, self.ledger, self.baseline)
         self.lifecycle.restore()
 
     def request_priority(self):

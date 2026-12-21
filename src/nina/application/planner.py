@@ -24,6 +24,7 @@ class Planner(QObject):
         self._research = None
         self._run_id = None
         self._pending_review = None
+        self._pending_revert = None
         self._generating = False
         self._settings = settings
         self._transport = None
@@ -78,17 +79,20 @@ class Planner(QObject):
         return {
             "active": bool(active),
             "revision": active.revision_id if active else "",
-            "canGenerate": bool(self._run_id and not self._generating and not details),
+            "canGenerate": bool(self._run_id and not self._generating and not details and not self._pending_revert),
             "busy": self._generating,
-            "review": bool(details),
+            "review": bool(details) or bool(self._pending_revert),
+            "revertReview": bool(self._pending_revert),
+            "candidateReview": bool(details),
             "source": details.get("source", ""),
             "checks": details.get("verification", {}).get("checks", {}),
-            "statusDelta": details.get("status_delta", ""),
+            "statusDelta": (self._pending_revert["status_patch"]["patch"] if self._pending_revert
+                            else details.get("status_patch", {}).get("patch", details.get("status_delta", ""))),
         }
 
     @Slot()
     def prioritize(self):
-        if self._generating or self._pending_review:
+        if self._generating or self._pending_review or self._pending_revert:
             return
         try:
             research = self._open_research()
@@ -121,7 +125,7 @@ class Planner(QObject):
 
     @Slot(str, bool)
     def feedbackImportance(self, key, important):
-        if self._generating or self._pending_review:
+        if self._generating or self._pending_review or self._pending_revert:
             return
         try:
             research = self._open_research()
@@ -134,7 +138,7 @@ class Planner(QObject):
 
     @Slot(bool)
     def evaluatePriority(self, repair=False):
-        if self._generating or self._pending_review:
+        if self._generating or self._pending_review or self._pending_revert:
             return
         try:
             research = self._open_research()
@@ -222,7 +226,7 @@ class Planner(QObject):
             self._research_status = "Cancelled. Active logic unchanged."
         except (OSError, ValueError, sqlite3.Error):
             self._research_status = "Cancelled locally; evidence could not be recorded."
-        self._run_id = self._pending_review = None
+        self._run_id = self._pending_review = self._pending_revert = None
         self._generating = False
         self.changed.emit()
 
@@ -239,15 +243,31 @@ class Planner(QObject):
         self.changed.emit()
 
     @Slot()
+    def reviewRevert(self):
+        if not self.store or self._generating or self._pending_review:
+            return
+        active = self.dispatcher.registry.resolve("task.prioritize")
+        if active is None:
+            return
+        try:
+            self._pending_revert = self._open_research().lifecycle.preview_revert(active.revision_id)
+            self._research_status = "Review the exact rollback STATUS patch and confirm restoration."
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Rollback could not be staged."
+        self.changed.emit()
+
+    @Slot()
     def revertPriority(self):
         active = self.dispatcher.registry.resolve("task.prioritize") if self.store else None
         if not active or self._generating or self._pending_review:
             return
         try:
-            self._open_research().lifecycle.revert(active.revision_id)
+            self._open_research().lifecycle.revert(active.revision_id, self._pending_revert)
+            self._pending_revert = None
             self.refresh()
             self._research_status = "Priority revision reverted. Previous checkpoint restored."
         except (ValueError, OSError, sqlite3.Error):
+            self._pending_revert = None
             self._research_status = "Revert blocked; review the current active revision."
         self.changed.emit()
 

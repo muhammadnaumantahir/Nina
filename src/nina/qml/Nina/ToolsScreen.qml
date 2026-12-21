@@ -188,7 +188,7 @@ Item {
                     AppButton { text: "Prioritize tasks"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; onClicked: Planner.prioritize() }
                     AppButton { text: "Generate candidate"; visible: Planner.priorityResearch.canGenerate; onClicked: Planner.generatePriority() }
                     AppButton { text: "Cancel"; visible: Planner.priorityResearch.busy || Planner.priorityResearch.review || Planner.priorityResearch.canGenerate; onClicked: Planner.cancelPriority() }
-                    AppButton { text: "Revert priority"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; visible: Planner.priorityResearch.active; onClicked: Planner.revertPriority() }
+                    AppButton { text: "Revert priority"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; visible: Planner.priorityResearch.active; onClicked: Planner.reviewRevert() }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -200,7 +200,7 @@ Item {
                 Copy { text: Planner.researchStatus; visible: !!text }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: Planner.priorityResearch.review
+                    visible: Planner.priorityResearch.candidateReview
                     Copy { text: "Verified candidate source"; color: Theme.t1 }
                     ScrollView {
                         Layout.fillWidth: true
@@ -217,6 +217,13 @@ Item {
                     Copy { text: "Independent checks: " + Object.keys(Planner.priorityResearch.checks).map(k => k + ": " + (Planner.priorityResearch.checks[k] ? "pass" : "fail")).join(", ") }
                     Copy { text: "Local STATUS delta (repository not published): " + Planner.priorityResearch.statusDelta }
                     AppButton { primary: true; text: "Approve tested priority module"; onClicked: Planner.approvePriority() }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Planner.priorityResearch.revertReview
+                    Copy { text: "Rollback review"; color: Theme.t1 }
+                    Copy { text: Planner.priorityResearch.statusDelta; wrapMode: Text.WrapAnywhere }
+                    AppButton { primary: true; text: "Confirm previous checkpoint"; onClicked: Planner.revertPriority() }
                 }
                 Exchange { Layout.fillWidth: true }
                 Copy { text: "No saved tasks."; visible: !Planner.tasks.length }

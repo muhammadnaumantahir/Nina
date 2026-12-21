@@ -3,12 +3,17 @@
 import ast
 import hashlib
 import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from nina.sps.layers.experience.modules.feedback_evidence import (
     importance_preferences, observed_pressure, task_reference,
 )
 from nina.sps.layers.governance.modules.approval_gates import require_tested_review
+from nina.sps.layers.knowledge.modules.code_knowledge_graph.storage.revisions import (
+    capture_revision, materialize, package_root,
+)
+from nina.sps.layers.knowledge.modules.snapshot_management.baseline import capture_sources
+from nina.sps.layers.knowledge.modules.validation_knowledge.status_sync import stage_status
 from nina.sps.layers.meta_learning.modules.strategy_selection import feedback_strategy
 from nina.sps.layers.software_dna.modules.capability_model import Capability
 from nina.sps.layers.verification.modules.validation.importance_tasks import verify_importance
@@ -71,9 +76,34 @@ def _revision(record):
 class PriorityLifecycle:
     """All active generated state is derived from atomic, immutable ledger events."""
 
-    def __init__(self, dispatcher, ledger):
+    def __init__(self, dispatcher, ledger, baseline):
         self.dispatcher = dispatcher
         self.ledger = ledger
+        self.baseline = baseline
+
+    def _stage(self, capability, source, verification, operation, active):
+        baseline = self.baseline.read()
+        if baseline is None:
+            raise ValueError("Frozen baseline required before promotion.")
+        registry = [row for row in self.dispatcher.registry.export()
+                    if row["capability_id"] != CAPABILITY_ID]
+        core = capture_sources(package_root())
+        old_registry = registry + ([_details(active)["capability"]] if active else [])
+        before = capture_revision(
+            baseline, old_registry, "observed_before",
+            (SOURCE_PATH, _details(active)["source"]) if active else None, sources=core,
+        )
+        tested = asdict(replace(capability, lifecycle="tested"))
+        candidate = capture_revision(
+            baseline, registry + [tested], "candidate", (SOURCE_PATH, source), sources=core,
+        )
+        activated = capture_revision(
+            baseline, registry + [asdict(capability)], "active", (SOURCE_PATH, source), sources=core,
+        )
+        patch = stage_status(asdict(capability), verification, activated["snapshot_id"], operation)
+        if capture_sources(package_root()) != core:
+            raise ValueError("Protected source changed during revision staging.")
+        return before, candidate, activated, patch
 
     @staticmethod
     def active_record(records):
@@ -109,6 +139,12 @@ class PriorityLifecycle:
         if active is None:
             return None
         capability = self._check_record(active)
+        snapshot = _details(active).get("active_snapshot")
+        if snapshot:
+            frozen = materialize(self.baseline.read(), snapshot)
+            retained = frozen["source"].get(SOURCE_PATH)
+            if not retained or retained["sha256"] != capability.source_sha256:
+                raise ValueError("Active source snapshot disagrees with registry.")
         self.dispatcher.restore_priority(
             capability, _details(active)["source"], importance_preferences(records)
         )
@@ -254,7 +290,12 @@ class PriorityLifecycle:
         }
         if verification["passed"]:
             capability = capability_for(source, verification, parent)
+            before, candidate, activated, patch = self._stage(
+                capability, source, verification, operation, active
+            )
             details.update({
+                "before_snapshot": before, "candidate_snapshot": candidate,
+                "intended_active_snapshot_id": activated["snapshot_id"], "status_patch": patch,
                 "source": source, "candidate_revision_id": capability.revision_id,
                 "status_delta": (
                     f"| task.prioritize | {operation} | {capability.revision_id} | "
@@ -282,8 +323,26 @@ class PriorityLifecycle:
         if capability.revision_id != details["candidate_revision_id"]:
             raise ValueError("Candidate revision identity is stale.")
         previous = self.active_record(records)
+        # Revalidate the entire staged source/registry/doc patch, not just the candidate text.
+        if not details.get("candidate_snapshot") or not details.get("status_patch"):
+            raise ValueError("Legacy proposal lacks source/document review; generate again.")
+        before, candidate, active_snapshot, patch = self._stage(
+            capability, details["source"], details["verification"], details["operation"], previous
+        )
+        if (
+            before["snapshot_id"] != details["before_snapshot"]["snapshot_id"]
+            or candidate["snapshot_id"] != details["candidate_snapshot"]["snapshot_id"]
+            or active_snapshot["snapshot_id"] != details["intended_active_snapshot_id"]
+            or patch != details["status_patch"]
+        ):
+            self.ledger.append("promotion_blocked", {
+                "reason": "Protected source or STATUS changed; review again.",
+                "resulting_revision_id": _revision(previous),
+                "documentation_sync": "stale_review_no_change",
+            }, run_id=run_id, expected_head=_head(records))
+            raise ValueError("Protected source or STATUS changed; review again.")
         activated = self.ledger.append("priority_activated", {
-            **details, "capability": asdict(capability),
+            **details, "capability": asdict(capability), "active_snapshot": active_snapshot,
             "resulting_revision_id": capability.revision_id,
             "approval": "explicit", "review_event_id": record["event_id"],
             "review_event_hash": review_hash,
@@ -311,8 +370,8 @@ class PriorityLifecycle:
             "documentation_sync": "not_required_no_change",
         }, run_id=run_id, expected_head=_head(records))
 
-    def revert(self, revision_id):
-        records = self.ledger.records()
+    def preview_revert(self, revision_id, records=None):
+        records = self.ledger.records() if records is None else records
         active = self.active_record(records)
         if active is None or _revision(active) != revision_id:
             raise ValueError("The active revision changed; review again.")
@@ -322,13 +381,44 @@ class PriorityLifecycle:
             if previous is None or previous["event"]["kind"] != "priority_activated":
                 raise ValueError("Previous revision checkpoint missing.")
             self._check_record(previous)
-        record = self.ledger.append("priority_reverted", {
+        baseline = self.baseline.read()
+        if baseline is None:
+            raise ValueError("Frozen baseline required for rollback.")
+        registry = [row for row in self.dispatcher.registry.export()
+                    if row["capability_id"] != CAPABILITY_ID]
+        core = capture_sources(package_root())
+        before = capture_revision(
+            baseline, registry + [_details(active)["capability"]], "observed_before",
+            (SOURCE_PATH, _details(active)["source"]), sources=core,
+        )
+        restored = capture_revision(
+            baseline, registry + ([_details(previous)["capability"]] if previous else []),
+            "reverted", (SOURCE_PATH, _details(previous)["source"]) if previous else None,
+            sources=core,
+        )
+        verified = _details(previous)["verification"] if previous else baseline["verification"]
+        patch = stage_status(_details(active)["capability"], verified, restored["snapshot_id"], "revert")
+        if capture_sources(package_root()) != core:
+            raise ValueError("Protected source changed during rollback staging.")
+        return {
             "capability_id": CAPABILITY_ID, "prior_revision_id": revision_id,
             "resulting_revision_id": _revision(previous), "approval": "explicit",
             "activation_event_id": active["event_id"],
             "restored_activation_event_id": previous_id,
+            "before_snapshot": before, "active_snapshot": restored,
+            "status_patch": patch,
             "documentation_sync": "local_reviewed_delta_repo_unpublished",
             "status_delta": f"| task.prioritize | reverted | {revision_id} | restored {_revision(previous)} |\n",
-        }, run_id=active["run_id"], expected_head=_head(records))
+        }
+
+    def revert(self, revision_id, review=None):
+        records = self.ledger.records()
+        active = self.active_record(records)
+        current_review = self.preview_revert(revision_id, records)
+        if review is not None and review != current_review:
+            raise ValueError("Rollback source or STATUS changed; review again.")
+        record = self.ledger.append(
+            "priority_reverted", current_review, run_id=active["run_id"], expected_head=_head(records)
+        )
         self.restore()
         return record
