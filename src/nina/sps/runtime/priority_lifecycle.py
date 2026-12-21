@@ -1,24 +1,34 @@
-"""Trusted local promotion transaction: ledger, source, registry and review evidence."""
+"""Trusted local creation, improvement, repair and rollback transaction."""
 
+import ast
 import hashlib
 import re
 from dataclasses import asdict
 
+from nina.sps.layers.experience.modules.feedback_evidence import (
+    importance_preferences, observed_pressure, task_reference,
+)
 from nina.sps.layers.governance.modules.approval_gates import require_tested_review
+from nina.sps.layers.meta_learning.modules.strategy_selection import feedback_strategy
 from nina.sps.layers.software_dna.modules.capability_model import Capability
+from nina.sps.layers.verification.modules.validation.importance_tasks import verify_importance
 from nina.sps.layers.verification.modules.validation.priority_tasks import verify_priority
 
 CAPABILITY_ID = "task.prioritize"
 SOURCE_PATH = "generated/task_priority.py"
+V2 = "nina.task.priority.v2"
 
 
 def source_digest(source):
     return hashlib.sha256(source.encode()).hexdigest()
 
 
-def capability_for(source, verification):
+def capability_for(source, verification, parent=None):
     sha = source_digest(source)
-    revision = source_digest(f"{CAPABILITY_ID}:{sha}:{verification['suite_sha256']}")
+    identity = f"{CAPABILITY_ID}:{sha}:{verification['suite_sha256']}"
+    parent_id = parent["revision_id"] if parent else None
+    if parent_id:
+        identity += ":" + parent_id
     return Capability(
         capability_id=CAPABILITY_ID,
         intent="Classify and order persisted tasks by deadline status",
@@ -28,8 +38,10 @@ def capability_for(source, verification):
         source_path=SOURCE_PATH,
         source_sha256=sha,
         verification_contract=verification["suite"],
-        revision_id=revision,
+        revision_id=source_digest(identity),
         origin="generated",
+        parent_revision_id=parent_id,
+        version=parent["version"] + 1 if parent else 1,
     )
 
 
@@ -44,8 +56,20 @@ def _run(records, run_id):
     return run
 
 
+def _verify(source, importance):
+    return verify_importance(source) if importance else verify_priority(source)
+
+
+def _details(record):
+    return record["event"]["details"]
+
+
+def _revision(record):
+    return _details(record)["resulting_revision_id"] if record else None
+
+
 class PriorityLifecycle:
-    """Persist the approved module as immutable data and restore it on each request."""
+    """All active generated state is derived from atomic, immutable ledger events."""
 
     def __init__(self, dispatcher, ledger):
         self.dispatcher = dispatcher
@@ -54,74 +78,188 @@ class PriorityLifecycle:
     @staticmethod
     def active_record(records):
         active = None
+        activations = {}
         for record in records:
             kind = record["event"]["kind"]
             if kind == "priority_activated":
                 active = record
+                activations[record["event_id"]] = record
             elif kind == "priority_reverted":
-                active = None
+                restored = _details(record).get("restored_activation_event_id")
+                active = activations.get(restored)
+                if restored and active is None:
+                    raise ValueError("Rollback checkpoint missing.")
         return active
 
+    @staticmethod
+    def _check_record(record):
+        details = _details(record)
+        stored = details["capability"]
+        source = details["source"]
+        evidence = _verify(source, stored["verification_contract"] == V2)
+        capability = capability_for(source, evidence, details.get("parent_capability"))
+        if not evidence["passed"] or stored != {**asdict(capability), "inputs": list(capability.inputs)}:
+            raise ValueError("Active priority revision could not be revalidated.")
+        return capability
+
     def restore(self, records=None):
-        # Fail closed even when ledger integrity cannot be established.
         self.dispatcher.restore_priority(None)
         records = self.ledger.records() if records is None else records
         active = self.active_record(records)
         if active is None:
-            self.dispatcher.restore_priority(None)
             return None
-        details = active["event"]["details"]
-        source = details["source"]
-        verification = verify_priority(source)
-        capability = capability_for(source, verification)
-        stored = details["capability"]
-        # Canonicalize tuple fields written as JSON arrays.
-        if (
-            not verification["passed"]
-            or stored != {**asdict(capability), "inputs": list(capability.inputs)}
-        ):
-            self.dispatcher.restore_priority(None)
-            raise ValueError("Active priority revision could not be revalidated.")
-        self.dispatcher.restore_priority(capability, source)
+        capability = self._check_record(active)
+        self.dispatcher.restore_priority(
+            capability, _details(active)["source"], importance_preferences(records)
+        )
         return capability
+
+    def feedback(self, task_id, important):
+        records = self.ledger.records()
+        capability = self.restore(records)
+        if capability is None or type(important) is not bool:
+            raise ValueError("An active priority capability and boolean feedback are required.")
+        task = next((row for row in self.dispatcher.dispatch(CAPABILITY_ID)
+                     if row["id"] == task_id and not row["done"]), None)
+        if task is None:
+            raise ValueError("Choose an unfinished persisted task.")
+        record = self.ledger.append("importance_feedback", {
+            "task_reference": task_reference(task_id), "important": important,
+            "prior_revision_id": capability.revision_id,
+            "expressed_importance": "importance" in task,
+            "requirements": {"C05": "persistent feedback", "C06": "observed capability limitation"},
+            "documentation_sync": "not_required_no_change",
+        }, expected_head=_head(records))
+        self.restore()
+        return record
+
+    def request_improvement(self):
+        records = self.ledger.records()
+        active = self.active_record(records)
+        if active is None:
+            raise ValueError("An active priority revision is required.")
+        capability = self.restore(records)
+        eligible = {task_reference(row["id"]) for row in self.dispatcher.dispatch("task.list")
+                    if not row["done"]}
+        unserved = observed_pressure(records, capability.revision_id, eligible)
+        strategy = feedback_strategy(
+            unserved=unserved, supports_importance=capability.verification_contract == V2
+        )
+        return self.ledger.append("growth_decision", {
+            "trigger": "importance feedback evaluation", "capability_id": CAPABILITY_ID,
+            "goal": "Respect task importance while preserving deadline classification",
+            "why": {"classification": "feedback", "explanation": strategy["reason"]},
+            "what": {"classification": "behavioral", "explanation": "Add importance within deadline groups."},
+            "when": {"classification": "feedback", "explanation": "User requested evaluation."},
+            "how": {"classification": "behavioral evolution", "explanation": "Evaluate alternatives before generation."},
+            "outcome": "unserved_feedback" if unserved else "no_unserved_feedback",
+            "decision": strategy, "unserved_feedback_count": unserved,
+            "prior_revision_id": capability.revision_id,
+            "baseline_snapshot_id": _details(active)["baseline_snapshot_id"],
+            "baseline_priority": _verify(_details(active)["source"], True),
+            "prior_contract_verification": _verify(_details(active)["source"], capability.verification_contract == V2),
+            "target_importance": True,
+            "requirements": {"C05": "saved feedback", "C06": "compared reuse/adapt/improve/defer"},
+            "layer_trace": [{"layer": "L5", "action": "retrieve feedback"},
+                            {"layer": "L6", "action": "evaluate alternatives"},
+                            {"layer": "L8", "action": strategy["operation"]}],
+            "documentation_sync": "not_required_no_change",
+        }, expected_head=_head(records))
+
+    def request_repair(self):
+        records = self.ledger.records()
+        active = self.active_record(records)
+        if active is None:
+            raise ValueError("An active priority revision is required.")
+        capability = self.restore(records)
+        source = _details(active)["source"]
+        # Fault injection edits only an isolated source copy; stable dispatch is untouched.
+        tree = ast.parse(source)
+        tree.body[0].body = [ast.Return(value=ast.Constant(value="due"))]
+        faulty = ast.unparse(ast.fix_missing_locations(tree)) + "\n"
+        target_importance = capability.verification_contract == V2
+        evidence = _verify(faulty, target_importance)
+        if evidence["passed"]:
+            raise ValueError("No failure was witnessed; repair refused.")
+        return self.ledger.append("growth_decision", {
+            "trigger": "controlled isolated fault injection", "capability_id": CAPABILITY_ID,
+            "goal": "Repair an isolated faulty task priority module without changing its contract",
+            "why": {"classification": "quality issue", "explanation": "Trusted oracle witnessed failure."},
+            "what": {"classification": "behavioral", "explanation": "Repair only the faulty module copy."},
+            "when": {"classification": "metric", "explanation": "Explicit controlled fault experiment."},
+            "how": {"classification": "pruning/stabilization", "explanation": "Regenerate and regress against stable contract."},
+            "outcome": "witnessed_failure",
+            "decision": {"operation": "repair", "reason": "Isolated reference checks failed.",
+                         "alternatives": {"reuse": "Faulty copy failed", "adapt": "Cannot repair source",
+                                          "repair": "Verified replacement", "defer": "Preserve stable active source"}},
+            "prior_revision_id": capability.revision_id,
+            "baseline_snapshot_id": _details(active)["baseline_snapshot_id"],
+            "faulty_source": faulty, "faulty_sha256": source_digest(faulty),
+            "baseline_priority": evidence, "target_importance": target_importance,
+            "requirements": {"C09": "actual failed isolated oracle", "P07": "stable source preserved"},
+            "layer_trace": [{"layer": "L9", "action": "run fault oracle"},
+                            {"layer": "L8", "action": "repair decision"}],
+            "documentation_sync": "not_required_no_change",
+        }, expected_head=_head(records))
+
+    def prompt_context(self, run_id):
+        records = self.ledger.records()
+        initial = _details(_run(records, run_id)[0])
+        operation = initial["decision"]["operation"]
+        if operation == "create":
+            return None
+        active = self.active_record(records)
+        if active is None or _revision(active) != initial["prior_revision_id"]:
+            raise ValueError("Active revision changed; evaluate again.")
+        return {
+            "source": initial.get("faulty_source", _details(active)["source"]),
+            "importance": initial["target_importance"],
+        }
 
     def propose(self, run_id, source, *, provider, model):
         records = self.ledger.records()
         run = _run(records, run_id)
-        initial = run[0]["event"]["details"]
+        initial = _details(run[0])
+        operation = initial["decision"]["operation"]
+        active = self.active_record(records)
+        parent = _details(active)["capability"] if active else None
+        prior = initial.get("prior_revision_id")
         if (
             run[-1]["event"]["kind"] != "growth_decision"
-            or initial["decision"]["operation"] != "create"
-            or self.active_record(records) is not None
+            or operation not in ("create", "improve", "repair")
+            or _revision(active) != prior or (operation == "create") != (active is None)
         ):
-            raise ValueError("A fresh witnessed creation gap is required.")
-        # Only approved local routes. No prompts, endpoint URLs or credentials in logs.
+            raise ValueError("A fresh witnessed structural decision with matching active revision is required.")
         if provider not in ("ollama", "colibri") or not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,128}", model):
             raise ValueError("Choose a configured local coding model.")
         if not isinstance(source, str):
             raise ValueError("A source module is required.")
-        verification = verify_priority(source)
+        importance = initial.get("target_importance", False)
+        verification = _verify(source, importance)
+        if active:
+            changed = source_digest(source) != parent["source_sha256"]
+            verification["checks"]["source changed"] = changed
+            verification["passed"] = verification["passed"] and changed
         details = {
-            "capability_id": CAPABILITY_ID, "source_path": SOURCE_PATH,
+            "capability_id": CAPABILITY_ID, "source_path": SOURCE_PATH, "operation": operation,
             "source_sha256": source_digest(source), "verification": verification,
             "baseline_snapshot_id": initial["baseline_snapshot_id"],
-            "baseline_priority": {
+            "baseline_priority": initial.get("baseline_priority", {
                 "suite": verification["suite"], "outcome": initial["outcome"],
                 "passed": False, "reason": "Priority operation was unavailable; no result to score.",
-            },
+            }),
             "model": {"provider": provider, "model": model},
-            "prior_revision_id": None, "documentation_sync": "not_promoted",
+            "prior_revision_id": prior, "parent_capability": parent,
+            "documentation_sync": "not_promoted",
         }
         if verification["passed"]:
-            capability = capability_for(source, verification)
-            # Deterministic local review delta. Never changes repository files.
+            capability = capability_for(source, verification, parent)
             details.update({
                 "source": source, "candidate_revision_id": capability.revision_id,
                 "status_delta": (
-                    f"| task.prioritize | generated | {capability.revision_id} | "
+                    f"| task.prioritize | {operation} | {capability.revision_id} | "
                     f"{verification['suite']} | {len(verification['checks'])} checks passed |\n"
-                ),
-                "approval": "required",
+                ), "approval": "required",
             })
         else:
             details["approval"] = "blocked"
@@ -132,24 +270,24 @@ class PriorityLifecycle:
         records = self.ledger.records()
         record = _run(records, run_id)[-1]
         details = require_tested_review(record, review_hash)
-        if self.active_record(records) is not None:
+        if _revision(self.active_record(records)) != details["prior_revision_id"]:
             raise ValueError("Active registry changed; request another review.")
-        evidence = verify_priority(details["source"])
+        evidence = _verify(details["source"], details["verification"]["suite"] == V2)
         if (
             not evidence["passed"] or evidence["suite_sha256"] != details["verification"]["suite_sha256"]
             or source_digest(details["source"]) != details["source_sha256"]
         ):
             raise ValueError("Candidate or trusted acceptance suite changed; review again.")
-        capability = capability_for(details["source"], evidence)
+        capability = capability_for(details["source"], evidence, details.get("parent_capability"))
         if capability.revision_id != details["candidate_revision_id"]:
             raise ValueError("Candidate revision identity is stale.")
-        # The whole commit is a single atomic append, including the exact
-        # reviewed source, registry identity and proposed local STATUS delta.
+        previous = self.active_record(records)
         activated = self.ledger.append("priority_activated", {
             **details, "capability": asdict(capability),
             "resulting_revision_id": capability.revision_id,
             "approval": "explicit", "review_event_id": record["event_id"],
             "review_event_hash": review_hash,
+            "previous_activation_event_id": previous["event_id"] if previous else None,
             "verification_on_approval": evidence,
             "documentation_sync": "local_reviewed_delta_repo_unpublished",
             "requirements": {
@@ -169,21 +307,28 @@ class PriorityLifecycle:
         if reason not in ("user_cancelled", "model_failed", "settings_changed"):
             raise ValueError("Unknown cancellation reason.")
         return self.ledger.append("candidate_cancelled", {
-            "reason": reason, "approval": "denied", "resulting_revision_id": None,
+            "reason": reason, "approval": "denied", "resulting_revision_id": _revision(self.active_record(records)),
             "documentation_sync": "not_required_no_change",
         }, run_id=run_id, expected_head=_head(records))
 
     def revert(self, revision_id):
         records = self.ledger.records()
         active = self.active_record(records)
-        if active is None or active["event"]["details"]["resulting_revision_id"] != revision_id:
+        if active is None or _revision(active) != revision_id:
             raise ValueError("The active revision changed; review again.")
+        previous_id = _details(active).get("previous_activation_event_id")
+        previous = next((r for r in records if r["event_id"] == previous_id), None)
+        if previous_id:
+            if previous is None or previous["event"]["kind"] != "priority_activated":
+                raise ValueError("Previous revision checkpoint missing.")
+            self._check_record(previous)
         record = self.ledger.append("priority_reverted", {
             "capability_id": CAPABILITY_ID, "prior_revision_id": revision_id,
-            "resulting_revision_id": None, "approval": "explicit",
+            "resulting_revision_id": _revision(previous), "approval": "explicit",
             "activation_event_id": active["event_id"],
+            "restored_activation_event_id": previous_id,
             "documentation_sync": "local_reviewed_delta_repo_unpublished",
-            "status_delta": f"| task.prioritize | reverted | {revision_id} | no active revision |\n",
+            "status_delta": f"| task.prioritize | reverted | {revision_id} | restored {_revision(previous)} |\n",
         }, run_id=active["run_id"], expected_head=_head(records))
         self.restore()
         return record

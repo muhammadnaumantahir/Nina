@@ -250,8 +250,15 @@ stores the module and registry revision atomically as local evidence and binds
 a restricted expression interpreter, without importing or executing arbitrary
 generated Python. Prioritize tasks again to classify real saved tasks as due,
 scheduled, undated or completed; the approved revision is restored after
-restart. **Revert priority** removes that active revision without deleting its
-evidence. The local reviewed STATUS delta is never an automatic Git push.
+restart. **Revert priority** restores the previous approved revision (or removes the
+first generated capability), without deleting evidence. With a priority revision
+active, mark distinct unfinished tasks as important, then choose **Evaluate
+feedback**. Two distinct, still-relevant unserved signals justify a proposed
+importance extension; the original deadline categories are retained and high
+importance sorts ahead within the same unfinished category. **Test isolated
+repair** injects a controlled fault into a copy, records the failed oracle, and
+allows a separately reviewed replacement; the stable active module is not
+faulted. The local reviewed STATUS delta is never an automatic Git push.
 Model-produced source is restricted to a single pure function with a bounded
 AST; this does not authorize unrestricted Python or third-party plugins.
 Live model and Windows acceptance still require verification.

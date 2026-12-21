@@ -188,9 +188,16 @@ Item {
                     AppButton { text: "Prioritize tasks"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; onClicked: Planner.prioritize() }
                     AppButton { text: "Generate candidate"; visible: Planner.priorityResearch.canGenerate; onClicked: Planner.generatePriority() }
                     AppButton { text: "Cancel"; visible: Planner.priorityResearch.busy || Planner.priorityResearch.review || Planner.priorityResearch.canGenerate; onClicked: Planner.cancelPriority() }
-                    AppButton { text: "Revert priority"; visible: Planner.priorityResearch.active; onClicked: Planner.revertPriority() }
-                    Copy { text: Planner.researchStatus; visible: !!text }
+                    AppButton { text: "Revert priority"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; visible: Planner.priorityResearch.active; onClicked: Planner.revertPriority() }
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: Planner.priorityResearch.active
+                    enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review
+                    AppButton { text: "Evaluate feedback"; onClicked: Planner.evaluatePriority(false) }
+                    AppButton { text: "Test isolated repair"; onClicked: Planner.evaluatePriority(true) }
+                }
+                Copy { text: Planner.researchStatus; visible: !!text }
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Planner.priorityResearch.review
@@ -223,7 +230,13 @@ Item {
                         radius: 12; color: Theme.s1; border.color: Theme.line1
                         RowLayout {
                             anchors.fill: parent; anchors.margins: 10
-                            Copy { id: taskTitle; text: card.modelData.title + (card.modelData.priority ? " · " + card.modelData.priority : "") + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
+                            Copy { id: taskTitle; text: card.modelData.title + (card.modelData.priority ? " · " + card.modelData.priority : "") + (card.modelData.importance === "high" ? " · High importance" : "") + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
+                            AppButton {
+                                text: card.modelData.markedImportant ? "Unmark" : "Important"
+                                visible: Planner.priorityResearch.active && !card.modelData.done
+                                enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review
+                                onClicked: Planner.feedbackImportance(card.modelData.id, !card.modelData.markedImportant)
+                            }
                             AppButton { text:"Edit"; onClicked:{ taskPanel.editing=card.modelData.id; task.text=card.modelData.title; due.text=card.modelData.due; task.forceActiveFocus() } }
                             AppButton { text: card.modelData.done ? "Reopen" : "Done"; onClicked: Planner.change(card.modelData.id,card.modelData.done ? "reopen" : "complete") }
                             AppButton {

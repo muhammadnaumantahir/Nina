@@ -78,7 +78,7 @@ class Planner(QObject):
         return {
             "active": bool(active),
             "revision": active.revision_id if active else "",
-            "canGenerate": bool(self._run_id and not self._generating and not details and not active),
+            "canGenerate": bool(self._run_id and not self._generating and not details),
             "busy": self._generating,
             "review": bool(details),
             "source": details.get("source", ""),
@@ -101,7 +101,7 @@ class Planner(QObject):
                 self._run_id = event["run_id"]
                 self._research_status = details["decision"]["reason"] + " Generate a candidate to continue."
             elif result is not None:
-                self._rows = result
+                self._rows = self._decorate_feedback(result)
                 self._research_status = "Previously approved priority capability executed on saved tasks."
             else:
                 self._research_status = details["decision"]["reason"]
@@ -109,17 +109,62 @@ class Planner(QObject):
             self._research_status = "Could not safely record the research request."
         self.changed.emit()
 
+    def _decorate_feedback(self, rows):
+        if not self._research or not self.priorityResearch["active"]:
+            return rows
+        from nina.sps.layers.experience.modules.feedback_evidence import (
+            importance_preferences, task_reference,
+        )
+        preferences = importance_preferences(self._research.ledger.records())
+        return [{**row, "markedImportant": preferences.get(task_reference(row["id"]), False)}
+                for row in rows]
+
+    @Slot(str, bool)
+    def feedbackImportance(self, key, important):
+        if self._generating or self._pending_review:
+            return
+        try:
+            research = self._open_research()
+            research.lifecycle.feedback(key, important)
+            self._rows = self._decorate_feedback(self.dispatcher.dispatch("task.prioritize"))
+            self._research_status = "Importance feedback recorded. Evaluate feedback to consider improvement."
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Feedback could not be recorded."
+        self.changed.emit()
+
+    @Slot(bool)
+    def evaluatePriority(self, repair=False):
+        if self._generating or self._pending_review:
+            return
+        try:
+            research = self._open_research()
+            if self._run_id:
+                research.lifecycle.cancel(self._run_id)
+                self._run_id = None
+            event = research.lifecycle.request_repair() if repair else research.lifecycle.request_improvement()
+            decision = event["event"]["details"]["decision"]
+            self._research_status = decision["reason"]
+            if decision["operation"] in ("improve", "repair"):
+                self._run_id = event["run_id"]
+                self._research_status += " Generate a candidate to continue."
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Evaluation blocked; active logic unchanged."
+        self.changed.emit()
+
     @Slot()
     def generatePriority(self):
         from nina.application.model_selection import desktop_chat_request, selected_model
         from nina.sps.layers.evolution.modules.capability_creation import generation_messages
+        from nina.sps.layers.evolution.modules.capability_improvement import improvement_messages
 
         if not self.priorityResearch["canGenerate"]:
             return
         try:
             if self._settings is None or self._settings.values["ai.providerId"] not in ("ollama", "colibri"):
                 raise ValueError("Select a local Ollama or Colibri coding model first.")
-            route = desktop_chat_request(self._settings, generation_messages(), task="coding")
+            context = self._research.lifecycle.prompt_context(self._run_id)
+            messages = improvement_messages(**context) if context else generation_messages()
+            route = desktop_chat_request(self._settings, messages, task="coding")
             self._model = selected_model(self._settings.values, "coding")
             self._provider = route.provider
             self._generating = True
@@ -196,12 +241,12 @@ class Planner(QObject):
     @Slot()
     def revertPriority(self):
         active = self.dispatcher.registry.resolve("task.prioritize") if self.store else None
-        if not active:
+        if not active or self._generating or self._pending_review:
             return
         try:
             self._open_research().lifecycle.revert(active.revision_id)
             self.refresh()
-            self._research_status = "Priority revision reverted. Baseline task behavior restored."
+            self._research_status = "Priority revision reverted. Previous checkpoint restored."
         except (ValueError, OSError, sqlite3.Error):
             self._research_status = "Revert blocked; review the current active revision."
         self.changed.emit()
@@ -227,10 +272,10 @@ class Planner(QObject):
 
     def refresh(self):
         try:
-            self._rows = self.dispatcher.dispatch("task.list")
+            self._rows = self._decorate_feedback(self.dispatcher.dispatch("task.list"))
             self._error = ""
             self.poll()
-        except sqlite3.Error:
+        except (sqlite3.Error, ValueError, OSError):
             self._error = "Cannot read local tasks."
         self.changed.emit()
 

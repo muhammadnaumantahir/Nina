@@ -37,7 +37,7 @@ class TaskDispatcher:
             raise ValueError(f"Invalid arguments for {capability_id}")
         return self._handlers[capability_id](**arguments)
 
-    def restore_priority(self, capability, source=None):
+    def restore_priority(self, capability, source=None, preferences=None):
         """Bind the approved data-only module to real task rows, or remove it."""
         if capability is None:
             self.registry.set_priority(None)
@@ -47,16 +47,34 @@ class TaskDispatcher:
 
         if hashlib.sha256(source.encode()).hexdigest() != capability.source_sha256:
             raise ValueError("Active capability source integrity check failed.")
-        module = PriorityModule(source)
+        version_two = capability.verification_contract == "nina.task.priority.v2"
+        if version_two:
+            from nina.sps.layers.verification.modules.sandbox_validation.importance_module import ImportanceModule
+
+            module = ImportanceModule(source)
+        else:
+            module = PriorityModule(source)
+        preferences = dict(preferences or {})
 
         def prioritize():
             now = datetime.now().strftime(FORMAT)
             result = []
             for row in self._agenda.rows():
                 category = module.classify(row["due"], bool(row["done"]), now)
-                result.append({**row, "priority": category})
+                entry = {**row, "priority": category}
+                if version_two:
+                    from nina.sps.layers.experience.modules.feedback_evidence import task_reference
+
+                    entry["importance"] = module.importance(
+                        bool(preferences.get(task_reference(row["id"]), False))
+                    )
+                result.append(entry)
             order = {"due": 0, "scheduled": 1, "undated": 2, "completed": 3}
-            return sorted(result, key=lambda row: (order[row["priority"]], row["due"], row["id"]))
+            return sorted(result, key=lambda row: (
+                order[row["priority"]],
+                row["priority"] == "completed" or row.get("importance") != "high",
+                row["due"], row["id"],
+            ))
 
         self.registry.set_priority(capability)
         self._handlers["task.prioritize"] = prioritize
