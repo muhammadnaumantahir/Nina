@@ -1,4 +1,4 @@
-"""Nina-owned secret store interface (ADR-0004).
+"""Nina-owned secret store interface (see AGENTS.md).
 
 Secrets (API keys) live only in an OS-backed credential manager. Ordinary
 settings keep an opaque reference and a masked hint, never the value. If no

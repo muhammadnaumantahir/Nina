@@ -2,7 +2,7 @@
 
 ``SettingsStore`` is pure Python (no Qt). Secrets are never stored here: AI
 credentials go to the OS credential manager and only a reference and masked
-hint are kept (ADR-0004).
+hint are kept (see AGENTS.md).
 """
 from __future__ import annotations
 
