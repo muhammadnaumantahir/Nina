@@ -1,5 +1,9 @@
 """Explicit bounded dispatch for Nina's persisted task operations."""
 
+from datetime import datetime
+
+from nina.sps.layers.cognitive.modules.task_planning.agenda import FORMAT
+from nina.sps.layers.verification.modules.sandbox_validation.priority_module import PriorityModule
 from nina.sps.layers.software_dna.modules.capability_registry import TaskCapabilityRegistry
 
 
@@ -10,6 +14,7 @@ class CapabilityUnavailable(LookupError):
 class TaskDispatcher:
     def __init__(self, agenda):
         self.registry = TaskCapabilityRegistry()
+        self._agenda = agenda
         self._handlers = {
             "task.create": agenda.add,
             "task.edit": agenda.edit,
@@ -31,3 +36,27 @@ class TaskDispatcher:
         if set(arguments) != set(capability.inputs):
             raise ValueError(f"Invalid arguments for {capability_id}")
         return self._handlers[capability_id](**arguments)
+
+    def restore_priority(self, capability, source=None):
+        """Bind the approved data-only module to real task rows, or remove it."""
+        if capability is None:
+            self.registry.set_priority(None)
+            self._handlers.pop("task.prioritize", None)
+            return
+        import hashlib
+
+        if hashlib.sha256(source.encode()).hexdigest() != capability.source_sha256:
+            raise ValueError("Active capability source integrity check failed.")
+        module = PriorityModule(source)
+
+        def prioritize():
+            now = datetime.now().strftime(FORMAT)
+            result = []
+            for row in self._agenda.rows():
+                category = module.classify(row["due"], bool(row["done"]), now)
+                result.append({**row, "priority": category})
+            order = {"due": 0, "scheduled": 1, "undated": 2, "completed": 3}
+            return sorted(result, key=lambda row: (order[row["priority"]], row["due"], row["id"]))
+
+        self.registry.set_priority(capability)
+        self._handlers["task.prioritize"] = prioritize

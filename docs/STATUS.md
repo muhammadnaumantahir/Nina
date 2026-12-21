@@ -1,13 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-21 against pre-change main `8eea265` and R2 implementation.
+Last reconciled: 2026-12-21 against pre-change main `63dbab8` and R3 implementation.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. Latest code verification: 315 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
+supervised project code evolution. Latest code verification: 331 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -25,12 +25,12 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | 2 Memory | Local SQLite conversations/history, notes/preferences, opt-in other-chat user recall/pause/forget; L4 personal memory/recall, `tests/test_conversations.py`, `test_history.py`, `test_research.py`. | Real user acceptance; recall is bounded lexical, not unrestricted learned memory. |
 | 3 Vision | Image/crop, screen capture, page-scoped PDF preview/analysis through local Ollama, L4 snapshot_management/vision/documents; `tests/test_workspace.py`, `test_verify.py`. | Live screen and actual installed vision model; no built-in universal OCR. |
 | 4 Computer Control | Confirmed app/folder/HTTPS opens; reversible file copy/rename; confirmed Windows pointer/click/navigation/printable typing; L10 action_dispatch/file_operations; `tests/test_workspace.py`, `test_verify.py`. | Real Windows focus/input validation; no unrestricted computer or browser automation. |
-| 5 Productivity | Local tasks/reminders/dismiss/snooze, reviewed email draft/ICS export; L3 task_planning/agenda/exchange, `application/planner.py`, `tests/test_planner_developer.py`. | Nine registered executable task operations via L1 registry/L10 dispatcher; no live provider sync, closed-app reminder or priority capability. |
+| 5 Productivity | Local tasks/reminders/dismiss/snooze, reviewed email draft/ICS export; L3 task_planning/agenda/exchange, `application/planner.py`, `tests/test_planner_developer.py`. | Nine baseline operations; optional approved generated task priority classifies persisted task rows. No live provider sync or closed-app reminders. |
 | 6 Developer Assistant | Python diagnostics, test discovery, reviewed single-file patch/undo, Docker unittest runner, GitHub links and user-confirmed gh commit; `application/studio.py`, `tests/test_studio.py`, `test_planner_developer.py`. | Real Docker and signed-in gh validation; no generalized repository automation. |
 | 7 Skills & Plugins | Deferred by owner. | Third-party installable skills/MCP not part of current work. |
 | 8 Autonomous Agents | Deferred by owner. | Multi-agent/background autonomous execution not part of current work. |
 | 9 Knowledge | Local FTS5 and page-addressable PDF, semantic retrieval with installed local embedding model, fresh Python graph and optional Wikipedia; L4 project_knowledge/context_retrieval/code_knowledge_graph, `tests/test_research.py`, `test_code_explorer.py`. | Live model/Wikipedia relevance checks; citations are numbered checks, not guarantee of factual support. |
-| 10 Self-Programming | Supervised single/multi-module/nested Python repair/extension; bounded edit scope, same independent tests in fresh Docker baseline/candidate, retries, approval, revision history, checkpoints/recovery/export; L8 self_programming/project/scope, L9 sandbox_validation, L2 rollback_controls/project_journal; `tests/test_evolution.py`, `test_project_evolution.py`. | Live Docker/model checks. Current workflow is disposable external project evolution, not automatic growth of Nina's own runtime registry. Scoped task-gap decision and linked research ledger implemented; internal generation/activation, feedback strategy and docs sync pending. |
+| 10 Self-Programming | Supervised single/multi-module/nested Python repair/extension; bounded edit scope, same independent tests in fresh Docker baseline/candidate, retries, approval, revision history, checkpoints/recovery/export; L8 self_programming/project/scope, L9 sandbox_validation, L2 rollback_controls/project_journal; `tests/test_evolution.py`, `test_project_evolution.py`. | Live Docker/model checks. Current workflow is disposable external project evolution, not automatic growth of Nina's own runtime registry. Scoped task-gap ledger and restricted internal priority generation, verification, approval, activation/reuse/restart/revert implemented. Live model, feedback/improvement/repair and repository docs sync pending. |
 | Shared: AI gateway | Local Ollama and Colibri loopback; provider-specific or compatible cloud codecs with explicit consent, optional Ollama backup retry; low-memory context/output/model release; `application/model_selection.py`, `model_transport.py`, provider integrations, `tests/test_live_desktop.py`, `test_low_hardware.py`. | Actual target-device model performance, provider compatibility; no automatic cross-provider failover/full health monitor. |
 
 Current desktop Code Graph is interactive and read-only and shows the actual
@@ -45,9 +45,9 @@ ten layer responsibilities or all C/P criteria are implemented.
 | Order | Deliverable | Status / acceptance |
 |---|---|---|
 | R1 | Capability inventory + frozen baseline | **Implemented and automated checks passed.** L1 stable contracts (9 active task IDs), L10 checked dispatch integrated into Planner; L4 baseline store freezes actual Python/QML source, graph, manifest, registry and L9 deterministic acceptance including missing priority. See `tests/test_task_capabilities.py`. Live target capture pending. |
-| R2 | Growth decision and trusted event ledger | **Implemented and automated checks passed.** Tools → Tasks → Prioritize tasks calls L10 real dispatch; L2 scope, L6 fitness, L8 alternatives/decision, L5 durable hash-chained run events and L4 baseline link. Denied/failed requests defer with unchanged registry; no generation yet. `tests/test_task_research.py`. |
-| R3 | Governed internal capability lifecycle | **Next.** Generate in bounded staging workspace, independently test baseline/candidate, approve, activate restricted capability in Nina without restart, then reuse from active registry (including restart); reject unsafe writes, preserve stable version, rollback/evidence. |
-| R4 | Feedback, improvement and regeneration | Pending. Persist feedback/failure, evaluate evidence/strategies and decide reuse/adapt/improve/compose/create/repair/defer. Verified independent regression tests, version lineage and subsequent task behavior. |
+| R2 | Growth decision and trusted event ledger | **Implemented and automated checks passed.** Tools → Tasks → Prioritize tasks calls L10 real dispatch; L2 scope, L6 fitness, L8 alternatives/decision, L5 durable hash-chained run events and L4 baseline link. Denied/failed requests defer with unchanged registry. `tests/test_task_research.py`. |
+| R3 | Governed internal capability lifecycle | **Implemented and automated checks passed.** L8 local model prompt, L9 bounded AST interpreter and independent deadline oracle, L2 exact candidate review, atomic L5 source/registry/local STATUS delta; L10 real persisted-task classification, restore/reuse/revert. `tests/test_priority_lifecycle.py` exercises the model path with a deterministic double, not live generation. |
+| R4 | Feedback, improvement and regeneration | **Next.** Persist feedback/failure, evaluate evidence/strategies and decide reuse/adapt/improve/compose/create/repair/defer. Verified independent regression tests, version lineage and subsequent task behavior. |
 | R5 | Real historical code graph and documentation sync | Pending. Source-derived baseline/candidate/approved snapshots/diff, stable capability ownership and hashes; trusted evidence-derived STATUS patch in guarded evolution transaction, conflict/recovery tests; no unapproved Git push. |
 | R6 | Research visual workspace | Pending. Evolution Journey, Capabilities, existing Code Graph extended, Experiments & Evaluation; select event/version → why/what/when/how, lineage, diff, verification, approval, activation/reuse and linked C/P evidence. No separate Framework Overview. |
 | R7 | Six repeatable scenarios and evaluation | Pending. S1–S6 defined in README; fixed fixtures, independent oracle, conventional adaptive comparator, repeated runs, actual counts/rates, stress stability, traceability rubric, compliance evidence; demo export from real ledger. |
@@ -78,6 +78,17 @@ mechanisms, not final experimental results.
 
 ## Verification and acceptance
 
+- R3: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 331 passed, 1 Windows
+  SAPI skip, 0 failures; 16 added tests include prohibited source, failed and
+  cancelled proposal, stale approval, corruption, actual task execution, same
+  dispatcher activation, restart/reuse and revert. Independent acceptance uses
+  a bounded pure-expression interpreter (no imports, exec/eval, calls, attributes,
+  filesystem/network/process access); source and trusted oracle/interpreter hash
+  are rechecked before approval and on restore. No Docker or live model invocation
+  was performed for this lane. Qt transport is tested with a deterministic double.
+  Candidate source is a logical module stored in the ledger, not an imported
+  executable file. The local deterministic STATUS delta is reviewed and
+  recorded atomically; repository publication and graph revision diffs are R5.
 - R2: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 315 passed, 1 Windows
   SAPI skip, 0 failures; five new tests cover real gap, denial, failure, hash
   chain integrity/reopen and desktop request. The local ledger is not an
@@ -91,7 +102,7 @@ mechanisms, not final experimental results.
   This is a local disposable baseline capture, not a live S2–S4 experiment.
   SQLite immutability and digest detect ordinary corruption, not an owner with
   arbitrary local database privileges. Baseline uses no model.
-- Research delivery count: **2/8 (25%)** R milestones implemented and
+- Research delivery count: **3/8 (37.5%)** R milestones implemented and
   automated-verified; this is an unweighted count, not thesis validity or
   production readiness. Windows/live verification remains pending.
 
@@ -122,12 +133,13 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 
 | Date | Change | Verification / next |
 |---|---|---|
+| 2026-12-21 | R3: bounded local generation, independent restricted-source oracle, exact review, atomic local activation/reuse/restart and revert. | 331 passed, 1 Windows-only skip; live model and R4 pending. |
 | 2026-12-21 | R2: real priority request, scope denial, evidence-based growth decision, durable linked hash chain and task UI entry. | 315 passed, 1 Windows-only skip; R3 next. |
 | 2026-12-21 | R1: L1 task contracts/registry, L10 real task dispatch, L4 immutable baseline snapshot and L9 fixture oracle. | 310 passed, 1 Windows-only skip; explicit baseline freeze passed, R2 next. |
 | 2026-12-21 | Locked growth-centric research presentation and scenarios; consolidated product/setup, architecture/agent contract and living status into three docs; defined trusted Nina docs-sync requirement. | Docs/comment-only; link/ID checks, JSON component and graph exports, compileall and diff checks pass. Full pytest not rerun: pytest unavailable in this environment. R1 next. |
 | 2026-12-20 | `9972939`: optional local hybrid semantic retrieval, validated model inventory, bounded cache, citation dedup, readiness flag. | 304 passed, 1 Windows-only skip; live model pending. |
 | 2026-12-20 | `e1d486a`: nested packages/src layouts, scoped edits/new modules, immutable tests, persisted journal/revision export and recovery. | 294 passed, 1 Windows-only skip; live Docker/model pending. |
 
-**Handoff:** R3 next: bounded internal source generation, independent verification,
-explicit approval, persistent activation/dispatch and recovery. Keep Phase 7/8
-deferred.
+**Handoff:** R4 next: repeated bounded feedback, alternatives, independently tested
+improvement/regeneration and previous-version restoration. R5 repository docs
+publication and graph revision diff remain pending. Keep Phase 7/8 deferred.

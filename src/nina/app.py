@@ -149,7 +149,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Settings", settings)
     ctx.setContextProperty("ModelTools", ModelTools(settings, app))
     ctx.setContextProperty("Workspace", Workspace(settings, app))
-    ctx.setContextProperty("Planner", Planner(settings.dataFolder, engine))
+    ctx.setContextProperty("Planner", Planner(settings.dataFolder, engine, settings=settings))
     ctx.setContextProperty("Studio", Studio(engine))
     ctx.setContextProperty("Research", Research(settings, engine))
     ctx.setContextProperty("Evolution", Evolution(settings, engine))

@@ -197,8 +197,9 @@ Failed/rejected attempts update the local immutable run ledger, never pretend
 a capability was added. If the installed app has no authorized writable repo,
 save evidence/proposed doc diff locally for explicit review; never silently edit
 another checkout or push Git. Only an explicit reviewed publication may push.
-The docs-sync service and live capability activation are not implemented yet;
-see STATUS for priorities and acceptance.
+Scoped local task capability activation and reviewed local STATUS deltas now
+exist; trusted repository-level documentation sync remains pending. See STATUS
+for implementation limits, verification and acceptance.
 
 Keep exactly README.md, AGENTS.md and docs/STATUS.md as canonical maintained
 Markdown. Images, test fixtures, licenses and generated local runtime evidence

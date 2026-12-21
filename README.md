@@ -214,8 +214,8 @@ vision model. Hide private information before capture.
   nested packages and src/tests layouts using standard library only; new modules
   in existing editable directories, no deletion/new directory/dependency install.
   Evidence and checkpoints persist locally in plaintext; reviewed recovery and
-  export available. These workflows do **not** yet perform Nina's own live
-  capability registration or activation. Use only trusted code; tests and
+  export available. These external-project workflows are distinct from Nina's own restricted
+  task-priority capability lifecycle below. Use only trusted code; tests and
   container limits do not prove security. Keep Git backups.
 
 ## Run and verify
@@ -238,12 +238,23 @@ the absent priority operation, and stores one immutable, hash-checked Day 0
 snapshot of source, graph, manifest, active task registry and acceptance results
 in the selected local directory. Run it before an evolution trial; repeat calls
 return the original snapshot. No model or private task data is used by this
-baseline. The existing task UI dispatches nine registered baseline operations;
+baseline. The existing task UI dispatches nine registered baseline operations.
 Tools → Tasks → Prioritize tasks now performs a real registered capability
 lookup/dispatch. When the priority capability is absent, Nina records the
 witnessed gap, alternatives, decision, baseline link and unchanged active
 registry in a local append-only hash-chained research ledger. No task titles
-or private prompts are recorded, and nothing is generated or activated yet.
+or private prompts are recorded. Configure a local coding model, choose
+**Generate candidate**, inspect the exact module, independent oracle checks
+and local STATUS delta, then explicitly approve or cancel. On approval, Nina
+stores the module and registry revision atomically as local evidence and binds
+a restricted expression interpreter, without importing or executing arbitrary
+generated Python. Prioritize tasks again to classify real saved tasks as due,
+scheduled, undated or completed; the approved revision is restored after
+restart. **Revert priority** removes that active revision without deleting its
+evidence. The local reviewed STATUS delta is never an automatic Git push.
+Model-produced source is restricted to a single pure function with a bounded
+AST; this does not authorize unrestricted Python or third-party plugins.
+Live model and Windows acceptance still require verification.
 The model command requires a local
 Ollama instance. `--live` exercises trusted disposable samples, Docker, GitHub
 CLI read, Wikipedia and configured local model; `--project` exercises nested

@@ -37,13 +37,25 @@ class TaskCapabilityRegistry:
             capabilities[key] = Capability(
                 key, intent, OWNER, inputs, output, AGENDA, source_hash, CONTRACT, revision
             )
-        self._active = MappingProxyType(capabilities)
+        self._baseline = MappingProxyType(capabilities)
+        self._priority = None
 
     def resolve(self, capability_id: str) -> Capability | None:
-        return self._active.get(capability_id)
+        if capability_id == "task.prioritize":
+            return self._priority
+        return self._baseline.get(capability_id)
 
     def active(self) -> tuple[Capability, ...]:
-        return tuple(self._active.values())
+        return tuple(self._baseline.values()) + ((self._priority,) if self._priority else ())
 
     def export(self) -> list[dict]:
         return [asdict(capability) for capability in self.active()]
+
+    def set_priority(self, capability: Capability | None):
+        """Called only by the trusted lifecycle controller, never candidate code."""
+        if capability is not None and (
+            capability.capability_id != "task.prioritize"
+            or capability.origin != "generated" or capability.lifecycle != "active"
+        ):
+            raise ValueError("Invalid generated capability identity.")
+        self._priority = capability

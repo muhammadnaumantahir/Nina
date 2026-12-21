@@ -67,12 +67,15 @@ class ResearchLedger:
         with closing(sqlite3.connect(self.path)) as db:
             return self._read(db)
 
-    def append(self, kind, details, *, run_id=None):
+    def append(self, kind, details, *, run_id=None, expected_head=None):
         if not isinstance(kind, str) or not kind or not isinstance(details, dict):
             raise ValueError("Invalid research event.")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             records = self._read(db)
+            head = records[-1]["event_hash"] if records else ""
+            if expected_head is not None and expected_head != head:
+                raise ValueError("Research ledger changed; review again.")
             if run_id is not None and not any(row["run_id"] == run_id for row in records):
                 raise ValueError("Cannot link to an unknown research run.")
             envelope = {

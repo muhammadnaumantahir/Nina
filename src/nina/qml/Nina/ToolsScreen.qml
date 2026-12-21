@@ -7,7 +7,7 @@ Item {
     id: root
     objectName: "toolsScreen"
     readonly property var dataView: Workspace.view
-    Component.onDestruction: { Workspace.clear(); Research.clear() }
+    Component.onDestruction: { Workspace.clear(); Research.clear(); if (Planner.priorityResearch.busy || Planner.priorityResearch.review) Planner.cancelPriority() }
     Dialogs.FileDialog {
         id: picker
         title: "Choose a file to inspect"
@@ -49,6 +49,7 @@ Item {
             Research.clear()
             if(current==="evolution") Evolution.cancel()
             if(current==="project") ProjectEvolution.cancel()
+            if(current==="tasks" && (Planner.priorityResearch.busy || Planner.priorityResearch.review)) Planner.cancelPriority()
             Studio.invalidate()
             current = v
             scroll.contentItem.contentY = 0
@@ -184,8 +185,31 @@ Item {
                 Copy { text: Planner.error; visible: !!text; color: Theme.err }
                 RowLayout {
                     Layout.fillWidth: true
-                    AppButton { text: "Prioritize tasks"; onClicked: Planner.prioritize() }
+                    AppButton { text: "Prioritize tasks"; enabled: !Planner.priorityResearch.busy && !Planner.priorityResearch.review; onClicked: Planner.prioritize() }
+                    AppButton { text: "Generate candidate"; visible: Planner.priorityResearch.canGenerate; onClicked: Planner.generatePriority() }
+                    AppButton { text: "Cancel"; visible: Planner.priorityResearch.busy || Planner.priorityResearch.review || Planner.priorityResearch.canGenerate; onClicked: Planner.cancelPriority() }
+                    AppButton { text: "Revert priority"; visible: Planner.priorityResearch.active; onClicked: Planner.revertPriority() }
                     Copy { text: Planner.researchStatus; visible: !!text }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Planner.priorityResearch.review
+                    Copy { text: "Verified candidate source"; color: Theme.t1 }
+                    ScrollView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 140
+                        TextArea {
+                            readOnly: true
+                            text: Planner.priorityResearch.source
+                            textFormat: TextEdit.PlainText
+                            wrapMode: TextEdit.Wrap
+                            color: Theme.t1
+                            background: Rectangle { color: Theme.input; radius: 10 }
+                        }
+                    }
+                    Copy { text: "Independent checks: " + Object.keys(Planner.priorityResearch.checks).map(k => k + ": " + (Planner.priorityResearch.checks[k] ? "pass" : "fail")).join(", ") }
+                    Copy { text: "Local STATUS delta (repository not published): " + Planner.priorityResearch.statusDelta }
+                    AppButton { primary: true; text: "Approve tested priority module"; onClicked: Planner.approvePriority() }
                 }
                 Exchange { Layout.fillWidth: true }
                 Copy { text: "No saved tasks."; visible: !Planner.tasks.length }
@@ -199,7 +223,7 @@ Item {
                         radius: 12; color: Theme.s1; border.color: Theme.line1
                         RowLayout {
                             anchors.fill: parent; anchors.margins: 10
-                            Copy { id: taskTitle; text: card.modelData.title + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
+                            Copy { id: taskTitle; text: card.modelData.title + (card.modelData.priority ? " · " + card.modelData.priority : "") + (card.modelData.due ? "\n" + card.modelData.due : ""); font.strikeout: !!card.modelData.done }
                             AppButton { text:"Edit"; onClicked:{ taskPanel.editing=card.modelData.id; task.text=card.modelData.title; due.text=card.modelData.due; task.forceActiveFocus() } }
                             AppButton { text: card.modelData.done ? "Reopen" : "Done"; onClicked: Planner.change(card.modelData.id,card.modelData.done ? "reopen" : "complete") }
                             AppButton {

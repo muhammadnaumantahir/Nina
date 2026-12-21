@@ -2,6 +2,7 @@
 
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
@@ -13,13 +14,26 @@ class Planner(QObject):
     changed = Signal()
     alertChanged = Signal()
 
-    def __init__(self, folder, parent=None):
+    def __init__(self, folder, parent=None, *, settings=None):
         super().__init__(parent)
         self._alert = {}
         self._error = ""
         self._rows = []
         self._research_folder = folder
         self._research_status = ""
+        self._research = None
+        self._run_id = None
+        self._pending_review = None
+        self._generating = False
+        self._settings = settings
+        self._transport = None
+        if settings is not None:
+            from nina.application.model_transport import JsonTransport
+
+            self._transport = JsonTransport(self)
+            self._transport.done.connect(self._generated)
+            self._transport.failed.connect(lambda _: self._generation_failed())
+            settings.changed.connect(self._setting_changed)
         self.store = None
         try:
             self.store = Agenda(folder)
@@ -30,6 +44,11 @@ class Planner(QObject):
                 self.store = None
             self._error = "Cannot open local task storage."
             return
+        if folder and (Path(folder) / "research" / "research-events.sqlite3").exists():
+            try:
+                self._open_research()
+            except (OSError, ValueError, sqlite3.Error):
+                self._research_status = "Research evidence could not be restored; generated operations disabled."
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.timer.start(15000)
@@ -43,25 +62,148 @@ class Planner(QObject):
     def researchStatus(self):
         return self._research_status
 
-    @Slot()
-    def prioritize(self):
-        from pathlib import Path
-
+    def _open_research(self):
         from nina.sps.runtime.task_research import TaskResearch
 
         if not self.store or not self._research_folder:
-            self._research_status = "Persistent local task storage is required for research."
-        else:
+            raise ValueError("Persistent local task storage is required.")
+        if self._research is None:
+            self._research = TaskResearch(self.dispatcher, Path(self._research_folder) / "research")
+        return self._research
+
+    @Property("QVariantMap", notify=changed)
+    def priorityResearch(self):
+        active = self.dispatcher.registry.resolve("task.prioritize") if self.store else None
+        details = self._pending_review["event"]["details"] if self._pending_review else {}
+        return {
+            "active": bool(active),
+            "revision": active.revision_id if active else "",
+            "canGenerate": bool(self._run_id and not self._generating and not details and not active),
+            "busy": self._generating,
+            "review": bool(details),
+            "source": details.get("source", ""),
+            "checks": details.get("verification", {}).get("checks", {}),
+            "statusDelta": details.get("status_delta", ""),
+        }
+
+    @Slot()
+    def prioritize(self):
+        if self._generating or self._pending_review:
+            return
+        try:
+            research = self._open_research()
+            if self._run_id:
+                research.lifecycle.cancel(self._run_id)
+                self._run_id = None
+            event, result = research.request_priority()
+            details = event["event"]["details"]
+            if details["decision"]["operation"] == "create":
+                self._run_id = event["run_id"]
+                self._research_status = details["decision"]["reason"] + " Generate a candidate to continue."
+            elif result is not None:
+                self._rows = result
+                self._research_status = "Previously approved priority capability executed on saved tasks."
+            else:
+                self._research_status = details["decision"]["reason"]
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Could not safely record the research request."
+        self.changed.emit()
+
+    @Slot()
+    def generatePriority(self):
+        from nina.application.model_selection import desktop_chat_request, selected_model
+        from nina.sps.layers.evolution.modules.capability_creation import generation_messages
+
+        if not self.priorityResearch["canGenerate"]:
+            return
+        try:
+            if self._settings is None or self._settings.values["ai.providerId"] not in ("ollama", "colibri"):
+                raise ValueError("Select a local Ollama or Colibri coding model first.")
+            route = desktop_chat_request(self._settings, generation_messages(), task="coding")
+            self._model = selected_model(self._settings.values, "coding")
+            self._provider = route.provider
+            self._generating = True
+            self._research_status = "Generating a bounded priority module with the selected local model…"
+            self._transport.request(route.url, route.headers, route.payload, timeout_ms=120000)
+        except ValueError as error:
+            self._research_status = str(error)
+        self.changed.emit()
+
+    def _generated(self, body):
+        from nina.application.model_selection import desktop_chat_reply
+
+        if not self._generating:
+            return
+        self._generating = False
+        try:
+            answer = desktop_chat_reply(self._provider, body).strip()
+            record = self._research.lifecycle.propose(
+                self._run_id, answer, provider=self._provider, model=self._model
+            )
+            if record["event"]["kind"] == "candidate_tested":
+                self._pending_review = record
+                self._research_status = "Independent restricted-module checks passed. Review before activation."
+            else:
+                self._run_id = None
+                self._research_status = "Candidate rejected by the trusted verifier. Active logic unchanged."
+        except (ValueError, OSError, sqlite3.Error):
+            self._generation_failed()
+            return
+        self.changed.emit()
+
+    def _generation_failed(self):
+        if self._run_id and self._research:
             try:
-                research = TaskResearch(self.dispatcher, Path(self._research_folder) / "research")
-                event, _ = research.request_priority()
-                details = event["event"]["details"]
-                self._research_status = (
-                    details["decision"]["reason"] + " Run: " + event["run_id"]
-                    + ". Active tasks are unchanged."
-                )
+                self._research.lifecycle.cancel(self._run_id, "model_failed")
             except (ValueError, OSError, sqlite3.Error):
-                self._research_status = "Could not safely record the research request."
+                pass
+        self._run_id = None
+        self._generating = False
+        self._pending_review = None
+        self._research_status = "Local generation failed. Active logic unchanged."
+        self.changed.emit()
+
+    def _setting_changed(self, key):
+        if key.startswith("ai.") and (self._generating or self._pending_review):
+            self.cancelPriority()
+
+    @Slot()
+    def cancelPriority(self):
+        if self._transport:
+            self._transport.cancel()
+        try:
+            if self._run_id and self._research:
+                self._research.lifecycle.cancel(self._run_id)
+            self._research_status = "Cancelled. Active logic unchanged."
+        except (OSError, ValueError, sqlite3.Error):
+            self._research_status = "Cancelled locally; evidence could not be recorded."
+        self._run_id = self._pending_review = None
+        self._generating = False
+        self.changed.emit()
+
+    @Slot()
+    def approvePriority(self):
+        if not self._pending_review:
+            return
+        try:
+            self._research.lifecycle.approve(self._run_id, self._pending_review["event_hash"])
+            self._research_status = "Priority capability activated locally. Prioritize tasks again to exercise it."
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Activation blocked or evidence unavailable. Review again."
+        self._pending_review = self._run_id = None
+        self.changed.emit()
+
+    @Slot()
+    def revertPriority(self):
+        active = self.dispatcher.registry.resolve("task.prioritize") if self.store else None
+        if not active:
+            return
+        try:
+            self._open_research().lifecycle.revert(active.revision_id)
+            self.refresh()
+            self._research_status = "Priority revision reverted. Baseline task behavior restored."
+        except (ValueError, OSError, sqlite3.Error):
+            self._research_status = "Revert blocked; review the current active revision."
         self.changed.emit()
 
     @Property(str, notify=changed)

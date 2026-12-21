@@ -8,6 +8,7 @@ from nina.sps.layers.experience.modules.execution_traces import ResearchLedger
 from nina.sps.layers.governance.modules.policy_management import RESEARCH_CAPABILITY, research_scope
 from nina.sps.layers.knowledge.modules.snapshot_management.baseline import BaselineStore
 from nina.sps.layers.meta_learning.modules.capability_evaluation import evaluate_dispatch
+from nina.sps.runtime.priority_lifecycle import PriorityLifecycle
 
 
 class TaskResearch:
@@ -15,11 +16,14 @@ class TaskResearch:
         self.dispatcher = dispatcher
         self.baseline = BaselineStore(folder)
         self.ledger = ResearchLedger(folder)
+        self.lifecycle = PriorityLifecycle(dispatcher, self.ledger)
+        self.lifecycle.restore()
 
     def request_priority(self):
         return self.request(RESEARCH_CAPABILITY)
 
     def request(self, capability_id):
+        self.lifecycle.restore()
         permitted = research_scope(capability_id)
         # No private prompts/task titles/IDs in evidence. The allowed goal is
         # a fixed intent; all other requests are recorded as out of scope.
@@ -75,6 +79,7 @@ class TaskResearch:
             "layer_trace": trace,
             "model": {"provider": None, "model": None},
             "approval": "not_requested" if permitted else "denied",
+            "observed_reuse": bool(outcome == "completed" and active),
             "verification": {"baseline_suite": snapshot["verification"]["suite"],
                              "baseline_checks": snapshot["verification"]["checks"],
                              "candidate": "not_generated"},
