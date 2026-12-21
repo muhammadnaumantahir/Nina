@@ -18,6 +18,8 @@ class Planner(QObject):
         self._alert = {}
         self._error = ""
         self._rows = []
+        self._research_folder = folder
+        self._research_status = ""
         self.store = None
         try:
             self.store = Agenda(folder)
@@ -36,6 +38,31 @@ class Planner(QObject):
     @Property("QVariantList", notify=changed)
     def tasks(self):
         return self._rows
+
+    @Property(str, notify=changed)
+    def researchStatus(self):
+        return self._research_status
+
+    @Slot()
+    def prioritize(self):
+        from pathlib import Path
+
+        from nina.sps.runtime.task_research import TaskResearch
+
+        if not self.store or not self._research_folder:
+            self._research_status = "Persistent local task storage is required for research."
+        else:
+            try:
+                research = TaskResearch(self.dispatcher, Path(self._research_folder) / "research")
+                event, _ = research.request_priority()
+                details = event["event"]["details"]
+                self._research_status = (
+                    details["decision"]["reason"] + " Run: " + event["run_id"]
+                    + ". Active tasks are unchanged."
+                )
+            except (ValueError, OSError, sqlite3.Error):
+                self._research_status = "Could not safely record the research request."
+        self.changed.emit()
 
     @Property(str, notify=changed)
     def error(self):

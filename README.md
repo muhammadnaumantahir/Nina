@@ -239,7 +239,11 @@ snapshot of source, graph, manifest, active task registry and acceptance results
 in the selected local directory. Run it before an evolution trial; repeat calls
 return the original snapshot. No model or private task data is used by this
 baseline. The existing task UI dispatches nine registered baseline operations;
-this is not yet live generated capability activation.
+Tools → Tasks → Prioritize tasks now performs a real registered capability
+lookup/dispatch. When the priority capability is absent, Nina records the
+witnessed gap, alternatives, decision, baseline link and unchanged active
+registry in a local append-only hash-chained research ledger. No task titles
+or private prompts are recorded, and nothing is generated or activated yet.
 The model command requires a local
 Ollama instance. `--live` exercises trusted disposable samples, Docker, GitHub
 CLI read, Wikipedia and configured local model; `--project` exercises nested

@@ -182,6 +182,11 @@ Item {
                 }
                 AppButton { visible:!!taskPanel.editing; text:"Cancel edit"; onClicked:{ taskPanel.editing=""; task.clear(); due.clear() } }
                 Copy { text: Planner.error; visible: !!text; color: Theme.err }
+                RowLayout {
+                    Layout.fillWidth: true
+                    AppButton { text: "Prioritize tasks"; onClicked: Planner.prioritize() }
+                    Copy { text: Planner.researchStatus; visible: !!text }
+                }
                 Exchange { Layout.fillWidth: true }
                 Copy { text: "No saved tasks."; visible: !Planner.tasks.length }
                 Repeater {
