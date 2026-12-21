@@ -48,7 +48,7 @@ Rectangle {
             text: "THESIS TOOLS"; color: Theme.t4
             font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
         }
-        NavItem { Layout.fillWidth: true; icon: "graph"; label: "Code Graph"; compact: root.compact; selected: root.page === "graph"; onClicked: root.navigate("graph") }
+        NavItem { Layout.fillWidth: true; icon: "graph"; label: "SPS Research"; compact: root.compact; selected: root.page === "spsResearch"; onClicked: root.navigate("spsResearch") }
         Item { Layout.preferredHeight: 14 }
         Text {
             visible: !root.compact

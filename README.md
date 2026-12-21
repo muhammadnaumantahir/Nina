@@ -78,7 +78,12 @@ summary and progressively disclose code, trace and raw validation evidence.
 Suggested UI walkthrough: select baseline → select growth event → inspect
 Why/What/When/How → view component delta → examine verification and governance →
 demonstrate the new capability on another request → compare experimental results.
-The earlier dashboard image is a design concept, not evidence of implementation.
+Open **SPS Research** in the desktop sidebar. The four destinations now render
+actual locally captured baseline, lifecycle events, registry revisions,
+historical graph and source deltas. Refresh after task research actions.
+Experiments & Evaluation is empty until actual scenario results are recorded;
+R7 adds the repeatable runner and measured summaries. The earlier dashboard
+image is a design concept, not evidence of implementation.
 
 ### Research scenarios and evaluation
 

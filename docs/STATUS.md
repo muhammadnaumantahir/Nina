@@ -1,13 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-21 against pre-change main `e68570c` and R5 implementation.
+Last reconciled: 2026-12-21 against pre-change main `33dcfc5` and R6 implementation.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. Latest code verification: 342 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
+supervised project code evolution. Latest code verification: 344 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -34,7 +34,7 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | Shared: AI gateway | Local Ollama and Colibri loopback; provider-specific or compatible cloud codecs with explicit consent, optional Ollama backup retry; low-memory context/output/model release; `application/model_selection.py`, `model_transport.py`, provider integrations, `tests/test_live_desktop.py`, `test_low_hardware.py`. | Actual target-device model performance, provider compatibility; no automatic cross-provider failover/full health monitor. |
 
 Current desktop Code Graph is interactive and read-only and shows the actual
-nested SPS tree, symbols and Python import relationships. Immutable baseline, candidate, activation and rollback source/graph/registry snapshots and deltas are implemented; historical UI and evolution overlay remain pending. Current supervised
+nested SPS tree, symbols and Python import relationships. Immutable baseline, candidate, activation and rollback source/graph/registry snapshots and deltas are implemented; historical UI and evolution overlays are available in SPS Research. Current supervised
 journal has per-revision file/byte deltas and report export, not the complete
 research event/experiment ledger; the separate internal task ledger now records real gap, denial and failure decisions. Existing folders do not establish that all
 ten layer responsibilities or all C/P criteria are implemented.
@@ -48,8 +48,8 @@ ten layer responsibilities or all C/P criteria are implemented.
 | R3 | Governed internal capability lifecycle | **Implemented and automated checks passed.** L8 local model prompt, L9 bounded AST interpreter and independent deadline oracle, L2 exact candidate review, atomic L5 source/registry/local STATUS delta; L10 real persisted-task classification, restore/reuse/revert. `tests/test_priority_lifecycle.py` exercises the model path with a deterministic double, not live generation. |
 | R4 | Feedback, improvement and regeneration | **Implemented and automated checks passed for locked task case.** L5 distinct hashed task feedback; L6 compares alternatives, L8 improvement/repair prompts; L9 v2 independent importance plus v1 regression, isolated fault witness, scope and stable revision preservation. Real task ordering and previous version restore tested in `tests/test_priority_learning.py`; model double only. |
 | R5 | Real historical code graph and documentation sync | **Implemented and automated checks passed for local research transaction.** L4 revision capture/materialization, source/manifest/module/symbol/dependency comparisons, source diff, trusted deterministic STATUS patch with exact review and conflict gate; L5 atomic ledger stores snapshots/source/registry/patch; rollback preview and checkpoint restoration. No automatic repository writes/push; publication remains separate and explicit. `tests/test_research_snapshots.py`. |
-| R6 | Research visual workspace | **Next.** Evolution Journey, Capabilities, existing Code Graph extended, Experiments & Evaluation; select event/version → why/what/when/how, lineage, diff, verification, approval, activation/reuse and linked C/P evidence. No separate Framework Overview. |
-| R7 | Six repeatable scenarios and evaluation | Pending. S1–S6 defined in README; fixed fixtures, independent oracle, conventional adaptive comparator, repeated runs, actual counts/rates, stress stability, traceability rubric, compliance evidence; demo export from real ledger. |
+| R6 | Research visual workspace | **Implemented and automated checks passed.** Native Evolution Journey, searchable Capabilities, reused interactive Code Graph with before/after statuses and source diff, Experiments & Evaluation with honest empty state; actual event detail, lineage, verification, approval, activation/reuse and contextual C/P evidence. `tests/test_research_dashboard.py`. Measured experiment summaries are R7. |
+| R7 | Six repeatable scenarios and evaluation | **Next.** S1–S6 defined in README; fixed fixtures, independent oracle, conventional adaptive comparator, repeated runs, actual counts/rates, stress stability, traceability rubric, compliance evidence; demo export from real ledger. |
 | R8 | Target-machine and defense acceptance | Pending. End-to-end live Windows, model, Docker, voice and demo validation; present baseline vs evolved source, active behavior, rejection/recovery and measured limitations. |
 
 Order is a dependency guide, not eight additional product phases. Implement
@@ -76,6 +76,13 @@ mechanisms, not final experimental results.
 | P07 (preservation) | Durable snapshots, reviewed recovery and rollback. | Validate denied/failed internal promotion, atomic consistency, docs sync and stable restoration in actual runtime. |
 
 ## Verification and acceptance
+
+- R6: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 344 passed, 1 Windows
+  SAPI skip, 0 failures. Actual frozen baseline and candidate/activation ledger
+  project into four native QML destinations; read-only catalogue filters,
+  graph before/after and source diff are checked. All four screens rendered
+  offscreen without QML warnings. No live Windows rendering or experiment data
+  claimed.
 
 - R5: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 342 passed, 1 Windows
   SAPI skip, 0 failures; three new tests verify actual graph/source added and
@@ -119,7 +126,7 @@ mechanisms, not final experimental results.
   This is a local disposable baseline capture, not a live S2–S4 experiment.
   SQLite immutability and digest detect ordinary corruption, not an owner with
   arbitrary local database privileges. Baseline uses no model.
-- Research delivery count: **5/8 (62.5%)** R milestones implemented and
+- Research delivery count: **6/8 (75%)** R milestones implemented and
   automated-verified; this is an unweighted count, not thesis validity or
   production readiness. Windows/live verification remains pending.
 
@@ -150,6 +157,7 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 
 | Date | Change | Verification / next |
 |---|---|---|
+| 2026-12-21 | R6: native read-only evolution timeline, capability catalogue, actual historical graph/source comparison and experiment destination. | 344 passed, 1 Windows-only skip; R7 next. |
 | 2026-12-21 | R5: actual revision source/graph/registry snapshots, computed component/symbol/import diffs and exact reviewed STATUS patch transaction; rollback review. | 342 passed, 1 Windows-only skip; R6 next. |
 | 2026-12-21 | R4: feedback-derived strategy selection, importance contract extension with regression, isolated fault/repair, version lineage and rollback. | 339 passed, 1 Windows-only skip; R5 next. |
 | 2026-12-21 | R3: bounded local generation, independent restricted-source oracle, exact review, atomic local activation/reuse/restart and revert. | 331 passed, 1 Windows-only skip; live model and R4 pending. |
@@ -159,6 +167,6 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 | 2026-12-20 | `9972939`: optional local hybrid semantic retrieval, validated model inventory, bounded cache, citation dedup, readiness flag. | 304 passed, 1 Windows-only skip; live model pending. |
 | 2026-12-20 | `e1d486a`: nested packages/src layouts, scoped edits/new modules, immutable tests, persisted journal/revision export and recovery. | 294 passed, 1 Windows-only skip; live Docker/model pending. |
 
-**Handoff:** R6 next: native read-only research dashboard with the four locked
-destinations and actual historical event/capability/snapshot evidence; reuse
-the current Code Graph. Keep Phase 7/8 deferred.
+**Handoff:** R7 next: implement S1–S6 paired scenario runner, measured evaluation
+and local evidence export; distinguish fixture/model-double evidence from live
+model experiments. Keep Phase 7/8 deferred.

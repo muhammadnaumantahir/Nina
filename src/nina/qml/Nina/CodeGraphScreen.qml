@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 Item {
     id: root
-    property bool treeMode: true
+    property bool treeMode: !CodeGraph.revisionLabel
     property bool inspecting: false
 
     function inspectModule(key) {
@@ -54,14 +54,15 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Heading { text: "Code Graph"; font.pixelSize: 28 }
+                    Heading { text: CodeGraph.revisionLabel ? "Retained Code Graph" : "Code Graph"; font.pixelSize: 28 }
                     Caption {
                         Layout.fillWidth: true
                         text: CodeGraph.moduleCount + " modules  •  " + CodeGraph.edgeCount
-                              + " internal dependencies  •  " + CodeGraph.issueCount + " parse issues"
+                              + " internal dependencies  •  " + CodeGraph.issueCount + " parse issues" + (CodeGraph.revisionLabel ? " · " + CodeGraph.revisionLabel.slice(0,12) : "")
                     }
                 }
                 AppButton {
+                    visible: !CodeGraph.revisionLabel
                     text: root.treeMode ? "All files" : "SPS tree"
                     onClicked: {
                         root.treeMode = !root.treeMode
@@ -69,7 +70,7 @@ Item {
                         filter.clear()
                     }
                 }
-                AppButton { text: "Refresh index"; onClicked: CodeGraph.refresh() }
+                AppButton { visible: !CodeGraph.revisionLabel; text: "Refresh index"; onClicked: CodeGraph.refresh() }
             }
         }
 
@@ -115,7 +116,7 @@ Item {
                             id: moduleButton
                             required property string modelData
                             width: ListView.view.width
-                            text: modelData
+                            text: (CodeGraph.moduleStatuses[modelData] && CodeGraph.moduleStatuses[modelData] !== "unchanged" ? "[" + CodeGraph.moduleStatuses[modelData] + "] " : "") + modelData
                             highlighted: root.details.name === modelData
                             Accessible.name: "Inspect " + modelData
                             onClicked: root.inspectModule(modelData)
@@ -174,6 +175,7 @@ Item {
                                 width: parent.width
                                 text: root.details.description || ""
                             }
+                            Caption { visible: !!root.details.changeStatus; text: "Change: " + (root.details.changeStatus || ""); color: Theme.cyan }
                             Heading { text: "Depends on" }
                             Caption { visible: !root.details.uses || root.details.uses.length === 0; text: "No internal imports found." }
                             Repeater {

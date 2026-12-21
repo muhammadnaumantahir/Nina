@@ -3,6 +3,7 @@
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from nina.sps.layers.knowledge.modules.code_knowledge_graph.indexing import index_python_package
+from nina.sps.layers.knowledge.modules.code_knowledge_graph.models import ModuleNode
 
 
 def hierarchy():
@@ -44,6 +45,32 @@ class CodeGraphViewModel(QObject):
         self._edges = 0
         self._issues = 0
         self._details = {}
+        self._revision_label = ""
+        self._statuses = {}
+
+    @Property(str, notify=changed)
+    def revisionLabel(self):
+        return self._revision_label
+
+    @Property("QVariantMap", notify=changed)
+    def moduleStatuses(self):
+        return self._statuses
+
+    def load_snapshot(self, graph, statuses, snapshot_id):
+        self._revision_label = snapshot_id
+        self._statuses = statuses
+        self._nodes = {
+            row["name"]: ModuleNode(row["name"], row["path"], tuple(row["symbols"]))
+            for row in graph["modules"]
+        }
+        self._incoming, self._outgoing = {}, {}
+        for edge in graph["dependencies"]:
+            self._incoming.setdefault(edge["target"], []).append(edge["source"])
+            self._outgoing.setdefault(edge["source"], []).append(edge["target"])
+        self._edges, self._issues = len(graph["dependencies"]), len(graph["issues"])
+        self.changed.emit()
+        self.inspect(next((n for n, status in statuses.items()
+                           if status != "unchanged" and n in self._nodes), next(iter(self._nodes), "")))
 
     @Property("QStringList", notify=changed)
     def modules(self):
@@ -124,6 +151,8 @@ class CodeGraphViewModel(QObject):
 
     @Slot()
     def refresh(self):
+        self._revision_label = ""
+        self._statuses = {}
         previous = self._details.get("name", "")
         graph = index_python_package(self._package)
         self._nodes = {node.name: node for node in graph.modules}
@@ -146,6 +175,7 @@ class CodeGraphViewModel(QObject):
             {
                 **self._tree.get(name, {}),
                 "name": name,
+                "changeStatus": self._statuses.get(name, ""),
                 "path": node.path,
                 "symbols": list(node.symbols),
                 "uses": self._outgoing.get(name, []),

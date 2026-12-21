@@ -41,7 +41,7 @@ ApplicationWindow {
     }
     readonly property bool compact: width < 1280
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Chat", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", settings: "Settings" })
+    readonly property var titles: ({ home: "Chat", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", spsResearch: "SPS Research", settings: "Settings" })
 
     Component.onCompleted: {
         draftConversationId = Conversations.currentId
@@ -70,7 +70,7 @@ ApplicationWindow {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -108,7 +108,11 @@ ApplicationWindow {
     }
     Component {
         id: graphComp
-        CodeGraphScreen {}
+        CodeGraphScreen { Component.onCompleted: CodeGraph.refresh() }
+    }
+    Component {
+        id: spsResearchComp
+        ResearchDashboard {}
     }
     Component {
         id: settingsComp
