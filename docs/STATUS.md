@@ -1,16 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-21 against main `997293973a913ab38f4d334e5ac7468f9106a679`
-(semantic retrieval and readiness check). This consolidation locks the research
-presentation concept; it does not claim new runtime research functionality.
+Last reconciled: 2026-12-21 against pre-change main `9c9d710` and R1 implementation.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. Latest code validation before this
-documentation change: 304 passed, 1 skipped (Windows SAPI), 0 test failures.
+supervised project code evolution. Latest code verification: 310 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -19,7 +16,7 @@ that estimate as a claim that the new thesis demonstration is complete.
 
 Implemented means code and relevant automated tests are present, not that live
 integration or thesis evaluation is complete. Product capability labels here
-are an engineering inventory, **not** a yet-to-be-built active runtime registry.
+are an engineering inventory; the scoped active task registry is separate.
 Phase IDs are delivery phases, not SPS layer numbers.
 
 | Phase | Current capability and evidence location | Remaining / limitation |
@@ -28,7 +25,7 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | 2 Memory | Local SQLite conversations/history, notes/preferences, opt-in other-chat user recall/pause/forget; L4 personal memory/recall, `tests/test_conversations.py`, `test_history.py`, `test_research.py`. | Real user acceptance; recall is bounded lexical, not unrestricted learned memory. |
 | 3 Vision | Image/crop, screen capture, page-scoped PDF preview/analysis through local Ollama, L4 snapshot_management/vision/documents; `tests/test_workspace.py`, `test_verify.py`. | Live screen and actual installed vision model; no built-in universal OCR. |
 | 4 Computer Control | Confirmed app/folder/HTTPS opens; reversible file copy/rename; confirmed Windows pointer/click/navigation/printable typing; L10 action_dispatch/file_operations; `tests/test_workspace.py`, `test_verify.py`. | Real Windows focus/input validation; no unrestricted computer or browser automation. |
-| 5 Productivity | Local tasks/reminders/dismiss/snooze, reviewed email draft/ICS export; L3 task_planning/agenda/exchange, `application/planner.py`, `tests/test_planner_developer.py`. | No live mail/calendar sync or reminders while closed; research task priority capability not present. |
+| 5 Productivity | Local tasks/reminders/dismiss/snooze, reviewed email draft/ICS export; L3 task_planning/agenda/exchange, `application/planner.py`, `tests/test_planner_developer.py`. | Nine registered executable task operations via L1 registry/L10 dispatcher; no live provider sync, closed-app reminder or priority capability. |
 | 6 Developer Assistant | Python diagnostics, test discovery, reviewed single-file patch/undo, Docker unittest runner, GitHub links and user-confirmed gh commit; `application/studio.py`, `tests/test_studio.py`, `test_planner_developer.py`. | Real Docker and signed-in gh validation; no generalized repository automation. |
 | 7 Skills & Plugins | Deferred by owner. | Third-party installable skills/MCP not part of current work. |
 | 8 Autonomous Agents | Deferred by owner. | Multi-agent/background autonomous execution not part of current work. |
@@ -37,8 +34,8 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | Shared: AI gateway | Local Ollama and Colibri loopback; provider-specific or compatible cloud codecs with explicit consent, optional Ollama backup retry; low-memory context/output/model release; `application/model_selection.py`, `model_transport.py`, provider integrations, `tests/test_live_desktop.py`, `test_low_hardware.py`. | Actual target-device model performance, provider compatibility; no automatic cross-provider failover/full health monitor. |
 
 Current desktop Code Graph is interactive and read-only and shows the actual
-nested SPS tree, symbols and Python import relationships. Historical snapshots,
-active capability lineage and evolution overlay are pending. Current supervised
+nested SPS tree, symbols and Python import relationships. A local immutable baseline source/graph/registry snapshot is implemented; revision
+lineage, historical UI and evolution overlay are pending. Current supervised
 journal has per-revision file/byte deltas and report export, not the complete
 research event/experiment ledger. Existing folders do not establish that all
 ten layer responsibilities or all C/P criteria are implemented.
@@ -47,8 +44,8 @@ ten layer responsibilities or all C/P criteria are implemented.
 
 | Order | Deliverable | Status / acceptance |
 |---|---|---|
-| R1 | Capability inventory + frozen baseline | **Next.** Define stable executable contracts and authoritative active registry for bounded Nina Task Management. Freeze actual baseline code/graph/registry and deterministic task fixtures; prove baseline has no priority capability. |
-| R2 | Growth decision and trusted event ledger | Pending. Real unsupported request to bounded dispatcher yields witnessed gap, fitness and why/what/when/how, alternatives and layer trace; immutable linked records including denied/failed attempts. No LLM answer counts as execution. |
+| R1 | Capability inventory + frozen baseline | **Implemented and automated checks passed.** L1 stable contracts (9 active task IDs), L10 checked dispatch integrated into Planner; L4 baseline store freezes actual Python/QML source, graph, manifest, registry and L9 deterministic acceptance including missing priority. See `tests/test_task_capabilities.py`. Live target capture pending. |
+| R2 | Growth decision and trusted event ledger | **Next.** Real unsupported request to bounded dispatcher yields witnessed gap, fitness and why/what/when/how, alternatives and layer trace; immutable linked records including denied/failed attempts. No LLM answer counts as execution. |
 | R3 | Governed internal capability lifecycle | Pending. Generate in bounded staging workspace, independently test baseline/candidate, approve, activate restricted capability in Nina without restart, then reuse from active registry (including restart); reject unsafe writes, preserve stable version, rollback/evidence. |
 | R4 | Feedback, improvement and regeneration | Pending. Persist feedback/failure, evaluate evidence/strategies and decide reuse/adapt/improve/compose/create/repair/defer. Verified independent regression tests, version lineage and subsequent task behavior. |
 | R5 | Real historical code graph and documentation sync | Pending. Source-derived baseline/candidate/approved snapshots/diff, stable capability ownership and hashes; trusted evidence-derived STATUS patch in guarded evolution transaction, conflict/recovery tests; no unapproved Git push. |
@@ -81,6 +78,19 @@ mechanisms, not final experimental results.
 
 ## Verification and acceptance
 
+- R1: `QT_QPA_PLATFORM=offscreen python -m pytest -q`: 310 passed, 1 Windows SAPI
+  skip; six new focused tests pass. `python -m nina.sps freeze-baseline /tmp/nina-r1-final`
+  recorded 266 Python/QML source files, 226 graph modules, 9 active capabilities
+  and 10 passing acceptance checks, including absent priority and restart
+  persistence; snapshot ID `6487634058a3c82504842240fccfd5e40abd74a4260d3cfa3f443af411cfe83d`.
+  This is a local disposable baseline capture, not a live S2–S4 experiment.
+  SQLite immutability and digest detect ordinary corruption, not an owner with
+  arbitrary local database privileges. Baseline uses no model.
+- Research delivery count: **1/8 (12.5%)** R milestones implemented and
+  automated-verified; this is an unweighted count, not thesis validity or
+  production readiness. Windows/live verification remains pending.
+
+
 - Prior verified source: `9972939`; full suite `QT_QPA_PLATFORM=offscreen python -m pytest -q`:
   304 passed, 1 Windows SAPI skip, 0 failures (Linux/offscreen, mostly deterministic
   doubles; pytest dependency deprecation warning). Does not validate target
@@ -107,11 +117,11 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 
 | Date | Change | Verification / next |
 |---|---|---|
+| 2026-12-21 | R1: L1 task contracts/registry, L10 real task dispatch, L4 immutable baseline snapshot and L9 fixture oracle. | 310 passed, 1 Windows-only skip; explicit baseline freeze passed, R2 next. |
 | 2026-12-21 | Locked growth-centric research presentation and scenarios; consolidated product/setup, architecture/agent contract and living status into three docs; defined trusted Nina docs-sync requirement. | Docs/comment-only; link/ID checks, JSON component and graph exports, compileall and diff checks pass. Full pytest not rerun: pytest unavailable in this environment. R1 next. |
 | 2026-12-20 | `9972939`: optional local hybrid semantic retrieval, validated model inventory, bounded cache, citation dedup, readiness flag. | 304 passed, 1 Windows-only skip; live model pending. |
 | 2026-12-20 | `e1d486a`: nested packages/src layouts, scoped edits/new modules, immutable tests, persisted journal/revision export and recovery. | 294 passed, 1 Windows-only skip; live Docker/model pending. |
 
-**Handoff:** Begin the next coding session at R1. Before any edit read all three
-documents/current Git; implement actual registry and frozen baseline with tests,
-not another design document. Update this inventory/log after completing the
-slice. Continue R2–R8 in order of dependencies; keep Phase 7/8 deferred.
+**Handoff:** R2 next: record witnessed gaps, explicit growth decisions and durable
+linked event evidence from the task dispatcher; preserve the R1 baseline. Keep
+Phase 7/8 deferred.

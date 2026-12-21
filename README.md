@@ -224,13 +224,23 @@ vision model. Hide private information before capture.
 python -m pytest
 python -m nina.sps components
 python -m nina.sps code-graph
+python -m nina.sps capabilities
+python -m nina.sps freeze-baseline .nina-data/research
 python -m nina.model_gateway models
 python -m nina.verify
 python -m nina.verify --live --project --embedding-model embeddinggemma
 python -m nina.verify --voice
 ```
 
-The first SPS commands output read-only JSON; the model command requires a local
+The component, graph and capability commands output read-only JSON. The explicit
+`freeze-baseline` command runs the trusted disposable task fixture, including
+the absent priority operation, and stores one immutable, hash-checked Day 0
+snapshot of source, graph, manifest, active task registry and acceptance results
+in the selected local directory. Run it before an evolution trial; repeat calls
+return the original snapshot. No model or private task data is used by this
+baseline. The existing task UI dispatches nine registered baseline operations;
+this is not yet live generated capability activation.
+The model command requires a local
 Ollama instance. `--live` exercises trusted disposable samples, Docker, GitHub
 CLI read, Wikipedia and configured local model; `--project` exercises nested
 project repair/recovery; `--embedding-model` tests synthetic semantic retrieval;

@@ -1,4 +1,4 @@
-"""Read-only architecture and static graph commands."""
+"""Architecture, static graph and explicit research baseline commands."""
 
 import argparse
 import json
@@ -21,11 +21,30 @@ def main() -> int:
         default=Path(__file__).resolve().parents[1],
         help="Python package directory (defaults to Nina's own package).",
     )
+    baseline = commands.add_parser("freeze-baseline", help="Freeze a disposable task baseline locally.")
+    baseline.add_argument("folder", type=Path, help="Local research evidence directory.")
+    commands.add_parser("capabilities", help="Export the active baseline task registry.")
     args = parser.parse_args()
     if args.command == "components":
         result = {
             "architecture_version": SPS_ARCHITECTURE_VERSION,
             "components": [asdict(layer) for layer in SPS_LAYERS],
+        }
+    elif args.command == "capabilities":
+        from .layers.software_dna.modules.capability_registry import TaskCapabilityRegistry
+
+        result = TaskCapabilityRegistry().export()
+    elif args.command == "freeze-baseline":
+        from .layers.knowledge.modules.snapshot_management.baseline import BaselineStore
+
+        snapshot = BaselineStore(args.folder).freeze()
+        result = {
+            "snapshot_id": snapshot["snapshot_id"],
+            "captured_at": snapshot["captured_at"],
+            "source_files": len(snapshot["source"]),
+            "graph_modules": len(snapshot["graph"]["modules"]),
+            "active_capabilities": len(snapshot["registry"]),
+            "verification": snapshot["verification"],
         }
     else:
         try:

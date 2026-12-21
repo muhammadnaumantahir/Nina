@@ -6,6 +6,7 @@ from datetime import datetime
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 from nina.sps.layers.cognitive.modules.task_planning.agenda import Agenda
+from nina.sps.layers.execution.modules.action_dispatch import TaskDispatcher
 
 
 class Planner(QObject):
@@ -20,7 +21,11 @@ class Planner(QObject):
         self.store = None
         try:
             self.store = Agenda(folder)
+            self.dispatcher = TaskDispatcher(self.store)
         except (OSError, sqlite3.Error):
+            if self.store is not None:
+                self.store.db.close()
+                self.store = None
             self._error = "Cannot open local task storage."
             return
         self.timer = QTimer(self)
@@ -42,7 +47,7 @@ class Planner(QObject):
 
     def poll(self):
         try:
-            row = self.store.next_alert(datetime.now())
+            row = self.dispatcher.dispatch("task.reminder", now=datetime.now())
         except sqlite3.Error:
             self._error = "Cannot check reminders."
             self.changed.emit()
@@ -53,7 +58,7 @@ class Planner(QObject):
 
     def refresh(self):
         try:
-            self._rows = self.store.rows()
+            self._rows = self.dispatcher.dispatch("task.list")
             self._error = ""
             self.poll()
         except sqlite3.Error:
@@ -65,7 +70,7 @@ class Planner(QObject):
         if not self.store:
             return False
         try:
-            self.store.add(title, due)
+            self.dispatcher.dispatch("task.create", title=title, due=due)
         except (ValueError, sqlite3.Error) as error:
             self._error = str(error)
             self.changed.emit()
@@ -78,7 +83,7 @@ class Planner(QObject):
         if not self.store:
             return False
         try:
-            self.store.edit(key, title, due)
+            self.dispatcher.dispatch("task.edit", key=key, title=title, due=due)
         except (ValueError, sqlite3.Error) as error:
             self._error = str(error)
             self.changed.emit()
@@ -91,9 +96,9 @@ class Planner(QObject):
         if self.store and action in {"complete", "reopen", "dismiss", "remove", "snooze"}:
             try:
                 if action == "snooze":
-                    self.store.snooze(key, datetime.now())
+                    self.dispatcher.dispatch("task.snooze", key=key, now=datetime.now())
                 else:
-                    self.store.change(key, action)
+                    self.dispatcher.dispatch(f"task.{action}", key=key)
             except sqlite3.Error:
                 self._error = "Could not update this task."
                 self.changed.emit()
