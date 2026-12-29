@@ -13,6 +13,12 @@ from urllib.parse import urlsplit
 
 CLOUD_PROVIDER_BASE_URLS = MappingProxyType(
     {
+        "cerebras": "https://api.cerebras.ai/v1",
+        "zai": "https://api.z.ai/api/paas/v4",
+        "nvidia": "https://integrate.api.nvidia.com/v1",
+        "cohere": "https://api.cohere.ai/compatibility/v1",
+        "huggingface": "https://router.huggingface.co/v1",
+        "freellmapi": "http://127.0.0.1:3001/v1",
         "openai": "https://api.openai.com/v1",
         "groq": "https://api.groq.com/openai/v1",
         "openrouter": "https://openrouter.ai/api/v1",
@@ -97,8 +103,15 @@ def _clean_messages(messages: list[dict[str, str]]) -> list[dict[str, str]]:
 def cloud_request(
     provider_id: str, endpoint: str, model: str, key: str, messages: list[dict[str, str]]
 ) -> tuple[str, dict[str, str], dict]:
-    """Return the HTTPS URL, headers and JSON body for one configured text-chat request."""
-    base = _base_for(provider_id, endpoint)
+    """Return the URL, headers and JSON body for one configured text-chat request."""
+    if provider_id == "cloudflare":
+        account, separator, token = key.partition(":")
+        if endpoint or not separator or not re.fullmatch(r"[a-fA-F0-9]{32}", account) or not token:
+            raise ValueError("Enter a Cloudflare key as account_id:token.")
+        base = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
+        key = token
+    else:
+        base = _base_for(provider_id, endpoint)
     if (provider_id != _CUSTOM_PROVIDER and not key) or any(not (33 <= ord(c) <= 126) for c in key):
         raise ValueError("Enter a valid API key for the selected provider.")
     model = model.strip()
@@ -168,7 +181,7 @@ def cloud_reply(provider_id: str, value: dict) -> str:
     elif provider_id == "google_gemini":
         content = _first_item(value.get("candidates")).get("content")
         text = _text_parts(content.get("parts"), gemini=True) if isinstance(content, dict) else ""
-    elif provider_id in CLOUD_PROVIDER_BASE_URLS or provider_id == _CUSTOM_PROVIDER:
+    elif provider_id in CLOUD_PROVIDER_BASE_URLS or provider_id in {_CUSTOM_PROVIDER, "cloudflare"}:
         message = _first_item(value.get("choices")).get("message")
         content = message.get("content") if isinstance(message, dict) else None
         text = content if isinstance(content, str) else _text_parts(content)

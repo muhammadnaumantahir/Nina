@@ -5,7 +5,10 @@ import re
 from nina.core.demo import DemoProvider
 from nina.core.interfaces import AIProvider
 from nina.sps.layers.knowledge.modules.context_retrieval.personal_memory.recall import recall
+from nina.sps.layers.software_dna.modules.system_identity import IDENTITY, answer_identity
 
+from .cloud_auto import CloudAutoSession
+from .gemini_auto import GeminiAutoSession
 from .model_selection import desktop_chat_reply, desktop_chat_request
 from .model_transport import JsonTransport
 
@@ -45,8 +48,6 @@ def quick_reply(text):
     phrase = " ".join(text.casefold().strip(" ؟?۔.!،,").split())
     if phrase in {"hi", "hello", "hello nina", "hi nina"}:
         return "Hi, I'm Nina. How can I help?"
-    if phrase in {"what's your name", "what is your name", "who are you"}:
-        return "I'm Nina, your desktop assistant."
     if phrase in {"السلام علیکم", "اسلام علیکم", "assalam alaikum", "salam", "سلام"}:
         return "وعلیکم السلام۔ میں آپ کی کیا مدد کر سکتی ہوں؟"
     if phrase in {"آپ کا نام کیا ہے", "تمہارا نام کیا ہے", "aap ka naam kya hai"}:
@@ -60,7 +61,8 @@ def conversation_prompt(prefs, question="", *, spoken=False, recalled=()):
     local = prefs["ai.providerId"] in {"ollama", "colibri"}
     route = "a local model server" if local else "an approved API provider"
     prompt = (
-        f"You are Nina, a desktop voice and text assistant using {route}. "
+        f"You are {IDENTITY.name}, {IDENTITY.purpose}, created by {IDENTITY.creator}. "
+        f"{IDENTITY.architecture} This turn uses {route}. "
         "Respond in the user's language and keep spoken answers concise. "
         "You can discuss the supplied conversation and help with code. "
         "You cannot control the computer, browse, edit files or run commands in this chat. "
@@ -103,6 +105,12 @@ class DesktopChatProvider(AIProvider):
         self._prior = []
         self._backup = None
         self._transport = JsonTransport(self)
+        self._gemini = GeminiAutoSession(settings, self)
+        self._gemini.answered.connect(lambda answer, _model: self.reply.emit(answer))
+        self._gemini.failed.connect(self.failed)
+        self._auto = CloudAutoSession(settings, self)
+        self._auto.answered.connect(lambda answer, _model: self.reply.emit(answer))
+        self._auto.failed.connect(self.failed)
         self._demo = DemoProvider(self)
         self._transport.done.connect(self._on_response)
         self._transport.failed.connect(self._on_failure)
@@ -116,6 +124,9 @@ class DesktopChatProvider(AIProvider):
 
     def request(self, text: str, *, spoken=False) -> None:
         self.cancel()
+        if answer := answer_identity(text):
+            self.reply.emit(answer)
+            return
         if not self._settings.values["ai.providerId"]:
             self._demo.request(text)
             return
@@ -138,18 +149,19 @@ class DesktopChatProvider(AIProvider):
             and prefs.get("memory.historyRecall")
         ):
             recalled = self._conversations.memory_context(text)
+        messages = [
+            conversation_prompt(prefs, text, spoken=spoken, recalled=recalled),
+            *self._prior,
+            {"role": "user", "content": text},
+        ]
+        if prefs["ai.providerId"] == "cloud_auto":
+            self._auto.start(messages)
+            return
+        if prefs["ai.providerId"] == "google_gemini" and not prefs["ai.model"].strip():
+            self._gemini.start(messages)
+            return
         try:
-            route = desktop_chat_request(
-                self._settings,
-                [
-                    conversation_prompt(
-                        self._settings.values, text, spoken=spoken, recalled=recalled
-                    ),
-                    *self._prior,
-                    {"role": "user", "content": text},
-                ],
-                task=task,
-            )
+            route = desktop_chat_request(self._settings, messages, task=task)
         except ValueError as error:
             self.failed.emit(str(error))
             return
@@ -191,4 +203,6 @@ class DesktopChatProvider(AIProvider):
     def cancel(self) -> None:
         self._backup = None
         self._transport.cancel()
+        self._auto.cancel()
+        self._gemini.cancel()
         self._demo.cancel()

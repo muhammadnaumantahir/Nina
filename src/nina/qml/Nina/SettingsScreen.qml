@@ -6,6 +6,10 @@ import QtQuick.Dialogs as Dialogs
 // Settings: Voice & Audio, AI Configuration, General (design spec, screens 07-09).
 Item {
     id: root
+    property string autoKeyProvider: ""
+    readonly property bool gatewayTest: v["ai.providerId"] === "freellmapi"
+    readonly property bool ninaAuto: v["ai.providerId"] === "cloud_auto"
+    readonly property bool autoRoute: v["ai.providerId"] === "google_gemini"
     readonly property bool colibri: v["ai.providerId"] === "colibri"
     property string tab: "voice"
     onTabChanged: scroller.contentY = 0
@@ -253,6 +257,7 @@ Item {
                 Banner {
                     text: !root.v["ai.providerId"]
                         ? "Preview mode uses scripted replies. Choose Ollama or Colibri for local chat or an API provider for cloud chat."
+                        : root.ninaAuto ? "Nina Auto selects from enabled providers and switches when a model fails."
                         : root.prov.provider_type === "cloud"
                           ? "CLOUD ROUTE  •  Requests go only to the selected provider after permission. Provider fees may apply."
                           : "ON DEVICE  •  Messages stay on this computer. Nina will not fall back to cloud."
@@ -268,6 +273,72 @@ Item {
                         width: 300; options: root.providerOptions; current: root.v["ai.providerId"]
                         accessibleName: "Provider"
                         onPicked: function (val) { Settings.set("ai.providerId", val) }
+                    }
+                }
+                Column {
+                    width: parent.width
+                    visible: root.ninaAuto
+                    spacing: 8
+                    SectionTitle { text: "Cloud providers" }
+                    SettingRow {
+                        width: parent.width
+                        title: "Add or update a key"
+                        description: "Select a provider and paste its API key. Keys are saved in your system credential manager."
+                        Column {
+                            spacing: 8
+                            Select {
+                                width: 240
+                                options: Settings.autoProviders.map(function (p) { return {label: p.label, value: p.id} })
+                                current: root.autoKeyProvider
+                                placeholder: "Choose provider"
+                                accessibleName: "Auto provider to configure"
+                                onPicked: function (id) {
+                                    root.autoKeyProvider = id
+                                    autoKey.clear()
+                                }
+                            }
+                            TextBox {
+                                id: autoKey
+                                width: 240
+                                password: true
+                                enabled: !!root.autoKeyProvider && Settings.secureStorageAvailable
+                                placeholder: root.autoKeyProvider === "cloudflare" ? "account_id:token" : "Paste API key"
+                                accessibleName: "Auto provider API key"
+                                onCommitted: function (value) {
+                                    if (value && Settings.saveAutoProviderKey(root.autoKeyProvider, value)) clear()
+                                }
+                            }
+                            AppButton {
+                                text: "Save provider key"
+                                primary: true
+                                enabled: !!root.autoKeyProvider && Settings.secureStorageAvailable
+                                onClicked: {
+                                    if (Settings.saveAutoProviderKey(root.autoKeyProvider, autoKey.text)) autoKey.clear()
+                                }
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: Settings.autoProviders.filter(function (p) { return p.configured })
+                        delegate: SettingRow {
+                            required property var modelData
+                            width: parent.width
+                            title: modelData.label
+                            description: modelData.enabled ? "Enabled for Nina Auto" : "Paused"
+                            Row {
+                                spacing: 8
+                                Toggle {
+                                    accessibleName: "Use " + modelData.label + " in Nina Auto"
+                                    checked: modelData.enabled
+                                    onToggled: function (on) { Settings.setAutoProviderEnabled(modelData.id, on) }
+                                }
+                                AppButton {
+                                    text: "Remove key"
+                                    danger: true
+                                    onClicked: Settings.removeAutoProviderKey(modelData.id)
+                                }
+                            }
+                        }
                     }
                 }
                 RowLayout {
@@ -304,15 +375,17 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: !!root.v["ai.providerId"]
-                    title: "Model name"
-                    description: root.v["ai.providerId"] === "ollama"
+                    visible: !!root.v["ai.providerId"] && !root.ninaAuto
+                    title: root.autoRoute || root.gatewayTest ? "Model override (optional)" : "Model name"
+                    description: root.gatewayTest ? "Leave blank for the local FreeLLMAPI fallback chain." : root.v["ai.providerId"] === "ollama"
                         ? "Enter a tag to download, or select an installed model below."
-                        : "Use the exact model ID from your provider."
+                        : root.autoRoute
+                            ? "Leave blank for Auto, or pin a Gemini model."
+                            : "Use the exact model ID from your provider."
                     TextBox {
                         width: 300
                         enabled: root.v["ai.providerId"] !== ""
-                        placeholder: root.v["ai.providerId"] === "ollama" ? "qwen3:4b" : "Provider model ID"
+                        placeholder: root.v["ai.providerId"] === "ollama" ? "qwen3:4b" : root.autoRoute ? "Auto" : "Provider model ID"
                         accessibleName: "Model"
                         text: root.v["ai.model"]
                         onCommitted: function (t) { Settings.set("ai.model", t) }
@@ -331,16 +404,24 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: root.prov.provider_type === "local"
-                    title: root.colibri ? "Colibri models" : "Installed models"
-                    description: root.colibri ? "Find the model served by your local Colibri installation." : "Start Ollama, then find a model on this computer. Downloads use internet and disk space."
+                    visible: root.prov.provider_type === "local" || root.autoRoute
+                    title: root.autoRoute ? "Gemini models" : root.colibri ? "Colibri models" : "Installed models"
+                    description: root.autoRoute
+                        ? "Discover chat models available to your API key."
+                        : root.colibri ? "Find the model served by your local Colibri installation." : "Start Ollama, then find a model on this computer. Downloads use internet and disk space."
                     Column {
                         spacing: 8
                         Row {
                             spacing: 8
+                            AppButton {
+                                visible: root.autoRoute
+                                text: "Use Auto"
+                                enabled: !ModelTools.busy && !!root.v["ai.model"]
+                                onClicked: Settings.set("ai.model", "")
+                            }
                             AppButton { text: "Find models"; enabled: !ModelTools.busy; onClicked: ModelTools.listModels() }
                             AppButton {
-                                visible: !root.colibri; text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
+                                visible: root.v["ai.providerId"] === "ollama"; text: "Download"; enabled: !ModelTools.busy && !!root.v["ai.model"]
                                 onClicked: ModelTools.pullModel(root.v["ai.model"])
                             }
                         }
@@ -348,8 +429,8 @@ Item {
                             width: 260; visible: ModelTools.models.length > 0
                             options: Array.from(ModelTools.models, function (model) { return {label: model, value: model} })
                             current: root.v["ai.model"]
-                            accessibleName: "Installed model"
-                            placeholder: "Select installed model"
+                            accessibleName: "Choose discovered model"
+                            placeholder: "Select model"
                             onPicked: function (model) { Settings.set("ai.model", model) }
                         }
                     }
@@ -415,8 +496,8 @@ Item {
                 }
                 SettingRow {
                     width: parent.width
-                    visible: root.prov.provider_type === "cloud"
-                    title: root.prov.credential_required ? "API key" : "API key (optional)"
+                    visible: root.prov.provider_type === "cloud" && !root.ninaAuto
+                    title: root.gatewayTest ? "FreeLLMAPI unified key" : root.prov.credential_required ? "API key" : "API key (optional)"
                     description: !Settings.secureStorageAvailable
                         ? "Keys are stored in your system's credential manager, which isn't available here."
                         : Settings.hasApiKey ? "Saved in your system's credential manager. Nina never shows it again."
@@ -435,7 +516,7 @@ Item {
                         TextBox {
                             id: keyBox
                             visible: !Settings.hasApiKey
-                            width: 210; password: true; placeholder: "Paste key"
+                            width: 210; password: true; placeholder: root.v["ai.providerId"] === "cloudflare" ? "account_id:token" : "Paste key"
                             accessibleName: "API key"
                             onCommitted: function (t) { if (t !== "" && Settings.saveApiKey(t)) clear() }
                         }
@@ -458,7 +539,9 @@ Item {
                     width: parent.width
                     visible: root.prov.provider_type === "cloud"
                     title: "Allow cloud requests"
-                    description: "Sends your message and recent turns from the open conversation to this provider. Off by default and reset when the route changes."
+                    description: root.gatewayTest ? "The local gateway can forward your message and recent chat turns to the providers enabled in its fallback chain." : root.ninaAuto
+                        ? "Nina can send your message and recent chat turns to the enabled cloud providers above."
+                        : "Sends your message and recent turns from the open conversation to this provider. Off by default and reset when the route changes."
                     Toggle {
                         accessibleName: "Allow cloud requests for the selected provider"
                         checked: root.v["ai.cloudApproved"]
@@ -476,7 +559,7 @@ Item {
                         spacing: 8
                         AppButton {
                             text: "Test connection"; primary: true
-                            enabled: !ModelTools.busy && !!root.v["ai.model"]
+                            enabled: !ModelTools.busy && (!!root.v["ai.model"] || root.autoRoute || root.ninaAuto || root.gatewayTest)
                             onClicked: ModelTools.testConnection()
                         }
                         AppButton { text: "Cancel"; visible: ModelTools.busy; onClicked: ModelTools.cancel() }

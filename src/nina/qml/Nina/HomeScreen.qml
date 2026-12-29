@@ -15,9 +15,9 @@ Item {
     readonly property string routeTitle: preview ? "Demo preview"
         : (localRoute ? "On device" : Settings.currentProvider.display_name || "API provider")
     readonly property string routeDetail: preview ? "Sample replies · no model connected"
-        : !model ? "Choose a model to start"
         : Settings.currentProvider.credential_required && !Settings.hasApiKey ? "Add your API key"
-        : !localRoute && !cloudAllowed ? "Cloud requests are off" : model
+        : !localRoute && !cloudAllowed ? "Cloud requests are off"
+        : model || ((providerId === "google_gemini" || (providerId === "cloud_auto" || providerId === "freellmapi")) ? "Auto model selection" : "Choose a model to start")
     readonly property bool compactWorkspace: width < 850 || height < 660
     readonly property bool readyForText: s === "idle" || s === "error" || s === "speaking"
     readonly property string coreStatus: s === "listening" ? (preview ? "Demo listening" : "Listening")

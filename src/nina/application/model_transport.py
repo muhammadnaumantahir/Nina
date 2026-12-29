@@ -17,12 +17,16 @@ class JsonTransport(QObject):
         self._network = QNetworkAccessManager(self)
         self._network.setProxy(QNetworkProxy(QNetworkProxy.ProxyType.NoProxy))
         self._active = None
+        self.last_http_status = None
+        self.last_timed_out = False
         self._body = bytearray()
         self._deadline = QTimer(self, singleShot=True)
         self._deadline.timeout.connect(self._timed_out)
 
     def request(self, url: str, headers=None, payload=None, timeout_ms=120_000) -> None:
         self.cancel()
+        self.last_http_status = None
+        self.last_timed_out = False
         req = QNetworkRequest(QUrl(url))
         req.setAttribute(
             QNetworkRequest.Attribute.RedirectPolicyAttribute,
@@ -52,6 +56,7 @@ class JsonTransport(QObject):
 
     def _timed_out(self):
         self.cancel()
+        self.last_timed_out = True
         self.failed.emit("The provider timed out. Check the server or try a smaller model.")
 
     def cancel(self):
@@ -73,6 +78,7 @@ class JsonTransport(QObject):
         raw = bytes(self._body)
         self._body.clear()
         status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+        self.last_http_status = status
         network_error = reply.error()
         reply.deleteLater()
         if status and 300 <= status < 400:

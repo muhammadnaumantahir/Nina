@@ -16,6 +16,62 @@
       "credential_required": false
     },
     {
+      "provider_id": "freellmapi",
+      "display_name": "FreeLLMAPI (local test)",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "cloud_auto",
+      "display_name": "Nina Auto (cloud providers)",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": false
+    },
+    {
+      "provider_id": "cerebras",
+      "display_name": "Cerebras",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "zai",
+      "display_name": "Z.ai",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "nvidia",
+      "display_name": "NVIDIA NIM",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "cohere",
+      "display_name": "Cohere",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "huggingface",
+      "display_name": "Hugging Face",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
+      "provider_id": "cloudflare",
+      "display_name": "Cloudflare Workers AI",
+      "adapter": "openai_compatible",
+      "provider_type": "cloud",
+      "credential_required": true
+    },
+    {
       "provider_id": "openai",
       "display_name": "OpenAI",
       "adapter": "openai_compatible",

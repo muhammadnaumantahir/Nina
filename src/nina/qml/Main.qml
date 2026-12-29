@@ -12,7 +12,9 @@ ApplicationWindow {
     visible: true
     title: "Nina"
     color: Theme.bg0
-    flags: Qt.Window | Qt.FramelessWindowHint
+    // The Windows frame gives maximized windows the monitor's taskbar-aware work area.
+    readonly property bool nativeFrame: Qt.platform.os === "windows"
+    flags: nativeFrame ? Qt.Window : Qt.Window | Qt.FramelessWindowHint
 
     property string page: "home"
     onPageChanged: if (page !== "home") Wake.setActive(false)
@@ -75,6 +77,7 @@ ApplicationWindow {
         TitleBar {
             id: bar
             win: win
+            nativeFrame: win.nativeFrame
             anchors { left: parent.left; right: parent.right; top: parent.top }
             title: win.onboarding ? "Welcome" : win.titles[win.page]
         }

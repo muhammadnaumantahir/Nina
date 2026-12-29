@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from nina import __version__
+from nina.model_gateway.routing_engine.cloud_auto import AUTO_MODELS
 from nina.platform.security.secret_store import SecretStore, SecretStoreUnavailable, mask
 
 from .provider_catalog import load_profiles, load_providers
@@ -112,7 +113,7 @@ class SettingsController(QObject):
             if self.currentProvider.get("provider_type") != "cloud":
                 return False
             changes = {key: value}
-        elif key in {"ai.keys", "ai.providerConfigs"}:
+        elif key in {"ai.keys", "ai.providerConfigs", "ai.autoDisabled"}:
             return False
         else:
             changes = {key: value}
@@ -132,10 +133,13 @@ class SettingsController(QObject):
 
     def api_key_for_active_provider(self) -> str:
         """Backend only; never exposed to QML."""
-        entry = self._entry()
+        return self.api_key_for_provider(self._store.get("ai.providerId"))
+
+    def api_key_for_provider(self, pid: str) -> str:
+        """Retrieve a key under its own provider namespace."""
+        entry = self._store.get("ai.keys").get(pid)
         if entry is None:
             return ""
-        pid = self._store.get("ai.providerId")
         # Constrain lookup to this exact provider; a tampered JSON reference cannot
         # borrow another provider's credential.
         if pid == "custom_openai_compatible" and (
@@ -147,6 +151,60 @@ class SettingsController(QObject):
         return self._secrets.get(entry["ref"]) or ""
 
     # ---- API key (OS credential manager only) ---------------------------
+    @Property("QVariantList", notify=valuesChanged)
+    def autoProviders(self):
+        keys = self._store.get("ai.keys")
+        disabled = self._store.get("ai.autoDisabled")
+        names = {row["provider_id"]: row["display_name"] for row in self._providers}
+        return [
+            {
+                "id": pid,
+                "label": names.get(pid, pid),
+                "configured": pid in keys,
+                "enabled": pid in keys and pid not in disabled,
+            }
+            for pid in AUTO_MODELS
+        ]
+
+    @Slot(str, bool, result=bool)
+    def setAutoProviderEnabled(self, pid, enabled):
+        if (
+            self._store.get("ai.providerId") != "cloud_auto"
+            or pid not in AUTO_MODELS
+            or pid not in self._store.get("ai.keys")
+        ):
+            return False
+        disabled = self._store.get("ai.autoDisabled")
+        if enabled:
+            disabled.pop(pid, None)
+        else:
+            disabled[pid] = {"disabled": True}
+        if not self._store.set("ai.autoDisabled", disabled):
+            return False
+        self.valuesChanged.emit()
+        self.changed.emit("ai.autoDisabled")
+        return True
+
+    @Slot(str, str, result=bool)
+    def saveAutoProviderKey(self, pid, secret):
+        if self._store.get("ai.providerId") != "cloud_auto" or pid not in AUTO_MODELS:
+            return False
+        from nina.integrations.ai.providers.cloud import cloud_request
+
+        try:
+            cloud_request(
+                pid, "", "validation", secret.strip(), [{"role": "user", "content": "check"}]
+            )
+        except ValueError as error:
+            self._set_key_error(str(error))
+            return False
+        return self._save_key(pid, secret)
+
+    @Slot(str)
+    def removeAutoProviderKey(self, pid):
+        if self._store.get("ai.providerId") == "cloud_auto" and pid in AUTO_MODELS:
+            self._clear_key(pid)
+
     @Property(bool, constant=True)
     def secureStorageAvailable(self) -> bool:
         return self._secrets.available
@@ -175,6 +233,9 @@ class SettingsController(QObject):
     @Slot(str, result=bool)
     def saveApiKey(self, secret: str) -> bool:
         pid = self._store.get("ai.providerId")
+        return self._save_key(pid, secret)
+
+    def _save_key(self, pid, secret):
         secret = secret.strip()
         if not pid:
             self._set_key_error("Choose a provider first.")
@@ -210,8 +271,11 @@ class SettingsController(QObject):
 
     @Slot()
     def clearApiKey(self) -> None:
-        pid = self._store.get("ai.providerId")
-        entry = self._entry()
+        self._clear_key(self._store.get("ai.providerId"))
+
+    def _clear_key(self, pid):
+        keys = self._store.get("ai.keys")
+        entry = keys.get(pid)
         if not entry:
             return
         try:
@@ -220,7 +284,6 @@ class SettingsController(QObject):
         except SecretStoreUnavailable as exc:
             self._set_key_error(str(exc))
             return  # keep the reference: the secret may still exist
-        keys = self._store.get("ai.keys")
         keys.pop(pid, None)
         self._store.set("ai.keys", keys)
         self._key_error = ""

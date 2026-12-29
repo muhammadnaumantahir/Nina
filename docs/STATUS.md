@@ -12,6 +12,10 @@ Historical 96% was a rough estimate of the earlier scoped desktop implementation
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
 
+Desktop chat answers basic identity and creator questions from SPS Software DNA
+before any model routing. Windows uses its native window frame so maximize
+follows the monitor's work area.
+
 ## Capability and phase inventory
 
 Implemented means code and relevant automated tests are present, not that live
@@ -32,6 +36,11 @@ Phase IDs are delivery phases, not SPS layer numbers.
 | 9 Knowledge | Local FTS5 and page-addressable PDF, semantic retrieval with installed local embedding model, fresh Python graph and optional Wikipedia; L4 project_knowledge/context_retrieval/code_knowledge_graph, `tests/test_research.py`, `test_code_explorer.py`. | Live model/Wikipedia relevance checks; citations are numbered checks, not guarantee of factual support. |
 | 10 Self-Programming | Supervised single/multi-module/nested Python repair/extension; bounded edit scope, same independent tests in fresh Docker baseline/candidate, retries, approval, revision history, checkpoints/recovery/export; L8 self_programming/project/scope, L9 sandbox_validation, L2 rollback_controls/project_journal; `tests/test_evolution.py`, `test_project_evolution.py`. | Live Docker/model checks. Current workflow is disposable external project evolution, not automatic growth of Nina's own runtime registry. Scoped task-gap ledger and restricted internal priority generation, verification, approval, activation/reuse/restart/revert implemented. Repeated importance feedback, verified v2 improvement and controlled isolated repair with version lineage and previous-version restoration implemented; live model pending; local atomic source/registry/graph/STATUS review implemented, repository publication remains separately authorized. |
 | Shared: AI gateway | Local Ollama and Colibri loopback; provider-specific or compatible cloud codecs with explicit consent, optional Ollama backup retry; low-memory context/output/model release; `application/model_selection.py`, `model_transport.py`, provider integrations, `tests/test_live_desktop.py`, `test_low_hardware.py`. | Actual target-device model performance, provider compatibility; no automatic cross-provider failover/full health monitor. |
+
+Gemini Auto routing uses Google model discovery, bounded same-provider fallback
+and an in-memory model cooldown through the desktop gateway. Settings preserves
+manual model pinning and explicit cloud consent. Regression coverage is in
+`tests/test_gemini_auto.py`; live Gemini authentication was not exercised.
 
 Current desktop Code Graph is interactive and read-only and shows the actual
 nested SPS tree, symbols and Python import relationships. Immutable baseline, candidate, activation and rollback source/graph/registry snapshots and deltas are implemented; historical UI and evolution overlays are available in SPS Research. The external project journal retains per-revision file/byte deltas and report export; the separate internal task ledger records gap, denial, lifecycle decisions and paired experiment results with linked trial evidence. Existing folders do not establish that all
@@ -182,6 +191,7 @@ self-referential commit-hash claims. Preserve Git history for full diffs.
 
 | Date | Change | Verification / next |
 |---|---|---|
+| 2026-12-29 | Gemini model discovery, Auto text chat routing and bounded same-provider fallback. | Mocked transport regression coverage; live provider validation pending. |
 | 2026-12-21 | R7: paired S1–S6 runner and actual fixture measurements, bounded context policy, verified trial export and dashboard evaluation; local Ollama interactive live route. | 350 passed, 1 Windows-only skip; final three-repeat fixture SPS 18/18 vs fixed-rule 6/18. R8 target acceptance blocked. |
 | 2026-12-21 | R6: native read-only evolution timeline, capability catalogue, actual historical graph/source comparison and experiment destination. | 344 passed, 1 Windows-only skip; R7 next. |
 | 2026-12-21 | R5: actual revision source/graph/registry snapshots, computed component/symbol/import diffs and exact reviewed STATUS patch transaction; rollback review. | 342 passed, 1 Windows-only skip; R6 next. |
@@ -200,3 +210,7 @@ confirm physical I/O and UI walkthrough, capture timing/working-set measurements
 and export actual defense evidence; record failures/limitations and resulting
 acceptance without claiming results from fixture tests. Keep product Phases 7
 and 8 deferred.
+
+Nina Auto is an opt-in direct cloud chat route. It discovers Gemini chat models,
+uses configured providers' own stored keys, and retries other supported routes
+with a bounded per-request budget and cooldowns.

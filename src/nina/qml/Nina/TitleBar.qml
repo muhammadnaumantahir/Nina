@@ -5,15 +5,17 @@ import QtQuick.Layouts
 Item {
     id: root
     property var win
+    property bool nativeFrame: false
     property string title: "Home"
     property bool wide: width > 1000
     height: Theme.topBarHeight
 
     DragHandler {
+        enabled: !root.nativeFrame
         target: null
         onActiveChanged: if (active && root.win) root.win.startSystemMove()
     }
-    TapHandler { acceptedButtons: Qt.LeftButton; onDoubleTapped: if (root.win) root.win.visibility === Window.Maximized ? root.win.showNormal() : root.win.showMaximized() }
+    TapHandler { enabled: !root.nativeFrame; acceptedButtons: Qt.LeftButton; onDoubleTapped: if (root.win) root.win.visibility === Window.Maximized ? root.win.showNormal() : root.win.showMaximized() }
 
     Text {
         anchors.left: parent.left; anchors.leftMargin: 40
@@ -50,8 +52,8 @@ Item {
             }
         }
         StatusChip { icon: "speaker"; strong: Devices.outputName; visible: root.wide && !Assistant.voicePreviewOnly }
-        Item { width: 4 }
-        Rectangle { width: 1; height: 22; color: Theme.line1 }
+        Item { width: 4; visible: !root.nativeFrame }
+        Rectangle { visible: !root.nativeFrame; width: 1; height: 22; color: Theme.line1 }
         Repeater {
             model: [
                 { icon: "minus", action: "min" },
@@ -59,6 +61,7 @@ Item {
                 { icon: "x", action: "close" }
             ]
             Rectangle {
+                visible: !root.nativeFrame
                 width: 34; height: 30; radius: 8
                 color: m.containsMouse ? (modelData.action === "close" ? Qt.rgba(1, 0.42, 0.48, 0.25) : Theme.s2) : "transparent"
                 Icon { anchors.centerIn: parent; name: modelData.icon; size: modelData.action === "max" ? 14 : 16; color: Theme.t2 }

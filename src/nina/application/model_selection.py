@@ -63,7 +63,25 @@ def selected_model(prefs, task="chat"):
     model = prefs["ai.model"].strip()
     if prefs["ai.providerId"] == "ollama" and model.lower().endswith(("-cloud", ":cloud")):
         raise ValueError("Choose an installed local model.")
-    return model
+    return model or "auto" if prefs["ai.providerId"] == "freellmapi" else model
+
+
+def cloud_credentials(settings):
+    if settings.currentProvider.get("provider_type") != "cloud":
+        raise ValueError("Choose a supported provider in AI Configuration.")
+    if not settings.values["ai.cloudApproved"]:
+        raise ValueError("Allow cloud requests for this provider in AI Configuration first.")
+    try:
+        key = settings.api_key_for_active_provider()
+    except SecretStoreUnavailable as error:
+        raise ValueError(
+            "Secure credential storage is unavailable or the saved key needs resetting."
+        ) from error
+    if settings.currentProvider.get("credential_required") and not key:
+        raise ValueError("Save this provider's API key in Settings → AI Configuration.")
+    if key and any(not 33 <= ord(char) <= 126 for char in key):
+        raise ValueError("Enter a valid API key for the selected provider.")
+    return key
 
 
 def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> ChatRequest:
@@ -110,18 +128,7 @@ def desktop_chat_request(settings, messages: list[dict], *, task="chat") -> Chat
             {},
             payload,
         )
-    if settings.currentProvider.get("provider_type") != "cloud":
-        raise ValueError("Choose a supported provider in AI Configuration.")
-    if not prefs["ai.cloudApproved"]:
-        raise ValueError("Allow cloud requests for this provider in AI Configuration first.")
-    try:
-        key = settings.api_key_for_active_provider()
-    except SecretStoreUnavailable as error:
-        raise ValueError(
-            "Secure credential storage is unavailable or the saved key needs resetting."
-        ) from error
-    if settings.currentProvider.get("credential_required") and not key:
-        raise ValueError("Save this provider's API key in Settings → AI Configuration.")
+    key = cloud_credentials(settings)
     from nina.integrations.ai.providers.cloud import cloud_request
 
     url, headers, payload = cloud_request(provider, endpoint, model, key, messages)

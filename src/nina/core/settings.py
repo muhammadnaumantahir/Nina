@@ -81,6 +81,16 @@ def _provider_configs(value):
     }
 
 
+def _disabled_providers(value):
+    if not isinstance(value, dict):
+        raise ValueError("expected disabled providers")
+    return {
+        key: {"disabled": True}
+        for key, entry in value.items()
+        if isinstance(key, str) and isinstance(entry, dict) and entry.get("disabled") is True
+    }
+
+
 # key -> (default, validator)
 SCHEMA = {
     "memory.enabled": (True, _bool),
@@ -107,6 +117,7 @@ SCHEMA = {
     "ai.routingProfile": ("local_first", _text(100)),
     "ai.allowRemoteFallback": (False, _bool),
     "ai.keys": ({}, _keys),
+    "ai.autoDisabled": ({}, _disabled_providers),
     "ai.providerConfigs": ({}, _provider_configs),
     "ai.cloudApproved": (False, _bool),
     "general.onboardingDone": (False, _bool),

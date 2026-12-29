@@ -5,6 +5,10 @@ prototype of the proposed **Self-Programming Software (SPS) reference framework*
 It combines local and explicitly authorized cloud AI, voice, memory, vision,
 productivity, computer/developer tools and controlled software evolution.
 
+Nina's identity is defined in the SPS Software DNA layer. Basic identity questions
+are answered inside the app, and the same identity is supplied to the selected
+Brain model for wider conversations.
+
 ## Read these three documents first
 
 | Document | Purpose |
@@ -186,6 +190,13 @@ Colibri is an external disk-streaming/CPU inference integration: install
 Find models and Test connection. Nina does not launch Colibri or download its
 weights; RAM/disk/latency depend on the engine/model.
 
+For Google Gemini, save the API key and allow cloud requests. Leave the model
+override empty for Auto, or use **Find models** to pin a model manually. Auto
+discovers compatible chat models, prefers stable Flash options and retries up
+to two alternatives on model-not-found, generation timeout or upstream server errors. A model
+that fails this way cools down temporarily. Account access and quota errors
+are surfaced directly. The connection test reports the model that answered.
+
 API routes include OpenAI-compatible OpenAI, Groq, OpenRouter, Together AI,
 DeepSeek, Mistral and custom HTTPS endpoints, plus dedicated Anthropic and Gemini
 codecs. Provider compatibility varies. Explicit cloud consent for the active
@@ -316,3 +327,14 @@ credentials. Copying the repository does not copy runtime data or models. Keep
 private material, credentials, databases, downloaded weights and logs out of Git.
 Source code does not yet declare a project license; bundled Inter and DM Sans
 fonts have SIL OFL notices under `src/nina/assets/fonts/`.
+
+### Nina Auto cloud routing
+
+In **Settings → Models & API**, select **Nina Auto (cloud providers)**. In
+**Cloud providers**, choose a provider and save its API key. Repeat for each
+provider you want to add. Use each provider's switch to pause or enable it.
+Enable **Allow cloud requests** to let Nina send recent chat turns to enabled
+providers. **Test connection** shows which provider and model answered.
+Nina contacts provider APIs directly and retries with other enabled providers
+or models when a route is unavailable. Free quotas and trial balances depend on
+your provider account.

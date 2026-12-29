@@ -4,7 +4,14 @@ import re
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from .model_selection import colibri_base, desktop_chat_reply, desktop_chat_request, ollama_origin
+from .cloud_auto import CloudAutoSession
+from .gemini_auto import GeminiAutoSession
+from .model_selection import (
+    colibri_base,
+    desktop_chat_reply,
+    desktop_chat_request,
+    ollama_origin,
+)
 from .model_transport import JsonTransport
 
 
@@ -17,6 +24,13 @@ class ModelTools(QObject):
         self._transport = JsonTransport(self)
         self._transport.done.connect(self._finished)
         self._transport.failed.connect(self._failed)
+        self._gemini = GeminiAutoSession(settings, self)
+        self._gemini.models_ready.connect(self._gemini_models)
+        self._gemini.answered.connect(self._gemini_answered)
+        self._gemini.failed.connect(self._failed)
+        self._auto = CloudAutoSession(settings, self)
+        self._auto.answered.connect(self._gemini_answered)
+        self._auto.failed.connect(self._failed)
         self._job = ""
         self._provider = ""
         self._message = ""
@@ -42,6 +56,10 @@ class ModelTools(QObject):
 
     @Slot()
     def listModels(self):
+        if self._settings.values["ai.providerId"] == "google_gemini":
+            self._begin("gemini_list", "Discovering Gemini models…")
+            self._gemini.start()
+            return
         try:
             if self._settings.values["ai.providerId"] == "colibri":
                 base = colibri_base(self._settings.values["ai.baseUrl"])
@@ -57,9 +75,19 @@ class ModelTools(QObject):
 
     @Slot()
     def testConnection(self):
+        prompt = [{"role": "user", "content": "Connection check. Reply with OK."}]
+        prefs = self._settings.values
+        if prefs["ai.providerId"] == "cloud_auto":
+            self._begin("cloud_auto", "Selecting an available cloud model…")
+            self._auto.start(prompt)
+            return
+        if prefs["ai.providerId"] == "google_gemini" and not prefs["ai.model"].strip():
+            self._begin("gemini_test", "Selecting a Gemini model…")
+            self._gemini.start(prompt)
+            return
         try:
             route = desktop_chat_request(
-                self._settings, [{"role": "user", "content": "Connection check. Reply with OK."}]
+                self._settings, prompt
             )
         except ValueError as error:
             self._failed(str(error))
@@ -92,6 +120,8 @@ class ModelTools(QObject):
 
     @Slot()
     def cancel(self):
+        self._auto.cancel()
+        self._gemini.cancel()
         self._transport.cancel()
         self._job = ""
         self._message = "Request cancelled."
@@ -117,12 +147,13 @@ class ModelTools(QObject):
             "ai.cloudApproved",
             "ai.keys",
             "ai.lowMemory",
+            "ai.autoDisabled",
         }:
             self._transport.cancel()
             self._job = ""
             self._message = ""
             self._error = False
-            if key in {"ai.providerId", "ai.baseUrl"}:
+            if key in {"ai.providerId", "ai.baseUrl", "ai.keys", "ai.cloudApproved"}:
                 self._models = []
             self.updated.emit()
 
@@ -168,12 +199,29 @@ class ModelTools(QObject):
             except ValueError as error:
                 self._failed(str(error))
                 return
-            self._message = "Connection verified. The selected model returned a text reply."
+            model = body.get("model")
+            if self._provider == "freellmapi" and isinstance(model, str) and re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_.:/@+ -]{0,199}", model
+            ):
+                self._message = f"Connection verified with {model}."
+            else:
+                self._message = "Connection verified. The selected model returned a text reply."
         elif job == "pull":
             if body.get("status") != "success":
                 self._failed("Ollama did not confirm the download. Check model tag and disk space.")
                 return
             self._message = "Model downloaded. Refresh installed models to see it."
+        self.updated.emit()
+
+    def _gemini_models(self, models):
+        self._models = models
+        self._job = ""
+        self._message = f"{len(models)} Gemini chat models. Choose Auto or pin a model."
+        self.updated.emit()
+
+    def _gemini_answered(self, _answer, model):
+        self._job = ""
+        self._message = f"Connection verified with {model}."
         self.updated.emit()
 
     def _failed(self, message):
