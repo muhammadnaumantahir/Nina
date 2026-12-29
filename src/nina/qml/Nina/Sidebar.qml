@@ -41,6 +41,7 @@ Rectangle {
         NavItem { Layout.fillWidth: true; icon: "chat"; label: "Saved chats"; compact: root.compact; selected: root.page === "conversations"; onClicked: root.navigate("conversations") }
         NavItem { Layout.fillWidth: true; icon: "history"; label: "History"; compact: root.compact; selected: root.page === "history"; onClicked: root.navigate("history") }
         NavItem { Layout.fillWidth: true; icon: "search"; label: "Tools"; compact: root.compact; selected: root.page === "tools"; onClicked: root.navigate("tools") }
+        NavItem { Layout.fillWidth: true; icon: "graph"; label: "Nina Core"; compact: root.compact; selected: root.page === "core"; onClicked: root.navigate("core") }
         Item { Layout.preferredHeight: 14 }
         Text {
             visible: !root.compact

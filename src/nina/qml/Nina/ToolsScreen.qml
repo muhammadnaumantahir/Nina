@@ -6,6 +6,7 @@ import QtQuick.Dialogs as Dialogs
 Item {
     id: root
     objectName: "toolsScreen"
+    property string initialTab: "inspect"
     readonly property var dataView: Workspace.view
     Component.onDestruction: { Workspace.clear(); Research.clear(); if (Planner.priorityResearch.busy || Planner.priorityResearch.review) Planner.cancelPriority() }
     Dialogs.FileDialog {
@@ -40,7 +41,7 @@ Item {
         id: tabs
         objectName: "toolsTabs"
         anchors { top: parent.top; left: parent.left; margins: 24 }
-        current: "inspect"
+        current: root.initialTab
         options: [{label:"Inspect", value:"inspect"}, {label:"Desktop",value:"desktop"},
                   {label:"Tasks",value:"tasks"}, {label:"Developer",value:"developer"},{label:"Patch",value:"patch"},{label:"Knowledge",value:"knowledge"},{label:"Evolution",value:"evolution"},{label:"Project",value:"project"}]
         onPicked: function(v) {

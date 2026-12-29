@@ -7,7 +7,11 @@ productivity, computer/developer tools and controlled software evolution.
 
 Nina's identity is defined in the SPS Software DNA layer. Basic identity questions
 are answered inside the app, and the same identity is supplied to the selected
-Brain model for wider conversations.
+Brain model for wider conversations. **Settings → General** lists the Software DNA
+components and Nina's working memory, personal facts, preferences, conversation
+history, project knowledge and SPS experience. Each memory type shows its
+storage source. The catalogs use the existing settings, chat, workspace and
+research stores.
 
 ## Read these three documents first
 
@@ -338,3 +342,27 @@ providers. **Test connection** shows which provider and model answered.
 Nina contacts provider APIs directly and retries with other enabled providers
 or models when a route is unavailable. Free quotas and trial balances depend on
 your provider account.
+
+## Nina Core
+
+Open **Nina Core → Memory** to add a subject, relationship and value, for example
+`Atlas → uses → Python`. Choose a type, confidence, importance and optional
+expiry. **Extract fact** drafts fields from simple sentences such as
+`Atlas uses Python`. Review and save to confirm. **Needs review** flags possible
+duplicates and entries untouched for 90 days. Working entries live in the open session. Short-term entries default to
+one day. Other entries persist until removed or expired. **Graph** follows the
+relationships you saved. Choose a node to see related entries.
+
+The local SQLite file `nina-core.sqlite3` stores persistent entries in plain
+text in Nina's data folder. Local chat can recall up to three matches when
+memory is enabled. General settings still manage the original notes and history.
+Use **Reminders** to manage the separate tasks scheduled from prospective entries.
+
+**DNA** shows the source-defined identity and capability contracts. Approving a
+response style creates a revision. Restore creates a new revision from a previous
+style. **Brain** shows Nina Auto attempts, timing and helpfulness ratings for
+general, coding and Urdu prompts. Balanced routing ranks available models using
+the last ten matching samples within the latest 100 attempts. The database keeps
+up to 500 attempts containing routing metadata. **Skills** shows the active
+task registry and per-revision action counts. **Evolution** opens the supervised
+task, module and project workflows and recent research evidence.

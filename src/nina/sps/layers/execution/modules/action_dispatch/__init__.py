@@ -16,6 +16,7 @@ class TaskDispatcher:
     def __init__(self, agenda):
         self.registry = TaskCapabilityRegistry()
         self._agenda = agenda
+        self.outcome_listener = None
         self._batch_size = task_batch_size(False)
         self._handlers = {
             "task.create": agenda.add,
@@ -43,7 +44,14 @@ class TaskDispatcher:
             raise CapabilityUnavailable(capability_id)
         if set(arguments) != set(capability.inputs):
             raise ValueError(f"Invalid arguments for {capability_id}")
-        return self._handlers[capability_id](**arguments)
+        succeeded = False
+        try:
+            result = self._handlers[capability_id](**arguments)
+            succeeded = True
+            return result
+        finally:
+            if self.outcome_listener is not None:
+                self.outcome_listener(capability, succeeded)
 
     def restore_priority(self, capability, source=None, preferences=None):
         """Bind the approved data-only module to real task rows, or remove it."""

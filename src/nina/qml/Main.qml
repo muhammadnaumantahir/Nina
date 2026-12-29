@@ -20,6 +20,7 @@ ApplicationWindow {
     onPageChanged: if (page !== "home") Wake.setActive(false)
     onActiveChanged: if (!active && Wake.active) Wake.setActive(false)
     onOnboardingChanged: if (onboarding && Wake.active) Wake.setActive(false)
+    property string toolTab: "inspect"
     property string settingsTab: "voice"
     property string chatDraft: ""
     property int draftConversationId: -1
@@ -43,7 +44,7 @@ ApplicationWindow {
     }
     readonly property bool compact: width < 1280
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Chat", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", spsResearch: "SPS Research", settings: "Settings" })
+    readonly property var titles: ({ home: "Chat", core: "Nina Core", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", spsResearch: "SPS Research", settings: "Settings" })
 
     Component.onCompleted: {
         draftConversationId = Conversations.currentId
@@ -60,7 +61,7 @@ ApplicationWindow {
         compact: win.compact
         onNavigate: function (p) {
             if (p === "settings") win.openSettings("voice")
-            else win.page = p
+            else { win.toolTab = "inspect"; win.page = p }
         }
     }
 
@@ -72,7 +73,7 @@ ApplicationWindow {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "core" ? coreComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -107,7 +108,15 @@ ApplicationWindow {
     }
     Component {
         id: toolsComp
-        ToolsScreen {}
+        ToolsScreen { initialTab: win.toolTab }
+    }
+    Component {
+        id: coreComp
+        CoreScreen {
+            onOpenTools: function(tab) { win.toolTab = tab; win.page = "tools" }
+            onOpenResearch: win.page = "spsResearch"
+            onOpenModels: win.openSettings("ai")
+        }
     }
     Component {
         id: graphComp

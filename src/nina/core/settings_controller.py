@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from nina import __version__
 from nina.model_gateway.routing_engine.cloud_auto import AUTO_MODELS
 from nina.platform.security.secret_store import SecretStore, SecretStoreUnavailable, mask
+from nina.sps.layers.knowledge.modules.context_retrieval.personal_memory import MEMORY_TYPES
+from nina.sps.layers.software_dna import DNA_COMPONENTS
 
 from .model_hub import ModelHub
 from .provider_catalog import load_profiles, load_providers
@@ -26,6 +30,7 @@ class SettingsController(QObject):
         self._startup_model = store.get("voice.whisperModel")
         self._secrets = secrets
         self._folder = data_folder
+        self._core = None
         self._providers = load_providers()
         self._profiles = load_profiles()
         self._key_error = ""
@@ -34,6 +39,13 @@ class SettingsController(QObject):
     @Property(QObject, constant=True)
     def hub(self):
         return self._hub
+
+    @property
+    def nina_core(self):
+        if self._core is None:
+            from nina.application.nina_core import NinaCore
+            self._core = NinaCore(self._folder, self)
+        return self._core
 
     # ---- read-only info -------------------------------------------------
     @Property("QVariantMap", notify=valuesChanged)
@@ -47,6 +59,14 @@ class SettingsController(QObject):
     @Property("QVariantList", constant=True)
     def profiles(self):
         return self._profiles
+
+    @Property("QVariantList", constant=True)
+    def memoryTypes(self):
+        return [asdict(memory_type) for memory_type in MEMORY_TYPES]
+
+    @Property("QVariantList", constant=True)
+    def dnaComponents(self):
+        return [asdict(component) for component in DNA_COMPONENTS]
 
     @Property(str, constant=True)
     def dataFolder(self) -> str:

@@ -1,5 +1,7 @@
 """Direct cloud selection and failover for a single desktop request."""
 
+import re
+import sqlite3
 from time import monotonic
 
 from PySide6.QtCore import QObject, Signal
@@ -64,7 +66,8 @@ class CloudAutoSession(QObject):
         disabled = prefs.get("ai.autoDisabled", {})
         hub = getattr(self._settings, "hub", None)
         chosen = hub.routes() if hub else []
-        for provider in dict.fromkeys([*(p for p, _ in chosen), *AUTO_MODELS]):
+        providers = dict.fromkeys(p for p, _ in chosen) if hub and hub.active else AUTO_MODELS
+        for provider in providers:
             if provider in disabled:
                 continue
             try:
@@ -77,8 +80,19 @@ class CloudAutoSession(QObject):
             self.failed.emit("Add and enable a provider in Models & API before using Nina Auto.")
             return
         self._messages = messages
+        question = messages[-1]["content"].casefold()
+        if re.search(r"\b(code|python|debug|function|sql|javascript|flutter)\b", question):
+            self._task = "coding"
+        elif re.search(r"[؀-ۿ]|\b(kya|mein|urdu|kaise|kaisy|hai|hain)\b", question):
+            self._task = "urdu"
+        else:
+            self._task = "chat"
         self._chosen = [route for route in chosen if route[0] in self._keys]
-        if not self._chosen and "google_gemini" in self._keys and monotonic() >= self._catalog_until:
+        if (
+            not self._chosen
+            and "google_gemini" in self._keys
+            and monotonic() >= self._catalog_until
+        ):
             self._transport.request(
                 CLOUD_PROVIDER_BASE_URLS["google_gemini"] + "/models?pageSize=100",
                 {"x-goog-api-key": self._keys["google_gemini"]},
@@ -110,7 +124,18 @@ class CloudAutoSession(QObject):
         if not self._chosen and self._preferred in self._candidates:
             self._candidates.remove(self._preferred)
             self._candidates.insert(0, self._preferred)
+        if not self._chosen or self._settings.hub.strategy == "balanced":
+            self._candidates = self._settings.nina_core.rank(self._candidates, self._task)
         self._next()
+
+    def _record(self, outcome):
+        elapsed = int((monotonic() - self._started) * 1000)
+        self._settings.hub.record(self._route, outcome == "reply")
+        try:
+            self._settings.nina_core.record(self._route, self._task, elapsed, outcome)
+        except sqlite3.Error:
+            # Preserve the provider result if local metrics cannot be written.
+            return
 
     def _next(self):
         while self._candidates and self._attempts < 5:
@@ -120,14 +145,13 @@ class CloudAutoSession(QObject):
                 url, headers, payload = (
                     hub.request(provider, model, self._keys[provider], self._messages)
                     if hub
-                    else cloud_request(
-                        provider, "", model, self._keys[provider], self._messages
-                    )
+                    else cloud_request(provider, "", model, self._keys[provider], self._messages)
                 )
             except ValueError:
                 continue
             self._route = provider, model
             self._attempts += 1
+            self._started = monotonic()
             self._transport.request(url, headers, payload, timeout_ms=30_000)
             return
         self.cancel()
@@ -146,12 +170,12 @@ class CloudAutoSession(QObject):
                 "custom_openai_compatible" if provider.startswith("custom-") else provider, body
             )
         except ValueError:
-            self._record(False)
+            self._record("empty")
             self._cooldowns[self._route] = monotonic() + 60
             self._next()
             return
+        self._record("reply")
         self._preferred = self._route
-        self._record(True)
         if provider == "openrouter":
             reported = body.get("model")
             if isinstance(reported, str) and 0 < len(reported) <= 150 and reported.isprintable():
@@ -159,19 +183,14 @@ class CloudAutoSession(QObject):
         self.cancel()
         self.answered.emit(answer, f"{provider} / {model}")
 
-    def _record(self, success):
-        hub = getattr(self._settings, "hub", None)
-        if hub:
-            hub.record(self._route, success)
-
     def _failure(self, _message):
         if self._route is None:
             self._gemini_models = []
             self._catalog_until = monotonic() + 30
             self._plan()
             return
+        self._record(str(self._transport.last_http_status or "network failure"))
         provider, _ = self._route
-        self._record(False)
         if self._transport.last_http_status in {401, 402, 403, 429}:
             self._cooldowns[provider] = monotonic() + 60
             self._candidates = [route for route in self._candidates if route[0] != provider]

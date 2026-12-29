@@ -685,6 +685,28 @@ Item {
                     AppButton { text: "Show again"; implicitHeight: 40; onClicked: Settings.set("general.onboardingDone", false) }
                 }
                 Item { width: 1; height: 18 }
+                SectionTitle { text: "Software DNA" }
+                Repeater {
+                    model: Settings.dnaComponents
+                    delegate: SettingRow {
+                        required property var modelData
+                        width: generalPage.width
+                        title: modelData.title
+                        description: modelData.description
+                    }
+                }
+                Item { width: 1; height: 18 }
+                SectionTitle { text: "Memory types" }
+                Repeater {
+                    model: Settings.memoryTypes
+                    delegate: SettingRow {
+                        required property var modelData
+                        width: generalPage.width
+                        title: modelData.title
+                        description: modelData.storage + ". " + modelData.description
+                    }
+                }
+                Item { width: 1; height: 18 }
                 SectionTitle { text: "About" }
                 SettingRow {
                     width: parent.width

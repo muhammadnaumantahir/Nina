@@ -120,6 +120,10 @@ class ModelHub(QObject):
         total = sum(_tokens(r["budget"]) for r in self._rows() if r["on"])
         return f"{total / 1e6:.0f}M" if total else "not published"
 
+    @property
+    def active(self):
+        return bool(self._data.get("active"))
+
     def routes(self):
         if not self._data.get("active"):  # untouched installs keep Nina Auto's defaults
             return []
@@ -160,7 +164,8 @@ class ModelHub(QObject):
             self._say("Choose a provider.")
             return False
         ok = self._store_key(pid, secret, label)
-        self._save()
+        if ok:
+            self._save()
         return ok
 
     @Slot(str, str, str, str, result=bool)
@@ -196,8 +201,9 @@ class ModelHub(QObject):
     def setProviderOn(self, pid, on):
         off = self._settings._store.get("ai.autoDisabled")
         off.pop(pid, None) if on else off.update({pid: {"disabled": True}})
-        self._settings._store.set("ai.autoDisabled", off)
-        self.changed.emit()
+        if self._settings._store.set("ai.autoDisabled", off):
+            self._settings.valuesChanged.emit()
+            self._settings.changed.emit("ai.autoDisabled")
 
     @Slot(str, bool)
     def setModelOn(self, key, on):

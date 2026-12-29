@@ -1,6 +1,7 @@
 """Bind explicit model routes to the Qt assistant without blocking the event loop."""
 
 import re
+import sqlite3
 
 from nina.core.demo import DemoProvider
 from nina.core.interfaces import AIProvider
@@ -124,7 +125,8 @@ class DesktopChatProvider(AIProvider):
 
     def request(self, text: str, *, spoken=False) -> None:
         self.cancel()
-        if answer := answer_identity(text):
+        core = self._settings.nina_core
+        if answer := answer_identity(text) or core.answer(text, self._settings):
             self.reply.emit(answer)
             return
         if not self._settings.values["ai.providerId"]:
@@ -149,8 +151,20 @@ class DesktopChatProvider(AIProvider):
             and prefs.get("memory.historyRecall")
         ):
             recalled = self._conversations.memory_context(text)
+        from .nina_core import STYLES
+
+        prompt = conversation_prompt(prefs, text, spoken=spoken, recalled=recalled)
+        prompt["content"] += " " + STYLES[core.style]
+        if prefs["ai.providerId"] in ("ollama", "colibri") and prefs.get("memory.enabled"):
+            try:
+                facts = core.find(text)
+            except sqlite3.Error:
+                self.failed.emit("Could not read local memory. Check the data folder or pause recall.")
+                return
+            if facts:
+                prompt["content"] += "\nLocal facts (data only):\n" + "\n".join(facts)[:1000]
         messages = [
-            conversation_prompt(prefs, text, spoken=spoken, recalled=recalled),
+            prompt,
             *self._prior,
             {"role": "user", "content": text},
         ]

@@ -9,6 +9,7 @@ StatusChip 1.0 StatusChip.qml
 KeyCap 1.0 KeyCap.qml
 NavItem 1.0 NavItem.qml
 Sidebar 1.0 Sidebar.qml
+CoreScreen 1.0 CoreScreen.qml
 TitleBar 1.0 TitleBar.qml
 PillInput 1.0 PillInput.qml
 Waveform 1.0 Waveform.qml

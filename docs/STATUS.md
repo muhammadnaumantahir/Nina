@@ -14,7 +14,8 @@ that estimate as a claim that the new thesis demonstration is complete.
 
 Desktop chat answers basic identity and creator questions from SPS Software DNA
 before any model routing. Windows uses its native window frame so maximize
-follows the monitor's work area.
+follows the monitor's work area. Settings also shows the canonical Software DNA
+components and memory types with the storage and use of each type.
 
 ## Capability and phase inventory
 
@@ -220,3 +221,30 @@ with add, key-file import, custom endpoint, explicit plaintext export and routin
 Catalog `config/ai_gateway/chat_catalog.json` is a snapshot derived from FreeLLMAPI and OmniRoute (both MIT).
 Evidence: `tests/test_model_hub.py`, full offscreen suite. Not verified: live provider calls and Windows UI.
 Limits: one key per provider; reliability scores are per session.
+
+### 2026-12-29 · Nina Core and Model Hub integration
+
+- The Software DNA identity and memory catalog are visible in General. Nina Core
+  uses the L4 personal memory store for typed facts, local recall, provenance,
+  expiration and relationship browsing. Working facts use a temporary table.
+  Review flags cover repeated facts and entries at least 90 days old.
+- The desktop controller records approved style revisions, per-task Nina Auto
+  routing results and per-revision task outcomes. The Brain page uses local
+  ratings and measured latency. The Skills and Evolution pages use the active
+  dispatcher, task planner and research ledger. Existing verification,
+  approval and rollback paths remain in charge of executable changes.
+- Merged Model Hub at 1bc257a. Explicit model orders take precedence and an
+  empty enabled set stops routing. The current FreeLLMAPI test route delegates
+  upstream selection to that service and does not populate Nina Auto statistics.
+- Verification on Windows with Qt offscreen included 116 focused application,
+  lifecycle and evolution tests and 98 settings, architecture and gateway
+  tests. The final review-filter and interface pass reran 51 overlapping
+  tests including tests/test_nina_core.py. The Windows app launched successfully.
+  Candidate-generation tests use fixtures. No live generated revision was activated.
+- Simple English and Roman Urdu patterns can draft a fact for explicit review.
+  Repeated routing failures show advice that clears on recovery. A live desktop
+  chat test through the configured loopback route returned the expected text.
+- Remaining work includes unrestricted natural-language extraction, multi-step
+  strategy proposals and broader skill families beyond the registered task
+  operations. Only response style has user-editable DNA revision history.
+- Final merged verification ran 150 tests across Nina Core, Model Hub, chat, settings, Qt, task research and SPS contracts. All passed.

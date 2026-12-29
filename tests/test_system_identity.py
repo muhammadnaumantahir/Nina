@@ -22,3 +22,22 @@ def test_identity_questions_do_not_need_a_model_or_cloud_consent(qapp, provider_
     assert IDENTITY.creator in answers[1]
     assert answers[2] == IDENTITY.architecture
     assert IDENTITY.creator in conversation_prompt(settings.values)["content"]
+
+
+def test_settings_exposes_the_sps_dna_and_memory_catalogs(qapp):
+    from nina.sps.architecture import SPS_LAYERS
+
+    settings = SettingsController(SettingsStore(), InMemorySecretStore())
+    dna_layer = next(layer for layer in SPS_LAYERS if layer.key == "software_dna")
+    assert {row["component_id"] for row in settings.dnaComponents} == {
+        component.key for component in dna_layer.subcomponents
+    }
+    memory = {row["type_id"]: row["storage"] for row in settings.memoryTypes}
+    assert memory == {
+        "working": "Active chat context",
+        "semantic": "Local settings",
+        "preferences": "Local settings",
+        "episodic": "Local conversation database",
+        "project": "Project files and derived index",
+        "experience": "SPS research event database",
+    }
