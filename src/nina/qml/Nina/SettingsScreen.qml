@@ -254,6 +254,17 @@ Item {
                 width: parent.width
                 spacing: 0
                 Text { text: "Models & API"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 31; bottomPadding: 14 }
+                property string view: "hub"
+                Segmented {
+                    options: [{label: "Keys and chat models", value: "hub"}, {label: "Local and advanced", value: "advanced"}]
+                    current: aiPage.view
+                    onPicked: function (val) { aiPage.view = val }
+                }
+                Item { width: 1; height: 12 }
+                ModelHubPanel { width: parent.width; visible: aiPage.view === "hub" }
+                Column {
+                    width: parent.width
+                    visible: aiPage.view === "advanced"
                 Banner {
                     text: !root.v["ai.providerId"]
                         ? "Preview mode uses scripted replies. Choose Ollama or Colibri for local chat or an API provider for cloud chat."
@@ -566,6 +577,7 @@ Item {
                     }
                 }
                 Banner { visible: ModelTools.message !== ""; warn: ModelTools.hasError; text: ModelTools.message }
+            }
             }
 
             // ===================== General =====================

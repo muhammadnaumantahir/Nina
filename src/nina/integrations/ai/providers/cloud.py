@@ -11,7 +11,7 @@ import re
 from types import MappingProxyType
 from urllib.parse import urlsplit
 
-CLOUD_PROVIDER_BASE_URLS = MappingProxyType(
+_BASE_URLS = (
     {
         "cerebras": "https://api.cerebras.ai/v1",
         "zai": "https://api.z.ai/api/paas/v4",
@@ -29,6 +29,15 @@ CLOUD_PROVIDER_BASE_URLS = MappingProxyType(
         "google_gemini": "https://generativelanguage.googleapis.com/v1beta",
     }
 )
+CLOUD_PROVIDER_BASE_URLS = MappingProxyType(_BASE_URLS)
+
+
+def register_providers(extra: dict[str, str]) -> None:
+    """Add reviewed catalog endpoints; built-in addresses are never replaced."""
+    for pid, url in extra.items():
+        _BASE_URLS.setdefault(pid, url.rstrip("/"))
+
+
 _CUSTOM_PROVIDER = "custom_openai_compatible"
 _CHAT_ROUTE = "/chat/completions"
 _CUSTOM_URL_ERROR = "Enter a valid HTTPS base URL without credentials, queries or fragments."

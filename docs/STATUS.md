@@ -214,3 +214,9 @@ and 8 deferred.
 Nina Auto is an opt-in direct cloud chat route. It discovers Gemini chat models,
 uses configured providers' own stored keys, and retries other supported routes
 with a bounded per-request budget and cooldowns.
+
+2026-12-29 Models & API: added a Keys / Chat models view (`core/model_hub.py`, `qml/Nina/ModelHubPanel.qml`)
+with add, key-file import, custom endpoint, explicit plaintext export and routing strategies used by Nina Auto.
+Catalog `config/ai_gateway/chat_catalog.json` is a snapshot derived from FreeLLMAPI and OmniRoute (both MIT).
+Evidence: `tests/test_model_hub.py`, full offscreen suite. Not verified: live provider calls and Windows UI.
+Limits: one key per provider; reliability scores are per session.

@@ -40,3 +40,4 @@ EvolutionPanel 1.0 EvolutionPanel.qml
 ProjectEvolutionPanel 1.0 ProjectEvolutionPanel.qml
 
 ResearchDashboard 1.0 ResearchDashboard.qml
+ModelHubPanel 1.0 ModelHubPanel.qml

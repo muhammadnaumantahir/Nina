@@ -8,6 +8,7 @@ from nina import __version__
 from nina.model_gateway.routing_engine.cloud_auto import AUTO_MODELS
 from nina.platform.security.secret_store import SecretStore, SecretStoreUnavailable, mask
 
+from .model_hub import ModelHub
 from .provider_catalog import load_profiles, load_providers
 from .settings import SettingsStore
 
@@ -28,6 +29,11 @@ class SettingsController(QObject):
         self._providers = load_providers()
         self._profiles = load_profiles()
         self._key_error = ""
+        self._hub = ModelHub(self, self)
+
+    @Property(QObject, constant=True)
+    def hub(self):
+        return self._hub
 
     # ---- read-only info -------------------------------------------------
     @Property("QVariantMap", notify=valuesChanged)
