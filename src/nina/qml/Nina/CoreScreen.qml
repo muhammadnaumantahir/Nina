@@ -114,7 +114,7 @@ Item {
         spacing: 16
         RowLayout {
             Layout.fillWidth: true
-            Header { text: "Nina Core"; font.pixelSize: 28 }
+            Header { text: "Memory and brain"; font.pixelSize: 28 }
             Copy { horizontalAlignment: Text.AlignRight; text: NinaCore.facts.length + (NinaCore.facts.length === 1 ? " memory" : " memories") + "   ·   " + (Settings.currentProvider.display_name || "Preview") }
         }
         Segmented {

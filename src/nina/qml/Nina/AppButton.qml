@@ -15,16 +15,9 @@ Rectangle {
     Keys.onReturnPressed: if (enabled) clicked()
     Keys.onSpacePressed: if (enabled) clicked()
     radius: Theme.radiusControl
-    color: primary ? "transparent" : (mouse.containsMouse ? Theme.s3 : Theme.s2)
-    border.color: activeFocus ? Theme.cyan : primary ? Qt.rgba(1, 1, 1, 0.25) : (danger ? Qt.rgba(1, 0.42, 0.48, 0.3) : Theme.line2)
-    gradient: primary ? grad : null
+    color: primary ? (mouse.containsMouse ? "#5CDAF4" : Theme.cyan) : (mouse.containsMouse ? Theme.s3 : Theme.s2)
+    border.color: activeFocus ? Theme.t1 : primary ? "transparent" : (danger ? Qt.rgba(1, 0.42, 0.48, 0.3) : Theme.card)
     Behavior on color { ColorAnimation { duration: Theme.durHover } }
-    Gradient {
-        id: grad
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: mouse.containsMouse ? "#5CEBFA" : "#3FE6F8" }
-        GradientStop { position: 1; color: "#14B3CF" }
-    }
     RowLayout {
         id: row
         anchors.centerIn: parent

@@ -48,17 +48,13 @@ def test_ui_loads_and_runs_voice_flow(qapp):
         assert wait_for(lambda: ctl.state == "idle")
         assert conv.messageCount == 2  # the spoken exchange was saved
 
-        # open the Conversations screen and render it with data, a search and a rename
-        win.setProperty("page", "conversations")
+        # the chat with a saved conversation, a rename and a new chat (sidebar Recent list)
+        win.setProperty("page", "home")
         wait_for(lambda: False, 200)
         assert not win.grabWindow().isNull()
-        conv.query = "week"
         conv.rename(conv.currentId, "Weekly plan")
         wait_for(lambda: False, 120)
-        conv.query = "zzz-no-match"
-        wait_for(lambda: False, 120)
         assert not win.grabWindow().isNull()
-        conv.query = ""
         conv.newConversation()
         wait_for(lambda: False, 120)
         assert not win.grabWindow().isNull()

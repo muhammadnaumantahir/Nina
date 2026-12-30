@@ -248,3 +248,19 @@ Limits: one key per provider; reliability scores are per session.
   strategy proposals and broader skill families beyond the registered task
   operations. Only response style has user-editable DNA revision history.
 - Final merged verification ran 150 tests across Nina Core, Model Hub, chat, settings, Qt, task research and SPS contracts. All passed.
+
+### 2026-12-30 · Desktop redesign (owner's mockup)
+
+- Sidebar, chat, All chats and a full-window Nina Core walkthrough (Evolution,
+  Capabilities, Code Graph) now follow the owner's five-screen mockup. The mockup's
+  sample content is not used; screens show stored chats and ledger evidence only.
+- Saved chats and History merged into All chats; rename/delete moved to the chat
+  title. Tools, Memory and brain, and Research evidence moved under Settings. The
+  home orb, status chips and keyboard-hints toggle were removed.
+- New chat attachment for one PDF or text file (`application/attachment.py`).
+- `application/story.py` derives the day-by-day and capability views.
+- Verification: 370 passed, 1 skipped (Windows SAPI), Linux/offscreen. Windows,
+  live models and real audio were not tested. `docs/screenshots` still shows the
+  previous design.
+- Known gap: the mockup's in-chat offer to build a missing skill is not implemented;
+  priority generation still starts from Tools → Tasks.

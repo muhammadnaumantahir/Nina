@@ -5,6 +5,10 @@ import QtQuick.Layouts
 Item {
     id: root
     property bool treeMode: !CodeGraph.revisionLabel
+    readonly property string revision: CodeGraph.revisionLabel
+    onRevisionChanged: { treeMode = !revision; inspecting = !!revision }
+    function changed(name) { const s = CodeGraph.moduleStatuses[name]; return !!s && s !== "unchanged" }
+    Component.onCompleted: { treeMode = !revision; inspecting = !!revision }
     property bool inspecting: false
 
     function inspectModule(key) {
@@ -14,8 +18,6 @@ Item {
     }
 
     property var details: CodeGraph.details
-    Component.onCompleted: if (CodeGraph.moduleCount === 0) CodeGraph.refresh()
-
     component Caption: Text {
         color: Theme.t2
         font.family: Theme.fontUi
@@ -35,43 +37,35 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 26
-        anchors.topMargin: 20
-        spacing: 16
+        spacing: 12
 
-        Rectangle {
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 94
-            radius: 20
-            border.color: Theme.line2
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#173149" }
-                GradientStop { position: 1; color: "#131f32" }
+            spacing: 8
+            Heading {
+                Layout.fillWidth: true
+                text: CodeGraph.revisionLabel ? "Code Graph: " + CodeGraph.revisionLabel.slice(0, 12) : "Code Graph: layers, components, subcomponents"
+                font.pixelSize: 26; font.weight: Font.Bold
             }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Heading { text: CodeGraph.revisionLabel ? "Retained Code Graph" : "Code Graph"; font.pixelSize: 28 }
-                    Caption {
-                        Layout.fillWidth: true
-                        text: CodeGraph.moduleCount + " modules  •  " + CodeGraph.edgeCount
-                              + " internal dependencies  •  " + CodeGraph.issueCount + " parse issues" + (CodeGraph.revisionLabel ? " · " + CodeGraph.revisionLabel.slice(0,12) : "")
-                    }
+            AppButton {
+                visible: !CodeGraph.revisionLabel
+                implicitHeight: 34
+                text: root.treeMode ? "All files" : "SPS tree"
+                onClicked: {
+                    root.treeMode = !root.treeMode
+                    root.inspecting = false
+                    filter.clear()
                 }
-                AppButton {
-                    visible: !CodeGraph.revisionLabel
-                    text: root.treeMode ? "All files" : "SPS tree"
-                    onClicked: {
-                        root.treeMode = !root.treeMode
-                        root.inspecting = false
-                        filter.clear()
-                    }
-                }
-                AppButton { visible: !CodeGraph.revisionLabel; text: "Refresh index"; onClicked: CodeGraph.refresh() }
             }
+            AppButton {
+                implicitHeight: 34
+                text: CodeGraph.revisionLabel ? "Back to current code" : "Refresh index"
+                onClicked: CodeGraph.refresh()
+            }
+        }
+        Caption {
+            visible: !root.treeMode
+            text: CodeGraph.moduleCount + " modules · " + CodeGraph.edgeCount + " internal dependencies · " + CodeGraph.issueCount + " parse issues"
         }
 
         RowLayout {
@@ -81,19 +75,15 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Theme.s1
-                radius: 16
-                border.color: Theme.line1
+                color: "transparent"
                 ComponentMap {
                     anchors.fill: parent
-                    anchors.margins: 14
                     visible: root.treeMode
                     onInspect: function(key) { root.inspectModule(key) }
                     onExpandedChanged: root.inspecting = false
                 }
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
                     visible: !root.treeMode
                     spacing: 10
                     TextBox {
@@ -108,9 +98,12 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        model: Array.from(CodeGraph.modules).filter(function (name) {
-                            return name.toLowerCase().indexOf(filter.text.toLowerCase()) !== -1
-                        })
+                        model: {
+                            const found = Array.from(CodeGraph.modules).filter(function (name) {
+                                return name.toLowerCase().indexOf(filter.text.toLowerCase()) !== -1
+                            })
+                            return found.filter(root.changed).concat(found.filter(function (n) { return !root.changed(n) }))
+                        }
                         ScrollBar.vertical: ScrollBar {}
                         delegate: ItemDelegate {
                             id: moduleButton

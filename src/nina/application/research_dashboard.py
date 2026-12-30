@@ -6,12 +6,14 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from nina.application.story import build_capabilities, build_days
 from nina.sps.layers.experience.modules.execution_traces import ResearchLedger
 from nina.sps.layers.knowledge.modules.code_knowledge_graph.queries.revision_diff import (
     compare_snapshots, source_diff,
 )
 from nina.sps.layers.knowledge.modules.code_knowledge_graph.storage.revisions import materialize
 from nina.sps.layers.knowledge.modules.snapshot_management.baseline import BaselineStore
+from nina.sps.layers.software_dna.modules.capability_registry import TaskCapabilityRegistry
 from nina.sps.runtime.priority_lifecycle import PriorityLifecycle
 
 
@@ -36,6 +38,19 @@ class ResearchDashboard(QObject):
     @Property("QVariantList", notify=changed)
     def timeline(self):
         return self._timeline
+
+    @Property("QVariantList", notify=changed)
+    def days(self):
+        try:
+            return build_days(self._baseline, self._records)
+        except (ValueError, KeyError, TypeError):
+            return []
+
+    @Property("QVariantMap", notify=changed)
+    def abilities(self):
+        return build_capabilities(
+            self._baseline, self._caps, self.days, TaskCapabilityRegistry().export()
+        )
 
     @Property("QVariantMap", notify=changed)
     def detail(self):

@@ -12,6 +12,7 @@ Item {
     readonly property bool autoRoute: v["ai.providerId"] === "google_gemini"
     readonly property bool colibri: v["ai.providerId"] === "colibri"
     property string tab: "voice"
+    signal openPage(string name)
     onTabChanged: scroller.contentY = 0
     readonly property var v: Settings.values
     readonly property var prov: Settings.currentProvider
@@ -97,6 +98,10 @@ Item {
             Tab { key: "voice"; label: "Voice & Audio"; icon: "mic" }
             Tab { key: "ai"; label: "Models & API"; icon: "chat" }
             Tab { key: "general"; label: "General"; icon: "settings" }
+            Text { text: "More"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; topPadding: 14; leftPadding: 14; bottomPadding: 4 }
+            NavItem { width: parent.width; label: "Tools and tasks"; onClicked: root.openPage("tools") }
+            NavItem { width: parent.width; label: "Memory and brain"; onClicked: root.openPage("memory") }
+            NavItem { width: parent.width; label: "Research evidence"; onClicked: root.openPage("spsResearch") }
         }
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line1 }
     }
@@ -185,7 +190,7 @@ Item {
                 SettingRow {
                     width: parent.width
                     title: "Microphone"
-                    description: "Used for listening and the live level on Home."
+                    description: "Used for listening and the live level while listening."
                     Select {
                         width: 300; options: root.inputOptions; current: root.v["voice.inputDevice"]
                         placeholder: "Saved device not found, using the system default"
@@ -665,12 +670,6 @@ Item {
                     title: "Reduce motion"
                     description: "Calms the ribbons on Home and removes the drifting particles."
                     Toggle { accessibleName: "Reduce motion"; checked: root.v["general.reduceMotion"]; onToggled: function (on) { Settings.set("general.reduceMotion", on) } }
-                }
-                SettingRow {
-                    width: parent.width
-                    title: "Show keyboard hints"
-                    description: "Shows the Space, Esc and Ctrl+K reminders on Home."
-                    Toggle { accessibleName: "Show keyboard hints"; checked: root.v["general.showShortcutHints"]; onToggled: function (on) { Settings.set("general.showShortcutHints", on) } }
                 }
                 SettingRow {
                     width: parent.width

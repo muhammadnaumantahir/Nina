@@ -56,7 +56,8 @@ class HistoryModel(QAbstractListModel):
         if role == self.TimeRole:
             return format_clock(r["updated_at"])
         if role == self.SectionRole:
-            return format_day(r["updated_at"])
+            day = format_day(r["updated_at"])
+            return day if day in ("Today", "Yesterday") else "Earlier"
         if role == self.CountRole:
             return r["message_count"]
         if role == self.SelectedRole:

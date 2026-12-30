@@ -2,14 +2,14 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// History: every saved conversation grouped by day, with search and bulk delete (design spec, screen 06).
+// All chats: saved conversations grouped by day, with search and bulk delete.
 Item {
     id: root
     signal openConversation(int convId)
     // "" | "selected" | "all": which delete the inline confirmation is asking about
     property string confirm: ""
     readonly property bool selecting: History.selectMode
-    readonly property real colWidth: Math.min(width - 64, 880)
+    readonly property real colWidth: Math.max(0, Math.min(width - (width < 850 ? 32 : 84), 960))
 
     component Bar: ScrollBar {
         id: sb
@@ -36,7 +36,7 @@ Item {
     }
 
     ColumnLayout {
-        anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; topMargin: 8; bottomMargin: 16 }
+        anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; topMargin: 16; bottomMargin: 18 }
         width: root.colWidth
         spacing: 16
 
@@ -44,19 +44,14 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            ColumnLayout {
-                spacing: 3
-                Text {
-                    text: "History"
-                    color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 28
-                }
-                Text {
-                    text: root.selecting ? History.selectedCount + " selected"
-                        : History.query !== "" ? History.visibleCount + " of " + History.totalCount + " conversations"
-                        : History.totalCount + (History.totalCount === 1 ? " conversation" : " conversations")
-                    color: root.selecting ? Theme.cyan : Theme.t3
-                    font.family: Theme.fontUi; font.pixelSize: 13
-                }
+            Text {
+                text: "All chats"
+                color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 22; font.weight: Font.DemiBold
+            }
+            Text {
+                visible: root.selecting
+                text: History.selectedCount + " selected"
+                color: Theme.cyan; font.family: Theme.fontUi; font.pixelSize: 13
             }
 
             Item { Layout.fillWidth: true }  // pushes the actions to the right edge
@@ -77,12 +72,12 @@ Item {
             // normal mode
             AppButton {
                 visible: root.confirm === "" && !root.selecting
-                text: "Select"; icon: "check"; implicitHeight: 38
+                text: "Select"; implicitHeight: 40
                 enabled: History.visibleCount > 0; opacity: enabled ? 1 : 0.45
                 onClicked: History.setSelectMode(true)
             }
             AppButton {
-                visible: root.confirm === "" && !root.selecting
+                visible: root.confirm === "" && root.selecting
                 text: "Clear all"; icon: "trash"; danger: true; implicitHeight: 38
                 enabled: History.totalCount > 0; opacity: enabled ? 1 : 0.45
                 onClicked: root.confirm = "all"
@@ -111,17 +106,16 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 44
-            radius: 22
-            color: Theme.input
-            border.color: search.activeFocus ? Qt.rgba(0.18, 0.88, 0.96, 0.55) : Theme.line2
+            radius: 12
+            color: Theme.s1
+            border.color: search.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.6) : Theme.card
             RowLayout {
                 anchors { fill: parent; leftMargin: 16; rightMargin: 8 }
                 spacing: 10
-                Icon { name: "search"; size: 18; color: Theme.t3 }
                 TextField {
                     id: search
                     Layout.fillWidth: true
-                    placeholderText: "Search titles and messages"
+                    placeholderText: "Search chats"
                     placeholderTextColor: Theme.t3
                     color: Theme.t1
                     font.family: Theme.fontUi; font.pixelSize: 14
@@ -148,7 +142,7 @@ Item {
             id: list
             Layout.fillWidth: true; Layout.fillHeight: true
             clip: true
-            spacing: 4
+            spacing: 10
             model: History.entries
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: Bar {}
@@ -161,20 +155,19 @@ Item {
                     anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 6 }
                     text: section
                     color: Theme.t3
-                    font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
-                    font.capitalization: Font.AllUppercase
+                    font.family: Theme.fontUi; font.pixelSize: 12
                 }
             }
             delegate: Rectangle {
                 id: row
-                width: ListView.view.width
+                width: ListView.view.width - 8
                 height: 68
-                radius: Theme.radiusControl
-                color: model.selected ? Qt.rgba(0.18, 0.88, 0.96, 0.08) : (mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
-                border.color: model.selected ? Qt.rgba(0.18, 0.88, 0.96, 0.30) : "transparent"
+                radius: 14
+                color: model.selected ? Qt.rgba(0.21, 0.81, 0.93, 0.10) : (mouse.containsMouse ? Theme.s2 : Theme.s1)
+                border.color: model.selected || activeFocus ? Theme.cyan : Theme.card
                 Behavior on color { ColorAnimation { duration: Theme.durHover } }
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 14; rightMargin: 16 }
+                    anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
                     spacing: 14
                     Check { visible: root.selecting; on: model.selected }
                     ColumnLayout {
@@ -182,26 +175,23 @@ Item {
                         spacing: 4
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: model.title; elide: Text.ElideRight
                             color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 15; font.weight: Font.DemiBold
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: model.preview !== "" ? model.preview : "No messages yet"
                             elide: Text.ElideRight; maximumLineCount: 1
                             color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13
                         }
                     }
-                    ColumnLayout {
-                        spacing: 4
-                        Text { Layout.alignment: Qt.AlignRight; text: model.time; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
-                        Text {
-                            Layout.alignment: Qt.AlignRight
-                            text: model.messageCount + (model.messageCount === 1 ? " message" : " messages")
-                            color: Theme.t4; font.family: Theme.fontUi; font.pixelSize: 11
-                        }
+                    Text {
+                        Layout.alignment: Qt.AlignTop; Layout.topMargin: 14
+                        text: model.messageCount + (model.messageCount === 1 ? " message" : " messages")
+                        color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 13
                     }
-                    Icon { visible: !root.selecting; name: "right"; size: 16; color: mouse.containsMouse ? Theme.t2 : Theme.t4 }
                 }
                 MouseArea {
                     id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -222,13 +212,13 @@ Item {
                 spacing: 8
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: History.query !== "" ? "No matches" : "Nothing here yet"
+                    text: History.query !== "" ? "No matches" : "No chats yet"
                     color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 24; font.weight: Font.Light
                 }
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                     text: History.query !== "" ? "Nothing matches “" + History.query + "”. Try a different word."
-                        : "Conversations you have with Nina are saved here, grouped by day."
+                        : "Your chats with Nina are saved here."
                     color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 14; lineHeight: 1.45
                 }
             }

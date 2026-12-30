@@ -117,6 +117,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuick import QQuickWindow  # noqa: F401  (typed root objects)
 
+    from nina.application.attachment import Attachment
     from nina.application.evolution import Evolution
     from nina.application.model_tools import ModelTools
     from nina.application.planner import Planner
@@ -147,6 +148,7 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Wake", WakeSession(controller, settings, wake_input, app))
     ctx.setContextProperty("Assistant", controller)
     ctx.setContextProperty("Conversations", conversations)
+    ctx.setContextProperty("Attachment", Attachment(engine))
     ctx.setContextProperty("Settings", settings)
     ctx.setContextProperty("NinaCore", settings.nina_core)
     ctx.setContextProperty("ModelTools", ModelTools(settings, app))

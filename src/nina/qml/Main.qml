@@ -42,9 +42,12 @@ ApplicationWindow {
             }
         }
     }
-    readonly property bool compact: width < 1280
+    readonly property bool compact: width < 1100
+    // Nina Core is a full-window walkthrough with its own way back.
+    readonly property bool fullPage: page === "core" || page === "graph"
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Chat", core: "Nina Core", tools: "Tools", conversations: "Saved chats", history: "History", graph: "Code Graph", spsResearch: "SPS Research", settings: "Settings" })
+    readonly property var titles: ({ home: "Chat", core: "Nina Core", tools: "Tools", memory: "Memory and brain", history: "All chats", graph: "Code Graph", spsResearch: "Research evidence", settings: "Settings" })
+    readonly property bool subPage: ["tools", "memory", "spsResearch"].indexOf(page) >= 0
 
     Component.onCompleted: {
         draftConversationId = Conversations.currentId
@@ -55,7 +58,7 @@ ApplicationWindow {
 
     Sidebar {
         id: sidebar
-        visible: !win.onboarding
+        visible: !win.onboarding && !win.fullPage
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         page: win.page
         compact: win.compact
@@ -63,24 +66,34 @@ ApplicationWindow {
             if (p === "settings") win.openSettings("voice")
             else { win.toolTab = "inspect"; win.page = p }
         }
+        onNewChat: { win.page = "home"; pageLoader.item.startNewChat() }
+        onOpenChat: function (id) { Conversations.open(id); win.page = "home" }
     }
 
     Item {
         id: content
-        anchors { left: win.onboarding ? parent.left : sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { left: sidebar.visible ? sidebar.right : parent.left; right: parent.right; top: parent.top; bottom: parent.bottom }
 
+        AppButton {
+            id: backToSettings
+            visible: win.subPage
+            anchors { left: parent.left; leftMargin: 24; top: parent.top; topMargin: bar.height + 8 }
+            implicitHeight: 32
+            text: "← Settings"
+            onClicked: win.openSettings("general")
+        }
         Loader {
             id: pageLoader
             objectName: "pageLoader"
-            anchors { fill: parent; topMargin: Theme.topBarHeight - 8 }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "conversations" ? conversationsComp : win.page === "core" ? coreComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "graph" ? graphComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
+            anchors { fill: parent; topMargin: bar.height + (win.subPage ? 44 : 0) }
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "core" ? coreComp : win.page === "graph" ? graphComp : win.page === "memory" ? memoryComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
             win: win
             nativeFrame: win.nativeFrame
+            height: win.nativeFrame ? 0 : Theme.topBarHeight
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            title: win.onboarding ? "Welcome" : win.titles[win.page]
         }
     }
     Component {
@@ -97,13 +110,9 @@ ApplicationWindow {
         }
     }
     Component {
-        id: conversationsComp
-        ConversationsScreen {}
-    }
-    Component {
         id: historyComp
         HistoryScreen {
-            onOpenConversation: function (id) { Conversations.open(id); win.page = "conversations" }
+            onOpenConversation: function (id) { Conversations.open(id); win.page = "home" }
         }
     }
     Component {
@@ -112,6 +121,14 @@ ApplicationWindow {
     }
     Component {
         id: coreComp
+        NinaCoreScreen { onBack: win.page = "home" }
+    }
+    Component {
+        id: graphComp
+        NinaCoreScreen { tab: 2; onBack: win.page = "home" }
+    }
+    Component {
+        id: memoryComp
         CoreScreen {
             onOpenTools: function(tab) { win.toolTab = tab; win.page = "tools" }
             onOpenResearch: win.page = "spsResearch"
@@ -119,16 +136,15 @@ ApplicationWindow {
         }
     }
     Component {
-        id: graphComp
-        CodeGraphScreen { Component.onCompleted: CodeGraph.refresh() }
-    }
-    Component {
         id: spsResearchComp
         ResearchDashboard {}
     }
     Component {
         id: settingsComp
-        SettingsScreen { tab: win.settingsTab }
+        SettingsScreen {
+            tab: win.settingsTab
+            onOpenPage: function (name) { win.toolTab = "inspect"; win.page = name }
+        }
     }
     Component {
         id: placeholderComp

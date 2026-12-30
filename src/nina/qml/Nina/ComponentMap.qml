@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property var summary: CodeGraph.diagram("")
     readonly property var rows: CodeGraph.branches(filter.text, expanded)
     readonly property int nodeCount: rows.length
-    readonly property int step: width < 640 ? 23 : 32
+    readonly property int step: width < 640 ? 24 : 48
     spacing: 8
 
     onNavigate: function(key) {
@@ -73,30 +73,19 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 50
-        radius: 12
-        color: "#112C3D"
-        border.color: "#246178"
+        Layout.preferredHeight: 34
+        radius: 8
+        color: Theme.s2
         RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 12
-            Icon { name: "graph"; size: 20; color: Theme.cyan }
+            anchors { fill: parent; leftMargin: 68; rightMargin: 16 }
             Text {
-                text: "Nina  /  SPS"
-                color: Theme.t1
-                font.family: Theme.fontDisplay
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
                 Layout.fillWidth: true
+                text: "Nina / SPS"
+                color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.DemiBold
             }
             Text {
-                color: Theme.cyan
-                font.family: Theme.fontUi
-                font.pixelSize: 12
-                text: map.summary.nodes.length + " layers  ·  " + (map.summary.total - map.summary.nodes.length)
-                      + (map.width < 510 ? " nodes" : " components & subcomponents")
+                text: map.summary.nodes.length + " layers"
+                color: Theme.cyan; font.family: Theme.fontUi; font.pixelSize: 12
             }
         }
     }
@@ -117,130 +106,70 @@ ColumnLayout {
             color: Theme.t2
             font.family: Theme.fontUi
         }
+        spacing: 2
         delegate: Item {
             id: branch
             required property var modelData
+            required property int index
             readonly property int level: modelData.depth
-            readonly property int joint: 22 + level * map.step
             readonly property bool selected: map.current === modelData.name
             readonly property bool open: filter.text.trim() ? !!(map.rows[index + 1] &&
                 map.rows[index + 1].depth > level) : map.expanded.includes(modelData.name)
-            required property int index
-            readonly property color accent: level === 0 ? Theme.cyan : level === 1 ? "#B0A1FF" : "#65E5B3"
+            readonly property int children: modelData.children.length
             width: tree.width - 10
-            height: level === 0 ? 46 : 44
+            height: 34
 
-            Repeater {
-                model: branch.modelData.guides
-                Rectangle {
-                    required property int index
-                    required property bool modelData
-                    visible: modelData
-                    x: 22 + index * map.step
-                    width: 1
-                    height: branch.height
-                    color: "#385064"
-                }
-            }
             Rectangle {
-                x: branch.joint
-                width: 1
-                height: branch.modelData.last ? parent.height / 2 : parent.height
-                color: "#45667A"
-            }
-            Rectangle {
-                x: branch.joint
-                y: parent.height / 2
-                width: map.step
-                height: 1
-                color: "#45667A"
-            }
-            Rectangle {
-                visible: branch.open
-                x: branch.joint + map.step
-                y: parent.height / 2
-                width: 1
-                height: parent.height / 2
-                color: "#45667A"
-            }
-            Rectangle {
-                x: branch.joint - 3
-                y: parent.height / 2 - 3
-                width: 7; height: 7; radius: 4
-                color: branch.accent
-            }
-            Rectangle {
-                anchors.left: parent.left
-                anchors.leftMargin: branch.joint + 15
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                height: parent.height - 5
-                radius: 10
-                color: branch.selected ? "#20394C" : rowButton.hovered ? Theme.s3
-                      : branch.level === 0 ? Theme.s2 : Theme.bg1
-                border.color: branch.selected || rowButton.activeFocus ? branch.accent : Theme.line1
+                anchors { fill: parent; leftMargin: 20 + branch.level * map.step }
+                radius: 8
+                color: branch.selected ? Qt.rgba(0.21, 0.81, 0.93, 0.14) : rowButton.hovered ? Theme.s3 : Theme.s2
+                border.color: branch.selected || rowButton.visualFocus ? Theme.cyan : Theme.card
                 ItemDelegate {
                     id: rowButton
                     objectName: "mapNode." + branch.modelData.name
-                    anchors.fill: parent
-                    anchors.rightMargin: info.width
+                    anchors { fill: parent; rightMargin: info.width }
                     Accessible.name: branch.modelData.title
                     background: Item {}
-                    padding: 10
+                    leftPadding: 14; rightPadding: 8; topPadding: 0; bottomPadding: 0
                     contentItem: RowLayout {
-                        spacing: 10
+                        spacing: 8
                         Text {
-                            color: branch.accent
-                            font.pixelSize: 17
-                            text: !branch.modelData.children.length ? "·" : branch.open ? "−" : "+"
-                        }
-                        Text {
-                            visible: !branch.level
-                            color: Theme.cyan
-                            font.family: Theme.fontUi
-                            font.weight: Font.DemiBold
-                            font.pixelSize: 12
-                            Layout.preferredWidth: 28
-                            text: branch.modelData.title.split(" ")[0]
+                            Layout.preferredWidth: 46
+                            color: Theme.cyan; font.family: Theme.fontUi; font.pixelSize: 12
+                            text: (!branch.children ? "·" : branch.open ? "−" : "+")
+                                + (branch.level ? "" : "  " + branch.modelData.title.split(" ")[0])
                         }
                         Text {
                             Layout.fillWidth: true
                             text: branch.modelData.title.replace(/^L\d+\s+/, "")
-                            color: Theme.t1
-                            font.family: Theme.fontUi
-                            font.pixelSize: branch.level ? 13 : 14
-                            font.weight: branch.level ? Font.Medium : Font.DemiBold
-                            elide: Text.ElideRight
+                            textFormat: Text.PlainText; elide: Text.ElideRight
+                            color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 13; font.weight: Font.DemiBold
                         }
                         Text {
-                            visible: rowButton.width > 350 && branch.modelData.children.length > 0
-                            color: branch.accent
-                            font.pixelSize: 12
-                            font.family: Theme.fontUi
-                            text: branch.modelData.children.length + (branch.level ? " subcomponent" : " component")
-                                + (branch.modelData.children.length === 1 ? "" : "s")
+                            visible: branch.children > 0
+                            color: Theme.cyan; font.family: Theme.fontUi; font.pixelSize: 12
+                            text: branch.children + (branch.level ? " sub" : branch.children === 1 ? " component" : " components")
                         }
                     }
                     onClicked: map.navigate(branch.modelData.name)
                 }
                 ToolButton {
                     id: info
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 42; height: parent.height
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: 34; height: parent.height
                     Accessible.name: "Inspect " + branch.modelData.title
                     ToolTip.visible: hovered
                     ToolTip.text: "View source and dependencies"
                     contentItem: Text {
                         text: "›"
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        color: info.hovered || info.activeFocus ? branch.accent : Theme.t2
-                        font.pixelSize: 21
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        color: info.hovered || info.visualFocus ? Theme.cyan : Theme.t3
+                        font.pixelSize: 18
                     }
-                    background: Rectangle { radius: 9; color: info.hovered ? Theme.s3 : "transparent" }
+                    background: Item {}
                     onClicked: {
                         map.current = branch.modelData.name
+                        CodeGraph.inspect(map.current)
                         map.inspect(map.current)
                     }
                 }

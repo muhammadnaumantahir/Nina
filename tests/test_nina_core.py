@@ -96,7 +96,7 @@ def test_render_core_tabs(qapp):
         conversations = ConversationsController(ConversationStore(":memory:"))
         engine = create_engine(qapp, conversations=conversations, settings=settings)
         win = engine.rootObjects()[0]
-        win.setProperty("page", "core")
+        win.setProperty("page", "memory")
         wait_for(lambda: False, 100)
         page = win.findChild(QObject, "pageLoader").property("item")
         for tab in ("Memory", "Graph", "DNA", "Brain", "Skills", "Evolution"):

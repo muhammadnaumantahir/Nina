@@ -1,89 +1,77 @@
 import QtQuick
 import QtQuick.Layouts
 
+// New chat, Nina Core, recent chats and Settings.
 Rectangle {
     id: root
+    objectName: "sidebar"
     property string page: "home"
     property bool compact: false
     signal navigate(string page)
+    signal newChat()
+    signal openChat(int convId)
     width: compact ? Theme.sidebarCompact : Theme.sidebarWidth
-    color: "#0C1018"
-    Behavior on width { NumberAnimation { duration: Theme.durPanel; easing.type: Easing.InOutCubic } }
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line1 }
+    color: Theme.side
+    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.card }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: root.compact ? 8 : 20
-        anchors.topMargin: 28
-        anchors.bottomMargin: 22
+        anchors { fill: parent; margins: 12; topMargin: 20; bottomMargin: 16 }
         spacing: 4
 
-        RowLayout {
-            Layout.bottomMargin: 30
-            Layout.leftMargin: root.compact ? 0 : 10
-            Layout.alignment: root.compact ? Qt.AlignHCenter : Qt.AlignLeft
-            spacing: 12
-            Logo { size: root.compact ? 30 : 38 }
-            Text {
-                visible: !root.compact
-                text: "Nina"
-                color: Theme.t1
-                font.family: Theme.fontDisplay; font.pixelSize: 26; font.weight: Font.Medium
+        Text {
+            Layout.leftMargin: 12; Layout.bottomMargin: 18
+            textFormat: Text.StyledText
+            text: "<font color='" + Theme.cyan + "'>N</font>ina"
+            color: Theme.t1
+            font.family: Theme.fontUi; font.pixelSize: 24; font.weight: Font.Bold
+            Accessible.name: "Nina"
+        }
+        AppButton {
+            objectName: "sidebarNewChat"
+            Layout.fillWidth: true
+            primary: true
+            text: "+ New chat"
+            enabled: Assistant.state === "idle" || Assistant.state === "error"
+            onClicked: root.newChat()
+        }
+        NavItem { Layout.fillWidth: true; Layout.topMargin: 6; label: "Nina Core"; selected: root.page === "core"; onClicked: root.navigate("core") }
+        Text {
+            Layout.leftMargin: 14; Layout.topMargin: 16; Layout.bottomMargin: 4
+            text: "Recent"; color: Theme.t3
+            font.family: Theme.fontUi; font.pixelSize: 12
+        }
+        ListView {
+            objectName: "recentChats"
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(count, 3) * 44
+            interactive: false
+            clip: true
+            spacing: 4
+            model: Conversations.conversations
+            delegate: NavItem {
+                visible: index < 3
+                width: ListView.view.width
+                label: model.title
+                selected: root.page === "home" && model.convId === Conversations.currentId
+                onClicked: root.openChat(model.convId)
             }
         }
-        Text {
-            visible: !root.compact
-            Layout.leftMargin: 14; Layout.bottomMargin: 8
-            text: "WORKSPACE"; color: Theme.t4
-            font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
-        }
-        NavItem { Layout.fillWidth: true; icon: "home"; label: "Chat"; compact: root.compact; selected: root.page === "home"; onClicked: root.navigate("home") }
-        NavItem { Layout.fillWidth: true; icon: "chat"; label: "Saved chats"; compact: root.compact; selected: root.page === "conversations"; onClicked: root.navigate("conversations") }
-        NavItem { Layout.fillWidth: true; icon: "history"; label: "History"; compact: root.compact; selected: root.page === "history"; onClicked: root.navigate("history") }
-        NavItem { Layout.fillWidth: true; icon: "search"; label: "Tools"; compact: root.compact; selected: root.page === "tools"; onClicked: root.navigate("tools") }
-        NavItem { Layout.fillWidth: true; icon: "graph"; label: "Nina Core"; compact: root.compact; selected: root.page === "core"; onClicked: root.navigate("core") }
-        Item { Layout.preferredHeight: 14 }
-        Text {
-            visible: !root.compact
-            Layout.leftMargin: 14; Layout.bottomMargin: 8
-            text: "THESIS TOOLS"; color: Theme.t4
-            font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
-        }
-        NavItem { Layout.fillWidth: true; icon: "graph"; label: "SPS Research"; compact: root.compact; selected: root.page === "spsResearch"; onClicked: root.navigate("spsResearch") }
-        Item { Layout.preferredHeight: 14 }
-        Text {
-            visible: !root.compact
-            Layout.leftMargin: 14; Layout.bottomMargin: 8
-            text: "PREFERENCES"; color: Theme.t4
-            font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.1
-        }
-        NavItem { Layout.fillWidth: true; icon: "settings"; label: "Settings"; compact: root.compact; selected: root.page === "settings"; onClicked: root.navigate("settings") }
+        NavItem { Layout.fillWidth: true; label: "All chats"; selected: root.page === "history"; onClicked: root.navigate("history") }
 
         Item { Layout.fillHeight: true }
 
-        Rectangle {  // profile + connection status
-            Layout.fillWidth: true
-            implicitHeight: 68
-            radius: 16
-            color: Theme.s1
-            border.color: Theme.line1
-            visible: !root.compact
-            RowLayout {
-                anchors.fill: parent; anchors.margins: 14; spacing: 12
-                Rectangle {
-                    width: 40; height: 40; radius: 20; color: Theme.s2; border.color: Theme.line2
-                    Text { anchors.centerIn: parent; text: Assistant.userInitials; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14; font.weight: Font.DemiBold }
-                }
-                ColumnLayout {
-                    spacing: 3
-                    Text { text: Assistant.userName; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    RowLayout {
-                        spacing: 7
-                        Rectangle { width: 7; height: 7; radius: 3.5; color: Settings.values["ai.providerId"] ? Theme.cyan : Theme.t4 }
-                        Text { text: !Settings.values["ai.providerId"] ? "Demo preview" : Settings.currentProvider.provider_type === "local" ? "Local route" : "API route"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12 }
-                    }
-                }
-            }
+        NavItem {
+            Layout.fillWidth: true; label: "Settings"
+            selected: ["settings", "tools", "memory", "spsResearch"].indexOf(root.page) >= 0
+            onClicked: root.navigate("settings")
+        }
+        Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.card }
+        Text {
+            Layout.fillWidth: true; Layout.leftMargin: 14
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            text: Assistant.userName + " · " + (!Settings.values["ai.providerId"] ? "Demo preview"
+                : Settings.currentProvider.provider_type === "local" ? "Local route" : "API route")
+            color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12
         }
     }
 }

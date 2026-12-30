@@ -5,7 +5,6 @@ Icon 1.0 Icon.qml
 AppButton 1.0 AppButton.qml
 RoundButton 1.0 RoundButton.qml
 MicButton 1.0 MicButton.qml
-StatusChip 1.0 StatusChip.qml
 KeyCap 1.0 KeyCap.qml
 NavItem 1.0 NavItem.qml
 Sidebar 1.0 Sidebar.qml
@@ -14,12 +13,9 @@ TitleBar 1.0 TitleBar.qml
 PillInput 1.0 PillInput.qml
 Waveform 1.0 Waveform.qml
 RibbonField 1.0 RibbonField.qml
-AmbientWash 1.0 AmbientWash.qml
 ResizeHandles 1.0 ResizeHandles.qml
 HomeScreen 1.0 HomeScreen.qml
 MessageBubble 1.0 MessageBubble.qml
-ConversationRow 1.0 ConversationRow.qml
-ConversationsScreen 1.0 ConversationsScreen.qml
 HistoryScreen 1.0 HistoryScreen.qml
 SettingsScreen 1.0 SettingsScreen.qml
 OnboardingScreen 1.0 OnboardingScreen.qml
@@ -31,7 +27,6 @@ SettingRow 1.0 SettingRow.qml
 PlaceholderScreen 1.0 PlaceholderScreen.qml
 Logo 1.0 Logo.qml
 CodeGraphScreen 1.0 CodeGraphScreen.qml
-CoreOrb 1.0 CoreOrb.qml
 ToolsScreen 1.0 ToolsScreen.qml
 Exchange 1.0 Exchange.qml
 PatchPanel 1.0 PatchPanel.qml
@@ -42,3 +37,4 @@ ProjectEvolutionPanel 1.0 ProjectEvolutionPanel.qml
 
 ResearchDashboard 1.0 ResearchDashboard.qml
 ModelHubPanel 1.0 ModelHubPanel.qml
+NinaCoreScreen 1.0 NinaCoreScreen.qml

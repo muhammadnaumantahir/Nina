@@ -86,7 +86,7 @@ summary and progressively disclose code, trace and raw validation evidence.
 Suggested UI walkthrough: select baseline → select growth event → inspect
 Why/What/When/How → view component delta → examine verification and governance →
 demonstrate the new capability on another request → compare experimental results.
-Open **SPS Research** in the desktop sidebar. The four destinations now render
+Open **Settings → Research evidence**. The four destinations now render
 actual locally captured baseline, lifecycle events, registry revisions,
 historical graph and source deltas. Refresh after task research actions.
 Experiments & Evaluation displays recorded S1–S6 results, comparison rates,
@@ -343,9 +343,21 @@ Nina contacts provider APIs directly and retries with other enabled providers
 or models when a route is unavailable. Free quotas and trial balances depend on
 your provider account.
 
-## Nina Core
+## Desktop layout
 
-Open **Nina Core → Memory** to add a subject, relationship and value, for example
+The sidebar holds New chat, Nina Core, the three most recent chats, All chats and
+Settings. **+ Attach** sends the text of one PDF or text file with your next message
+(up to 14,000 characters; the composer says when only part of a file was read, and
+names the provider if it will leave this computer). Chat history keeps the file
+name, not its contents, so attach it again for a follow-up about the file.
+
+**Nina Core** is a three-step walkthrough built only from recorded evidence:
+Evolution (day by day), Capabilities and Code Graph. Tools and tasks, Memory and
+brain, and Research evidence are under Settings → More.
+
+## Memory and brain
+
+Open **Settings → Memory and brain → Memory** to add a subject, relationship and value, for example
 `Atlas → uses → Python`. Choose a type, confidence, importance and optional
 expiry. **Extract fact** drafts fields from simple sentences such as
 `Atlas uses Python`. Review and save to confirm. **Needs review** flags possible
