@@ -23,12 +23,15 @@ Item {
         font.family: Theme.fontUi; font.pixelSize: 15
     }
 
+    HoverHandler { id: hover }
+
     Rectangle {
         id: bubble
         anchors { top: parent.top; left: root.mine ? undefined : parent.left; right: root.mine ? parent.right : undefined }
         width: body.width + root.padX * 2
         height: body.height + (root.mine ? 28 : 4)
-        radius: 14
+        radius: 16
+        bottomRightRadius: root.mine ? 4 : 16
         color: root.mine ? Theme.bubble : "transparent"
 
         TextEdit {
@@ -56,6 +59,7 @@ Item {
         Controls.Button {
             objectName: "copyMessage"
             visible: !root.mine
+            opacity: hover.hovered || activeFocus || root.copied ? 1 : 0
             text: root.copied ? "Copied" : "Copy"
             Accessible.name: root.copied ? "Reply copied" : "Copy Nina’s reply"
             implicitHeight: 24

@@ -72,15 +72,17 @@ Item {
 
         ColumnLayout {
             anchors {
-                top: parent.top; bottom: parent.bottom; topMargin: 16; bottomMargin: 18
+                top: parent.top; bottom: parent.bottom; topMargin: Theme.pageTop; bottomMargin: 27
                 horizontalCenter: parent.horizontalCenter
             }
-            width: Math.max(0, Math.min(parent.width - (parent.width < 850 ? 32 : 84), 960))
+            width: Math.max(0, Math.min(parent.width - (parent.width < 850 ? 32 : 112), 960))
             spacing: 12
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
+                // Rename and Delete stay out of the way until the header is hovered or focused.
+                HoverHandler { id: header }
                 Text {
                     visible: !root.renaming
                     Layout.maximumWidth: root.width * 0.45
@@ -99,6 +101,7 @@ Item {
                     }
                 }
                 LinkButton {
+                    opacity: root.renaming || header.hovered || activeFocus ? 1 : 0
                     visible: Conversations.currentId >= 0 && !root.confirmingDelete
                     text: root.renaming ? "Save" : "Rename"
                     onClicked: {
@@ -109,6 +112,7 @@ Item {
                 LinkButton {
                     visible: Conversations.currentId >= 0 && !root.renaming && !root.confirmingDelete
                     text: "Delete"
+                    opacity: header.hovered || activeFocus ? 1 : 0
                     onClicked: root.confirmingDelete = true
                 }
                 LinkButton { visible: root.renaming || root.confirmingDelete; text: "Cancel"; onClicked: { root.renaming = false; root.confirmingDelete = false } }
@@ -119,6 +123,8 @@ Item {
                 Item { Layout.fillWidth: true }
                 LinkButton {
                     objectName: "homeModelSetup"
+                    font.pixelSize: 13
+                    rightPadding: 0
                     Layout.maximumWidth: 320
                     text: root.preview ? "Set up AI" : root.providerName + " · " + root.routeDetail
                     Accessible.name: "Model settings"
@@ -133,13 +139,13 @@ Item {
                 Layout.minimumHeight: 0
                 model: Conversations.messages
                 clip: true
-                spacing: 16
-                topMargin: 6; bottomMargin: 6
+                spacing: 20
+                topMargin: 8; bottomMargin: 6
                 boundsBehavior: Flickable.StopAtBounds
                 Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
                 onCountChanged: Qt.callLater(transcript.positionViewAtEnd)
                 delegate: MessageBubble {
-                    width: ListView.view.width - 10
+                    width: ListView.view.width
                     maxWidth: Math.min(720, width * 0.86)
                     sender: model.sender
                     text: model.text
@@ -224,16 +230,16 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(58, Math.min(130, prompt.implicitHeight + 24))
-                radius: 14
+                Layout.preferredHeight: Math.max(66, Math.min(132, prompt.implicitHeight + 26))
+                radius: 16
                 color: Theme.s1
-                border.color: prompt.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.6) : Theme.card
+                border.color: prompt.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.6) : Theme.s3
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10; topMargin: 8; bottomMargin: 8 }
-                    spacing: 8
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
+                    spacing: 14
                     AppButton {
                         objectName: "homeAttach"
-                        text: "+ Attach"; implicitHeight: 40
+                        text: "+ Attach"; implicitHeight: 44
                         onClicked: attachPicker.open()
                     }
                     Controls.ScrollView {
@@ -279,14 +285,14 @@ Item {
                     }
                     AppButton {
                         objectName: "ninaCoreAction"
-                        implicitHeight: 40
+                        implicitHeight: 44
                         enabled: root.voiceUnavailable || root.voiceActionAvailable
                         text: root.s === "listening" ? "Finish voice" : (root.s === "speaking" || root.s === "thinking") && !root.voiceUnavailable ? "Interrupt" : "Voice"
                         onClicked: root.voiceUnavailable ? root.openVoiceSettings() : Assistant.toggleMicrophone()
                     }
                     AppButton {
                         objectName: "homeSend"
-                        primary: true; text: "Send"; implicitHeight: 40
+                        primary: true; dimDisabled: false; text: "Send"; implicitHeight: 44
                         enabled: root.readyForText && (prompt.text.trim().length > 0 || !!Attachment.name)
                         onClicked: prompt.submit()
                     }

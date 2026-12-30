@@ -9,7 +9,7 @@ Item {
     // "" | "selected" | "all": which delete the inline confirmation is asking about
     property string confirm: ""
     readonly property bool selecting: History.selectMode
-    readonly property real colWidth: Math.max(0, Math.min(width - (width < 850 ? 32 : 84), 960))
+    readonly property real colWidth: Math.max(0, Math.min(width - (width < 850 ? 32 : 112), 960))
 
     component Bar: ScrollBar {
         id: sb
@@ -36,7 +36,7 @@ Item {
     }
 
     ColumnLayout {
-        anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; topMargin: 16; bottomMargin: 18 }
+        anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; topMargin: Theme.pageTop; bottomMargin: 27 }
         width: root.colWidth
         spacing: 16
 
@@ -72,7 +72,7 @@ Item {
             // normal mode
             AppButton {
                 visible: root.confirm === "" && !root.selecting
-                text: "Select"; implicitHeight: 40
+                text: "Select"; implicitHeight: 44
                 enabled: History.visibleCount > 0; opacity: enabled ? 1 : 0.45
                 onClicked: History.setSelectMode(true)
             }
@@ -105,7 +105,7 @@ Item {
         // ---- search ------------------------------------------------------
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 44
+            implicitHeight: 45
             radius: 12
             color: Theme.s1
             border.color: search.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.6) : Theme.card
@@ -115,6 +115,7 @@ Item {
                 TextField {
                     id: search
                     Layout.fillWidth: true
+                    leftPadding: 0
                     placeholderText: "Search chats"
                     placeholderTextColor: Theme.t3
                     color: Theme.t1
@@ -142,7 +143,7 @@ Item {
             id: list
             Layout.fillWidth: true; Layout.fillHeight: true
             clip: true
-            spacing: 10
+            spacing: 18
             model: History.entries
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: Bar {}
@@ -150,9 +151,9 @@ Item {
             section.criteria: ViewSection.FullString
             section.delegate: Item {
                 width: ListView.view.width
-                height: 40
+                height: 44
                 Text {
-                    anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 6 }
+                    anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 17 }
                     text: section
                     color: Theme.t3
                     font.family: Theme.fontUi; font.pixelSize: 12
@@ -160,14 +161,14 @@ Item {
             }
             delegate: Rectangle {
                 id: row
-                width: ListView.view.width - 8
-                height: 68
+                width: ListView.view.width
+                height: 71
                 radius: 14
                 color: model.selected ? Qt.rgba(0.21, 0.81, 0.93, 0.10) : (mouse.containsMouse ? Theme.s2 : Theme.s1)
                 border.color: model.selected || activeFocus ? Theme.cyan : Theme.card
                 Behavior on color { ColorAnimation { duration: Theme.durHover } }
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+                    anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                     spacing: 14
                     Check { visible: root.selecting; on: model.selected }
                     ColumnLayout {

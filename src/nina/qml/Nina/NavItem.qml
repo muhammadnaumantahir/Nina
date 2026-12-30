@@ -7,13 +7,13 @@ Rectangle {
     property string label: ""
     property bool selected: false
     signal clicked()
-    implicitHeight: 40
+    implicitHeight: 43
     radius: Theme.radiusControl
     color: selected ? Theme.s2 : (mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
     border.color: activeFocus ? Theme.cyan : "transparent"
     Behavior on color { ColorAnimation { duration: Theme.durHover } }
     Text {
-        anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; right: parent.right; leftMargin: 15; rightMargin: 12; verticalCenter: parent.verticalCenter }
         text: root.label
         textFormat: Text.PlainText
         elide: Text.ElideRight

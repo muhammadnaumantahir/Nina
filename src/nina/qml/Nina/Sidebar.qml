@@ -15,11 +15,11 @@ Rectangle {
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.card }
 
     ColumnLayout {
-        anchors { fill: parent; margins: 12; topMargin: 20; bottomMargin: 16 }
-        spacing: 4
+        anchors { fill: parent; margins: 16; topMargin: 28; bottomMargin: 32 }
+        spacing: 6
 
         Text {
-            Layout.leftMargin: 12; Layout.bottomMargin: 18
+            Layout.leftMargin: 14; Layout.bottomMargin: 20
             textFormat: Text.StyledText
             text: "<font color='" + Theme.cyan + "'>N</font>ina"
             color: Theme.t1
@@ -36,17 +36,17 @@ Rectangle {
         }
         NavItem { Layout.fillWidth: true; Layout.topMargin: 6; label: "Nina Core"; selected: root.page === "core"; onClicked: root.navigate("core") }
         Text {
-            Layout.leftMargin: 14; Layout.topMargin: 16; Layout.bottomMargin: 4
+            Layout.leftMargin: 15; Layout.topMargin: 18; Layout.bottomMargin: 4
             text: "Recent"; color: Theme.t3
             font.family: Theme.fontUi; font.pixelSize: 12
         }
         ListView {
             objectName: "recentChats"
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(count, 3) * 44
+            Layout.preferredHeight: Math.min(count, 3) * 49 - (count > 0 ? 6 : 0)
             interactive: false
             clip: true
-            spacing: 4
+            spacing: 6
             model: Conversations.conversations
             delegate: NavItem {
                 visible: index < 3
@@ -65,9 +65,9 @@ Rectangle {
             selected: ["settings", "tools", "memory", "spsResearch"].indexOf(root.page) >= 0
             onClicked: root.navigate("settings")
         }
-        Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.card }
+        Rectangle { Layout.fillWidth: true; Layout.topMargin: 2; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.card }
         Text {
-            Layout.fillWidth: true; Layout.leftMargin: 14
+            Layout.fillWidth: true; Layout.leftMargin: 15
             textFormat: Text.PlainText; elide: Text.ElideRight
             text: Assistant.userName + " · " + (!Settings.values["ai.providerId"] ? "Demo preview"
                 : Settings.currentProvider.provider_type === "local" ? "Local route" : "API route")

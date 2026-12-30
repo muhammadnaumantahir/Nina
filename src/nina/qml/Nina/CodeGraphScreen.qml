@@ -11,6 +11,12 @@ Item {
     Component.onCompleted: { treeMode = !revision; inspecting = !!revision }
     property bool inspecting: false
 
+    function toggleFiles() {
+        treeMode = !treeMode
+        inspecting = false
+        filter.clear()
+    }
+
     function inspectModule(key) {
         CodeGraph.inspect(key)
         inspecting = true
@@ -39,29 +45,11 @@ Item {
         anchors.fill: parent
         spacing: 12
 
-        RowLayout {
+        Heading {
             Layout.fillWidth: true
-            spacing: 8
-            Heading {
-                Layout.fillWidth: true
-                text: CodeGraph.revisionLabel ? "Code Graph: " + CodeGraph.revisionLabel.slice(0, 12) : "Code Graph: layers, components, subcomponents"
-                font.pixelSize: 26; font.weight: Font.Bold
-            }
-            AppButton {
-                visible: !CodeGraph.revisionLabel
-                implicitHeight: 34
-                text: root.treeMode ? "All files" : "SPS tree"
-                onClicked: {
-                    root.treeMode = !root.treeMode
-                    root.inspecting = false
-                    filter.clear()
-                }
-            }
-            AppButton {
-                implicitHeight: 34
-                text: CodeGraph.revisionLabel ? "Back to current code" : "Refresh index"
-                onClicked: CodeGraph.refresh()
-            }
+            Layout.bottomMargin: 10
+            text: CodeGraph.revisionLabel ? "Code Graph: " + CodeGraph.revisionLabel.slice(0, 12) : "Code Graph: layers, components, subcomponents"
+            font.family: Theme.fontUi; font.pixelSize: 31; font.weight: Font.Bold
         }
         Caption {
             visible: !root.treeMode

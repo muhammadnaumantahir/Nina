@@ -264,3 +264,12 @@ Limits: one key per provider; reliability scores are per session.
   previous design.
 - Known gap: the mockup's in-chat offer to build a missing skill is not implemented;
   priority generation still starts from Tools → Tasks.
+
+### 2026-12-30 · Design fidelity pass (mockup PDF)
+
+- Matched the five mockup screens more closely: sidebar, page margins, composer,
+  All chats spacing, walkthrough tabs and type scale, Code Graph rows.
+- Rename, Delete and Copy now appear on hover or keyboard focus. Send is no longer
+  dimmed when empty. "All files" and "Refresh index" are header links.
+- Verification: 370 passed, 1 skipped (Windows SAPI); screenshots compared on
+  Linux/offscreen with seeded sample data. Windows rendering was not checked.

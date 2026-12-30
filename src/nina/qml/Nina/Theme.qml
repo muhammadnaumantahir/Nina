@@ -19,8 +19,8 @@ QtObject {
     readonly property color card: "#1E2939"
     // text
     readonly property color t1: "#F2F5FA"
-    readonly property color t2: "#A8B2C4"
-    readonly property color t3: "#6C788E"
+    readonly property color t2: "#B4BFD0"
+    readonly property color t3: "#8A94A6"
     readonly property color t4: "#475268"
     // accents
     readonly property color cyan: "#35CEEE"
@@ -35,9 +35,11 @@ QtObject {
     readonly property string fontDisplay: "DM Sans"
     readonly property string fontUi: "Inter"
     // metrics
-    readonly property int sidebarWidth: 240
-    readonly property int sidebarCompact: 200
+    readonly property int sidebarWidth: 256
+    readonly property int sidebarCompact: 216
     readonly property int topBarHeight: 36
+    // Space above page headings. Frameless windows already get the title bar's height on top.
+    readonly property int pageTop: Qt.platform.os === "windows" ? 30 : 6
     readonly property int radiusControl: 12
     readonly property int radiusCard: 20
     // motion (spec section 12)

@@ -30,11 +30,11 @@ Item {
     }
 
     component Body: Text {
-        color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14
+        color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 15
         textFormat: Text.PlainText; wrapMode: Text.Wrap
     }
     component Muted: Body { color: Theme.t3 }
-    component Title: Body { font.pixelSize: 26; font.weight: Font.Bold; Layout.fillWidth: true }
+    component Title: Body { font.pixelSize: 31; font.weight: Font.Bold; Layout.fillWidth: true }
     component Card: Rectangle { radius: 14; color: Theme.s1; border.color: Theme.card }
     component Link: Button {
         id: link
@@ -46,10 +46,24 @@ Item {
     }
 
     ColumnLayout {
-        anchors { fill: parent; leftMargin: 36; rightMargin: 36; topMargin: 8; bottomMargin: 12 }
-        spacing: 14
+        anchors { fill: parent; leftMargin: 48; rightMargin: 48; topMargin: Theme.pageTop; bottomMargin: 26 }
+        spacing: 18
 
-        Link { objectName: "coreBack"; Layout.leftMargin: -6; text: "← Chat / Nina Core"; onClicked: root.back() }
+        RowLayout {
+            Layout.fillWidth: true
+            Link { objectName: "coreBack"; Layout.leftMargin: -6; text: "← Chat / Nina Core"; font.pixelSize: 15; onClicked: root.back() }
+            Item { Layout.fillWidth: true }
+            Link {
+                visible: root.tab === 2 && !CodeGraph.revisionLabel
+                text: graph.treeMode ? "All files" : "SPS tree"
+                onClicked: graph.toggleFiles()
+            }
+            Link {
+                visible: root.tab === 2
+                text: CodeGraph.revisionLabel ? "Back to current code" : "Refresh index"
+                onClicked: CodeGraph.refresh()
+            }
+        }
         RowLayout {
             spacing: 8
             Repeater {
@@ -60,6 +74,8 @@ Item {
                     objectName: "coreTab" + index
                     text: modelData
                     primary: root.tab === index
+                    outline: true
+                    implicitHeight: 47
                     onClicked: root.show(index)
                 }
             }
@@ -74,7 +90,8 @@ Item {
         ColumnLayout {
             visible: root.tab === 0
             Layout.fillWidth: true; Layout.fillHeight: true
-            spacing: 14
+            Layout.topMargin: 6
+            spacing: 22
             Title { text: "How has Nina improved, day by day?" }
             Card {
                 visible: !root.day
@@ -97,7 +114,7 @@ Item {
                 spacing: 16
                 ListView {
                     objectName: "coreDays"
-                    Layout.preferredWidth: Math.min(280, root.width * 0.3)
+                    Layout.preferredWidth: Math.min(300, root.width * 0.3)
                     Layout.fillHeight: true
                     clip: true
                     spacing: 8
@@ -110,7 +127,7 @@ Item {
                         required property var modelData
                         readonly property bool on: index === root.dayIndex
                         width: ListView.view.width
-                        height: 64
+                        height: 71
                         Accessible.name: modelData.label + ", " + modelData.headline
                         onClicked: { root.dayIndex = index; root.showTests = false }
                         background: Rectangle {
@@ -119,8 +136,9 @@ Item {
                             border.color: dayButton.on || dayButton.visualFocus ? Theme.cyan : Theme.card
                         }
                         contentItem: Column {
-                            leftPadding: 4
-                            spacing: 4
+                            leftPadding: 8
+                            topPadding: 4
+                            spacing: 6
                             Body { text: dayButton.modelData.label; font.weight: Font.DemiBold }
                             Muted { text: dayButton.modelData.headline; width: parent.width - 8; elide: Text.ElideRight; wrapMode: Text.NoWrap }
                         }
@@ -150,7 +168,7 @@ Item {
                                     id: inside
                                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
                                     spacing: 10
-                                    Body { Layout.fillWidth: true; text: change.modelData.title; font.pixelSize: 17; font.weight: Font.DemiBold }
+                                    Body { Layout.fillWidth: true; text: change.modelData.title; font.pixelSize: 18; font.weight: Font.DemiBold }
                                     Repeater {
                                         model: [["Before", change.modelData.before], ["After", change.modelData.after],
                                                 ["Why", change.modelData.why], ["How", change.modelData.how],
@@ -158,10 +176,10 @@ Item {
                                         ColumnLayout {
                                             required property var modelData
                                             Layout.fillWidth: true
-                                            spacing: 10
+                                            spacing: 13
                                             RowLayout {
                                                 Layout.fillWidth: true
-                                                Body { Layout.preferredWidth: 130; Layout.alignment: Qt.AlignTop; text: modelData[0]; color: Theme.cyan; font.weight: Font.DemiBold }
+                                                Body { Layout.preferredWidth: 132; Layout.alignment: Qt.AlignTop; text: modelData[0]; color: Theme.cyan; font.weight: Font.DemiBold }
                                                 Body { Layout.fillWidth: true; text: modelData[1] }
                                             }
                                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.card }
@@ -193,11 +211,12 @@ Item {
         ColumnLayout {
             visible: root.tab === 1
             Layout.fillWidth: true; Layout.fillHeight: true
-            spacing: 14
+            Layout.topMargin: 6
+            spacing: 22
             Title { text: "What can Nina do now?" }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                spacing: 16
                 Repeater {
                     model: [["Baseline", root.abilities.baseline + " operations"],
                             ["Generated", root.abilities.generated + (root.abilities.generated === 1 ? " capability" : " capabilities")],
@@ -205,9 +224,9 @@ Item {
                     Card {
                         required property var modelData
                         Layout.fillWidth: true; Layout.preferredWidth: 1
-                        implicitHeight: 76
+                        implicitHeight: 87
                         Column {
-                            anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
                             spacing: 5
                             Body { text: modelData[0]; font.pixelSize: 16; font.weight: Font.DemiBold }
                             Muted { text: modelData[1] }
@@ -220,16 +239,16 @@ Item {
                 objectName: "coreCapabilities"
                 Layout.fillWidth: true; Layout.fillHeight: true
                 clip: true
-                spacing: 8
+                spacing: 10
                 model: root.abilities.rows
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Card {
                     required property var modelData
                     width: ListView.view.width
-                    height: 48
+                    height: 61
                     RowLayout {
-                        anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+                        anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                         Body { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.name; font.weight: Font.DemiBold }
                         Muted { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.since; horizontalAlignment: Text.AlignHCenter }
                         Muted { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.status; horizontalAlignment: Text.AlignRight; color: modelData.changed ? Theme.cyan : Theme.t3 }
@@ -240,6 +259,8 @@ Item {
 
         // --------------------------------------------------------- code graph
         CodeGraphScreen {
+            id: graph
+            Layout.topMargin: 6
             visible: root.tab === 2
             Layout.fillWidth: true; Layout.fillHeight: true
         }
@@ -248,6 +269,8 @@ Item {
         Link {
             objectName: "coreNext"
             Layout.alignment: Qt.AlignRight
+            Layout.rightMargin: -6
+            font.pixelSize: 15
             text: ["Next: what can Nina do now? →", "Next: where is it in the code? →", "End of walkthrough"][root.tab]
             enabled: root.tab < 2
             onClicked: root.show(root.tab + 1)

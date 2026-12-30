@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property var summary: CodeGraph.diagram("")
     readonly property var rows: CodeGraph.branches(filter.text, expanded)
     readonly property int nodeCount: rows.length
-    readonly property int step: width < 640 ? 24 : 48
+    readonly property int step: width < 640 ? 24 : 56
     spacing: 8
 
     onNavigate: function(key) {
@@ -73,11 +73,13 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 34
-        radius: 8
+        Layout.preferredHeight: 30
+        Layout.topMargin: 12
+        Layout.bottomMargin: -4
+        radius: 10
         color: Theme.s2
         RowLayout {
-            anchors { fill: parent; leftMargin: 68; rightMargin: 16 }
+            anchors { fill: parent; leftMargin: 80; rightMargin: 15 }
             Text {
                 Layout.fillWidth: true
                 text: "Nina / SPS"
@@ -106,7 +108,7 @@ ColumnLayout {
             color: Theme.t2
             font.family: Theme.fontUi
         }
-        spacing: 2
+        spacing: 4
         delegate: Item {
             id: branch
             required property var modelData
@@ -116,25 +118,27 @@ ColumnLayout {
             readonly property bool open: filter.text.trim() ? !!(map.rows[index + 1] &&
                 map.rows[index + 1].depth > level) : map.expanded.includes(modelData.name)
             readonly property int children: modelData.children.length
-            width: tree.width - 10
-            height: 34
+            // An opened layer stays lit; below that, only the component you picked.
+            readonly property bool lit: level === 0 ? open : selected && !children
+            width: tree.width
+            height: 30
 
             Rectangle {
-                anchors { fill: parent; leftMargin: 20 + branch.level * map.step }
-                radius: 8
-                color: branch.selected ? Qt.rgba(0.21, 0.81, 0.93, 0.14) : rowButton.hovered ? Theme.s3 : Theme.s2
-                border.color: branch.selected || rowButton.visualFocus ? Theme.cyan : Theme.card
+                anchors { fill: parent; leftMargin: 24 + branch.level * map.step }
+                radius: 10
+                color: branch.lit ? Qt.rgba(0.21, 0.81, 0.93, 0.14) : rowButton.hovered ? Theme.s3 : Theme.s2
+                border.color: branch.lit || rowButton.visualFocus ? Theme.cyan : Theme.card
                 ItemDelegate {
                     id: rowButton
                     objectName: "mapNode." + branch.modelData.name
-                    anchors { fill: parent; rightMargin: info.width }
+                    anchors.fill: parent
                     Accessible.name: branch.modelData.title
                     background: Item {}
-                    leftPadding: 14; rightPadding: 8; topPadding: 0; bottomPadding: 0
+                    leftPadding: 15; rightPadding: info.shown ? info.width : 15; topPadding: 0; bottomPadding: 0
                     contentItem: RowLayout {
                         spacing: 8
                         Text {
-                            Layout.preferredWidth: 46
+                            Layout.preferredWidth: 57
                             color: Theme.cyan; font.family: Theme.fontUi; font.pixelSize: 12
                             text: (!branch.children ? "·" : branch.open ? "−" : "+")
                                 + (branch.level ? "" : "  " + branch.modelData.title.split(" ")[0])
@@ -155,6 +159,8 @@ ColumnLayout {
                 }
                 ToolButton {
                     id: info
+                    readonly property bool shown: rowButton.hovered || hovered || visualFocus
+                    opacity: shown ? 1 : 0
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     width: 34; height: parent.height
                     Accessible.name: "Inspect " + branch.modelData.title
