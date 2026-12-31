@@ -155,6 +155,16 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Workspace", Workspace(settings, app))
     planner = Planner(settings.dataFolder, engine, settings=settings)
     ctx.setContextProperty("Planner", planner)
+    from nina.application.everyday import DesktopTools
+    desktop = DesktopTools(controller, planner, Workspace(settings, engine), engine)
+    ctx.setContextProperty("DesktopTools", desktop)
+    from nina.application.desktop_chat import DesktopChatProvider
+    if isinstance(getattr(controller, "_ai", None), DesktopChatProvider):
+        controller._ai.desktop_tools = desktop
+    for source in (getattr(controller, "_rec", None), wake_input):
+        if source is not None:
+            source.speaker_filter = desktop.speaker
+    app.aboutToQuit.connect(desktop.stop)
     if planner.store is not None:
         settings.nina_core.attach_planner(planner)
     ctx.setContextProperty("Studio", Studio(engine))

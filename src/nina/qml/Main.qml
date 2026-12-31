@@ -5,6 +5,13 @@ import Nina
 
 ApplicationWindow {
     id: win
+    DesktopPanel { id: desktopPanel; tools: DesktopTools; assistant: Assistant }
+    onClosing: desktopPanel.close()
+    Shortcut {
+        sequence: "Ctrl+Shift+D"
+        enabled: !win.onboarding
+        onActivated: DesktopTools.route("desktop tools")
+    }
     width: 1280
     height: 800
     minimumWidth: 960

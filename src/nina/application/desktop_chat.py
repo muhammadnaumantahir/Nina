@@ -125,6 +125,10 @@ class DesktopChatProvider(AIProvider):
 
     def request(self, text: str, *, spoken=False) -> None:
         self.cancel()
+        tools = getattr(self, "desktop_tools", None)
+        if tools and (answer := tools.route(text)):
+            self.reply.emit(answer)
+            return
         core = self._settings.nina_core
         if answer := answer_identity(text) or core.answer(text, self._settings):
             self.reply.emit(answer)

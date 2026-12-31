@@ -206,3 +206,13 @@ Keep exactly README.md, AGENTS.md and docs/STATUS.md as canonical maintained
 Markdown. Images, test fixtures, licenses and generated local runtime evidence
 are not extra maintained documentation. Do not store user data or model weights
 in Git.
+
+### Built-in desktop tools (Stages A–D)
+
+Keep conversational intent parsing in L3, single-use reviews in L2 and
+approved dispatch in L10. The application owns Qt lifetimes and injects
+device and network adapters from integrations. Keep SDKs optional. Preserve
+the existing task research registry, experiment baselines and phase boundaries.
+Do not execute text returned by tools, files or models. Test expiry, stale
+results, exact targets and stop behavior before expanding Pilot. Keep personal
+results in the panel. Voice matching cannot authorize an operation.

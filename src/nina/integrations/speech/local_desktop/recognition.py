@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import sys
 import tempfile
+import threading
 import wave
 from array import array
 from collections.abc import Callable
@@ -195,6 +196,7 @@ class WhisperRecognizer(SpeechRecognizer):
     """Qt microphone input and local, stop-to-transcribe speech recognition."""
 
     level = Signal(float)
+    screened = Signal(object, bytes, str)
 
     def __init__(
         self,
@@ -206,6 +208,8 @@ class WhisperRecognizer(SpeechRecognizer):
     ) -> None:
         super().__init__(parent)
         self._executable, self._model = executable, model
+        self._screening = None
+        self.screened.connect(self._after_screening)
         self._job_factory = job_factory
         self._job = None
         self._source = None
@@ -228,7 +232,7 @@ class WhisperRecognizer(SpeechRecognizer):
 
     @property
     def busy(self):
-        return self._source is not None or self._job is not None
+        return self._source is not None or self._job is not None or self._screening is not None
 
     def set_language(self, language):
         self.language = language if language in ("en", "ur") else "auto"
@@ -355,7 +359,28 @@ class WhisperRecognizer(SpeechRecognizer):
         if len(pcm) < 2 * (_TARGET_RATE // 8):
             self.failed.emit("The recording was too short. Please try again.")
             return
+        speaker = getattr(self, "speaker_filter", None)
+        if speaker and (speaker.enrolling or speaker.samples):
+            self._screening = token = object()
+            def screen():
+                message = speaker.check(pcm)
+                try:
+                    self.screened.emit(token, pcm, message)
+                except RuntimeError:
+                    pass
+            threading.Thread(target=screen, daemon=True).start()
+            return
         self._begin_transcription(pcm)
+
+    @Slot(object, bytes, str)
+    def _after_screening(self, token, pcm, message):
+        if token is not self._screening:
+            return
+        self._screening = None
+        if message:
+            self.failed.emit(message)
+        else:
+            self._begin_transcription(pcm)
 
     def _begin_transcription(self, pcm: bytes) -> None:
         job = self._job_factory(self._executable, self._model, pcm, self)
@@ -371,6 +396,7 @@ class WhisperRecognizer(SpeechRecognizer):
         (self.failed if failed else self.final).emit(value)
 
     def cancel(self) -> None:
+        self._screening = None
         self._finish_capture()
         self._endpoint = None
         self._audio.clear()
@@ -379,6 +405,7 @@ class WhisperRecognizer(SpeechRecognizer):
             job.cancel()
 
     def _shutdown(self) -> None:
+        self._screening = None
         self._finish_capture()
         self._endpoint = None
         self._audio.clear()

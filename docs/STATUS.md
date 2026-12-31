@@ -273,3 +273,31 @@ Limits: one key per provider; reliability scores are per session.
   dimmed when empty. "All files" and "Refresh index" are header links.
 - Verification: 370 passed, 1 skipped (Windows SAPI); screenshots compared on
   Linux/offscreen with seeded sample data. Windows rendering was not checked.
+
+### 2026-12-31 · Built-in desktop tools, Stages A–D
+
+- A. Shared typed and spoken command parser in L3, expiring single-use L2
+  reviews and L10 adapter dispatch. Optional Windows media and brightness,
+  local health, clipboard preview, filename search and allowlisted opens.
+  Exact English and Roman Urdu commands only. No general model planning.
+- B. Session-only speaker matching before local transcription, timed open-palm
+  interruption, approved webcam and screen questions via local Workspace
+  vision, plus a floating Qt panel. Requires compatible local models.
+- C. Explicit DDGS search/news, Open-Meteo, local agenda brief, Windows
+  reminder notifications while running, separate Google desktop OAuth
+  for unread subjects, drafts, primary calendar listing and event creation.
+  No mail sending, background sync or notifications after exit.
+- D. Supervised one-step Windows UI Automation with exact target selection,
+  accessible browser text and tabs, window state changes, pointer movement,
+  cancellation and outcome checks. Generic invokes report unverified effects.
+  No OpenUltron dependency. Research capabilities and phases 7–8 unchanged.
+- Verification on Linux/offscreen with files fetched via GitHub. Main selected
+  run 215 passed and Windows SAPI skipped. Additional 54 evolution, project,
+  verification and experiment cases passed including two reruns after fetching
+  missing source and examples. 269 distinct passes across these runs. This
+  is a subset of the repository suite. Ruff passed on new Python modules
+  and tests. The environment emitted a pytest plugin deprecation warning.
+- Pending target acceptance includes Windows UIA, mouse takeover, display and
+  media keys, notifications, live Google consent, DDGS/weather, real voice
+  enrollment and false matches, camera gestures and local vision latency.
+  Google and weather checks used doubles. See README for setup and limits.

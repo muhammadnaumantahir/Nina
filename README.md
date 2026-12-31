@@ -378,3 +378,58 @@ the last ten matching samples within the latest 100 attempts. The database keeps
 up to 500 attempts containing routing metadata. **Skills** shows the active
 task registry and per-revision action counts. **Evolution** opens the supervised
 task, module and project workflows and recent research evidence.
+
+## Desktop tools · Windows
+
+Install the optional adapters in the same Python environment as Nina with
+`python -m pip install -e ".[desktop,ai,everyday]"`. No OpenUltron installation,
+server or shared data is used. Open **Ctrl+Shift+D** after onboarding, or ask
+for **desktop tools** in chat. The floating window accepts commands directly
+without adding them to chat history. Ordinary chat and voice commands follow
+the existing conversation history policy. Use the panel for private text.
+
+The local parser handles exact English and Roman Urdu phrases. Other chat
+continues through the configured Brain. Review the action in the panel and
+press **Approve once** within 45 seconds. Stop cancels pending work and
+discards late results. Already issued device or remote actions can finish.
+
+| Try | What happens |
+|---|---|
+| `time`, `waqt batao`, `pc health`, `battery kitni hai` | Local clock or CPU, RAM, disk and battery report |
+| `volume 40`, `awaaz kam kar do`, `brightness 60`, `mute` | Windows audio, first display brightness or mute toggle |
+| `next song`, `previous song`, `play pause`, `music roko` | Media keys, including a play/pause toggle |
+| `calculator kholo`, `open notepad`, `open website https://example.org` | Existing allowlisted desktop actions |
+| `read clipboard`, `file dhoondo invoice` | Text preview or up to 20 filename matches in Desktop, Documents and Downloads |
+| `morning briefing` | Local date, time and up to ten open tasks. Reminder notifications work while Nina runs, including minimized |
+| `web search lunar eclipse`, `latest news`, `mausam Sargodha` | DDGS results or Open-Meteo weather. Approved queries leave the computer |
+| `read screen explain this error`, `camera describe this object` | One primary screen capture after three seconds or a webcam frame, analyzed through the selected local Ollama vision route |
+| `pilot windows`, `pilot inspect TITLE`, `pilot read TITLE` | List windows, inspect accessible controls or read visible browser items |
+| `pilot focus TITLE`, `pilot maximize TITLE`, `pilot minimize TITLE`, `pilot restore TITLE` | Change an exact window's state and check the result |
+| `pilot point TITLE \| NAME`, `pilot click TITLE \| NAME`, `pilot tab TITLE \| NAME` | Move the visible pointer, invoke a named control or select a browser tab |
+
+Pilot operates one step per approval. Substitute the exact title and label.
+Use a harmless test window first. Moving the mouse interrupts guided movement.
+Press Escape twice within 700 ms during Windows Pilot to cancel pending input.
+Generic button effects can be irreversible and must be checked in the app.
+Browser support depends on exposed Windows UI Automation controls in Chrome,
+Edge, Firefox or Brave. No unattended browsing or generated scripts.
+
+### Optional local models and accounts
+
+- Set `NINA_SPEAKER_MODEL` to a local sherpa-onnx speaker embedding model.
+  Choose `learn my voice` and record three samples using the configured
+  Whisper microphone. Dismiss each sample notice. The session filter
+  applies to local microphone and wake recognition until restart or
+  `forget my voice`. It is a convenience filter and grants no permissions.
+- Set `NINA_GESTURE_MODEL` to a compatible MediaPipe Gesture Recognizer
+  .task file. Approve `watch for open palm` for a 30-second local camera
+  session. An open palm stops speech. Use Stop to end monitoring early.
+- Enable Gmail and Calendar APIs for your Google desktop OAuth client.
+  Point `NINA_GOOGLE_CLIENT` at its JSON outside the repository. Approve
+  each operation and authorize in the browser. Credentials use a native OS
+  keyring. `check gmail` lists up to five unread subjects. Use
+  `gmail draft address@example.org | Subject | Body` for an unsent draft.
+  `check calendar` lists today's primary calendar. Use
+  `calendar add 2027-01-15T09:30 | 30 | Planning` for a local-time meeting
+  lasting 30 minutes. Choose `disconnect google` to clear local credentials.
+  Revoke permissions separately in Google account settings.
