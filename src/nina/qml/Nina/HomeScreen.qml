@@ -132,6 +132,17 @@ Item {
                 }
             }
 
+            Text {
+                Layout.fillWidth: true
+                visible: root.s === "thinking" && text.length > 0
+                text: (Assistant.streamText || "").slice(-500)
+                color: Theme.t1
+                font.family: Theme.fontUi
+                font.pixelSize: 16
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 6
+            }
             ListView {
                 id: transcript
                 objectName: "homeTextTranscript"

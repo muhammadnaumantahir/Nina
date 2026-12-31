@@ -19,6 +19,7 @@ check Gmail, check calendar, read screen explain this error, camera what is this
 learn my voice, forget my voice, watch for open palm, pilot windows.
 Use pilot inspect TITLE then pilot point TITLE | BUTTON."""
 PILOT = {
+    "discover", "scroll",
     "maximize",
     "minimize",
     "restore",
@@ -166,7 +167,7 @@ class DesktopTools(QObject):
             if kind in {"enroll", "forget"}:
                 self.speaker.reset(kind == "enroll")
                 return self.display(
-                    "Use the local microphone three times. Dismiss each sample notice."
+                    "Use the local microphone three times. Dismiss each notice, then check voice status."
                     if kind == "enroll"
                     else "Filter cleared."
                 )
@@ -194,7 +195,11 @@ class DesktopTools(QObject):
         except ImportError:
             result = "Install Nina's everyday extras and restart."
         except Exception as exc:
-            result = f"{command[0]} unavailable ({type(exc).__name__}). Check settings."
+            if command[0] in PILOT:
+                result = ("Target unavailable or changed. No automatic retry. "
+                          "Try pilot windows, pilot discover WORD or active window describe controls.")
+            else:
+                result = f"{command[0]} unavailable ({type(exc).__name__}). Check settings."
         if not stop.is_set() or stop is self.stop_event:
             try:
                 self.finished.emit(stop, command, result)

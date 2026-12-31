@@ -63,13 +63,32 @@ def pilot(kind, arg, stop):
         ]
         if kind == "windows":
             return "\n".join(w.window_text() for w in wins)[:4000] or "No windows."
+        if kind=="discover":
+            results=[]
+            for window in wins[:20]:
+                if stop.is_set():
+                    return "Stopped."
+                try:
+                    for child in window.descendants():
+                        if stop.is_set():
+                            return "Stopped."
+                        if child.element_info.control_type not in {"Button","Hyperlink","TabItem","MenuItem","CheckBox"}:
+                            continue
+                        name=child.window_text().strip()
+                        if arg.casefold() in name.casefold() and child.is_visible():
+                            results.append(f"{window.window_text()} | {name}")
+                            if len(results)==15:
+                                return "\n".join(results)
+                except Exception:
+                    continue
+            return "\n".join(results) or "No matches. Try active window describe the toolbar."
         title, label = arg, ""
-        if kind in {"tab", "click", "point"}:
+        if kind in {"tab", "click", "point","scroll"}:
             title, separator, label = arg.rpartition("|")
             if not separator or not label.strip():
                 raise ValueError("Enter window title | control name.")
         win = unique(wins, title)
-        if kind in ("tab", "page") and psutil.Process(win.process_id()).name().lower() not in {
+        if kind in ("tab", "page","scroll") and psutil.Process(win.process_id()).name().lower() not in {
             "chrome.exe",
             "msedge.exe",
             "firefox.exe",
@@ -114,6 +133,20 @@ def pilot(kind, arg, stop):
 
         if not focused() or stop.is_set():
             raise ValueError("Window changed or cancelled.")
+        if kind=="scroll":
+            direction=label.strip().lower()
+            if direction not in {"up","down"}:
+                raise ValueError("Use TITLE | up or TITLE | down.")
+            docs=[d for d in win.descendants(control_type="Document") if d.is_visible()]
+            if len(docs)!=1 or not focused() or stop.is_set():
+                raise ValueError("Choose a browser with one visible document.")
+            control=docs[0].iface_scroll
+            before=control.CurrentVerticalScrollPercent
+            if not focused() or stop.is_set():
+                return "Stopped."
+            control.Scroll(2,3 if direction=="down" else 0)
+            time.sleep(.2)
+            return "Page scroll verified." if control.CurrentVerticalScrollPercent!=before else "Scroll unverified."
         if kind == "focus":
             return "Verified active window: " + title
         allowed = {

@@ -39,6 +39,7 @@ if errorlevel 1 goto problem
 "%BOOT_PY%" -m venv "%NINA_ENV%"
 if errorlevel 1 goto problem
 :setup
+echo Nina - checking desktop tools, voice profiles, system tray and models...
 "%NINA_PY%" scripts\bootstrap_desktop.py
 if errorlevel 1 goto problem
 popd

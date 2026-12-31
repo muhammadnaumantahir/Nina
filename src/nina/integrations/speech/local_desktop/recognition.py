@@ -360,7 +360,12 @@ class WhisperRecognizer(SpeechRecognizer):
             self.failed.emit("The recording was too short. Please try again.")
             return
         speaker = getattr(self, "speaker_filter", None)
-        if speaker and (speaker.enrolling or speaker.samples):
+        if speaker:
+            try:
+                pcm=speaker.reduce_noise(pcm)
+            except ImportError:
+                pass
+        if speaker and (speaker.enrolling or speaker.samples or speaker.blocked):
             self._screening = token = object()
             def screen():
                 message = speaker.check(pcm)
@@ -393,6 +398,10 @@ class WhisperRecognizer(SpeechRecognizer):
         if self._job is not job:
             return
         self._job = None
+        speaker = getattr(self,"speaker_filter",None)
+        if not failed and speaker and speaker.echoes(value):
+            self.failed.emit("No speech was detected. Suppressed playback echo.")
+            return
         (self.failed if failed else self.final).emit(value)
 
     def cancel(self) -> None:

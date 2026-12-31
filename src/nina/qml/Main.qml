@@ -6,7 +6,15 @@ import Nina
 ApplicationWindow {
     id: win
     DesktopPanel { id: desktopPanel; tools: DesktopTools; assistant: Assistant }
-    onClosing: desktopPanel.close()
+    property bool trayReady: false
+    onClosing: function(event) {
+        desktopPanel.close()
+        if (trayReady && DesktopTools.options.flags.background) {
+            event.accepted = false
+            win.hide()
+        }
+    }
+    Companion { tools: DesktopTools; assistant: Assistant; enabledView: !win.onboarding }
     Shortcut {
         sequence: "Ctrl+Shift+D"
         enabled: !win.onboarding

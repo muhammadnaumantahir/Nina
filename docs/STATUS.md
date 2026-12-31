@@ -1,13 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-21 against pre-change main `32b1ff2` and R7 implementation.
+Last reconciled: 2026-12-31 against pre-change main `8737fbb` and Stages E–I.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. Latest code verification: 350 passed, 1 skipped (Windows SAPI), 0 failures (Linux/offscreen).
+supervised project code evolution. See the Stages E–I entry below for the latest subset verification and Windows limitations.
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -312,3 +312,40 @@ Limits: one key per provider; reliability scores are per session.
   512-value speaker embedding on synthetic audio and no gestures on a blank image.
   Windows installer, CMD execution, device accuracy and live enrollment remain
   unverified.
+
+### 2026-12-31 · Stages E–I built-in desktop expansion
+
+- E. L3 assistant_plan validates one to five constrained command strings.
+  application/assistant_tools.py sequences L2 reviews and L10 execution.
+  English and Roman Urdu patterns, limited target reuse, explicit local
+  planning and summaries, common credential masking, coding/Urdu model
+  selection and streamed Ollama/Colibri chat with ordinary JSON fallback.
+  No automatic model execution of tool output or remote tool planning.
+- F. Windows DPAPI profile storage, three-sample enrollment, status, similarity,
+  deletion, playback transcript suppression, quiet-frame gating and interruptible
+  sentence playback. Other OS profiles remain session-only. This cannot
+  authenticate users or guarantee suppression of background audio.
+- G. Named control discovery, tab selection, browser document scrolling,
+  selected monitor and active window vision, outcome reporting, reviewed retry.
+  Visual fallback describes an approved image. Unverified button effects need
+  inspection. Each step requires approval. No unattended browser agent.
+- H. Combined daily brief with individual failure handling, optional session
+  usage estimates, Windows startup inventory and Settings handoff, disk and
+  process diagnostics, development tools and ports, reviewed stale temporary
+  file recycling and individual tool permissions.
+- I. Native tray, optional close-to-tray, current-user startup and Ctrl+Alt+N,
+  animated floating orb, full-screen HUD and reduced-motion/polling mode.
+  Start-Nina.cmd invokes the updated checks for Widgets, DPAPI and Send2Trash.
+- No OpenUltron runtime dependency, mobile pairing, general autonomous agents,
+  research scenario or SPS manifest change. See README for exact command
+  formats and operating limits.
+- Linux/offscreen verification on the fetched GitHub subset ran 304 tests.
+  303 passed, one Windows SAPI skip, zero failures and one third-party
+  pytest plugin deprecation warning. Includes 28 new checks. A loopback
+  fixture streamed English and Urdu content and exercised two tool reviews
+  through the Qt application. Offscreen tray construction and HUD/orb
+  toggles passed. Full repository checkout unavailable.
+- Pending Windows checks include launcher installation, DPAPI persistence,
+  microphone and playback quality, tray and global shortcut behavior,
+  UI Automation across real browsers, monitor capture and Recycle Bin.
+  No live Google accounts or production models were exercised in this run.

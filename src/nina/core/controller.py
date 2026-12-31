@@ -20,6 +20,7 @@ from .state import State
 
 
 class AssistantController(QObject):
+    streamChanged = Signal()
     stateChanged = Signal()
     mutedChanged = Signal()
     levelChanged = Signal()
@@ -74,6 +75,12 @@ class AssistantController(QObject):
         self._rec.partial.connect(self._on_partial)
         self._rec.final.connect(self._on_final)
         self._rec.failed.connect(self._recognition_failed)
+        self._draft = ""
+        self._segments = []
+        self._reading = False
+        self._consumed = 0
+        if hasattr(self._ai,"token"):
+            self._ai.token.connect(self._receive_token)
         self._ai.reply.connect(self._on_reply)
         self._ai.failed.connect(self._fail)
         self._tts.progress.connect(self._on_progress)
@@ -223,6 +230,7 @@ class AssistantController(QObject):
             self._set_state(State.IDLE)
         elif self._state is State.THINKING:
             self._ai.cancel()
+            self._clear_stream()
             self._set_state(State.IDLE)
 
     # ---- live settings (called from nina.app when a setting changes) ----
@@ -241,6 +249,11 @@ class AssistantController(QObject):
 
     def setSpeakReplies(self, on: bool) -> None:
         self._speak_replies = bool(on)
+        if not on and self._reading:
+            if self._state is State.THINKING:
+                self._clear_stream()
+            else:
+                self.stopSpeaking()
 
     def setSpeechRate(self, rate: float) -> None:
         self._tts.set_rate(rate)
@@ -272,7 +285,7 @@ class AssistantController(QObject):
     def interrupt(self) -> None:
         """Talk over Nina: stop speaking and go straight back to listening."""
         if self._state is State.SPEAKING:
-            self._tts.stop()
+            self._clear_stream()
             self._set_paused(False)
             if self.voicePreviewOnly or (self._real_input and self._muted):
                 self._set_state(State.IDLE)
@@ -292,7 +305,7 @@ class AssistantController(QObject):
     @Slot()
     def stopSpeaking(self) -> None:
         if self._state is State.SPEAKING:
-            self._tts.stop()
+            self._clear_stream()
             self._set_paused(False)
             self._set_level(0.0)
             self._set_state(State.IDLE)
@@ -369,7 +382,8 @@ class AssistantController(QObject):
         if self._state is not State.THINKING:  # a repeated final must not duplicate the entry
             if hasattr(self._ai, "set_context") and hasattr(self._recorder, "model_context"):
                 self._ai.set_context(self._recorder.model_context())
-            self._record("user", text)
+            from nina.sps.layers.governance.modules.approval_gates.privacy import redact
+            self._record("user", redact(text))
             self._pending_conversation = getattr(self._recorder, "currentId", None)
         self._user = text
         self.userTextChanged.emit()
@@ -390,9 +404,50 @@ class AssistantController(QObject):
         if self._state is State.LISTENING:
             self._begin_thinking(text, spoken=True)
 
+    @Property(str,notify=streamChanged)
+    def streamText(self):
+        return self._draft
+
+    def _clear_stream(self):
+        self._segments.clear()
+        self._draft=""
+        self._consumed=0
+        if self._reading:
+            self._reading=False
+            self._tts.stop()
+        self.streamChanged.emit()
+
+    def _pump(self):
+        if self._segments and not self._reading and not self._paused:
+            self._reading=True
+            part = self._segments.pop(0)
+            speaker = getattr(self._rec, "speaker_filter", None)
+            if speaker:
+                speaker.remember_output(part)
+            self._tts.speak(part)
+
+    def _receive_token(self,chunk):
+        if self._state is not State.THINKING:
+            return
+        import re
+        self._draft+=chunk
+        self.streamChanged.emit()
+        if not self._speak_replies or not self._real_output:
+            return
+        match=re.search(r"[.!?۔]\s+",self._draft[self._consumed:])
+        if match:
+            end=self._consumed+match.end()
+            self._segments.append(self._draft[self._consumed:end].strip())
+            self._consumed=end
+            self._pump()
+
     def _on_reply(self, text: str) -> None:
         if self._state is not State.THINKING:
             return
+        remaining=self._draft[self._consumed:].strip() if self._consumed else text
+        self._draft=""
+        self._consumed=0
+        self.streamChanged.emit()
         self._reply = text
         if self._pending_conversation is not None and hasattr(self._recorder, "record_reply"):
             try:
@@ -411,13 +466,23 @@ class AssistantController(QObject):
             self._set_state(State.IDLE)
             return
         self._set_state(State.SPEAKING)
-        self._tts.speak(text)
+        if remaining:
+            self._segments.append(remaining)
+        self._pump()
+        if not self._reading:
+            self._set_state(State.IDLE)
 
     def _on_progress(self, spoken: int, total: int) -> None:
         self._spoken, self._total = spoken, total
         self.progressChanged.emit()
 
     def _on_speech_finished(self) -> None:
+        if not self._reading:
+            return
+        self._reading=False
+        if self._segments:
+            self._pump()
+            return
         if self._state is State.SPEAKING:
             self._set_level(0.0)
             self._set_state(State.IDLE)
@@ -442,6 +507,7 @@ class AssistantController(QObject):
         self._fail(message)
 
     def _fail(self, message: str) -> None:
+        self._clear_stream()
         self._clock.stop()
         self._stop_meter()
         self._set_level(0.0)

@@ -174,7 +174,7 @@ checks SHA-256 digests for the CAMPPlus Voice ID model, MediaPipe Gesture
 Recognizer, whisper.cpp CLI and multilingual Whisper base model under
 `%LOCALAPPDATA%\Nina\models`. Later launches reuse verified files.
 A failed download can be retried by starting Nina again. No manual model
-paths are required. Enroll your own voice with `learn my voice` each session.
+paths are required. On Windows, enroll once with `learn my voice`.
 Google sign-in, optional Piper voices and an AI provider remain separate.
 
 Manual setup (PowerShell):
@@ -398,7 +398,7 @@ for **desktop tools** in chat. The floating window accepts commands directly
 without adding them to chat history. Ordinary chat and voice commands follow
 the existing conversation history policy. Use the panel for private text.
 
-The local parser handles exact English and Roman Urdu phrases. Other chat
+The local parser handles English and Roman Urdu commands. Other chat
 continues through the configured Brain. Review the action in the panel and
 press **Approve once** within 45 seconds. Stop cancels pending work and
 discards late results. Already issued device or remote actions can finish.
@@ -428,9 +428,11 @@ Edge, Firefox or Brave. No unattended browsing or generated scripts.
 
 - To override the automatic download, set `NINA_SPEAKER_MODEL` to a local sherpa-onnx speaker embedding model.
   Choose `learn my voice` and record three samples using the configured
-  Whisper microphone. Dismiss each sample notice. The session filter
-  applies to local microphone and wake recognition until restart or
-  `forget my voice`. It is a convenience filter and grants no permissions.
+  Whisper microphone. Dismiss each sample notice. After enrollment, Windows protects the
+  three speaker embeddings with the current user's DPAPI key. Use
+  `voice status` to check enrollment and last similarity, and
+  `forget my voice` to remove the profile. Other systems keep the filter
+  in memory for this session. It is a convenience filter and grants no permissions.
 - To override the automatic download, set `NINA_GESTURE_MODEL` to a compatible MediaPipe Gesture Recognizer
   .task file. Approve `watch for open palm` for a 30-second local camera
   session. An open palm stops speech. Use Stop to end monitoring early.
@@ -443,3 +445,78 @@ Edge, Firefox or Brave. No unattended browsing or generated scripts.
   `calendar add 2027-01-15T09:30 | 30 | Planning` for a local-time meeting
   lasting 30 minutes. Choose `disconnect google` to clear local credentials.
   Revoke permissions separately in Google account settings.
+
+## Everyday assistant · Stages E–I
+
+Run `Start-Nina.cmd` after pulling changes. Open **Ctrl+Shift+D** and choose
+**Preferences** for the orb, HUD, startup and each tool permission. New
+desktop options default to off. The launcher checks Windows and Recycle Bin
+dependencies in addition to the existing local models.
+
+### E · Plan and review
+
+Try `Mera laptop slow chal raha hai` or `pc health phir list monitors`.
+Direct commands work without a language model. For an open-ended request,
+enter `plan check my RAM and list browser windows`. With Ollama or Colibri
+selected, approve a local planning request. Nina accepts up to five supported
+commands and shows the next target before execution. Review the result,
+select **Next step**, then approve or stop. Each approval expires after 45
+seconds. Unknown operations cannot be added by model output.
+
+Use `summarize results` to review and send the recent tool results to the
+local model. Stop clears the panel's action context. Common key and password
+patterns are masked in tool output, recorded user text and cloud chat input.
+This filter cannot detect every secret. Keep credentials out of chat.
+Local chat supports Ollama NDJSON and Colibri SSE, with ordinary JSON fallback.
+Configured Ollama coding and Urdu models can handle matching requests.
+Cloud chat retains the provider-specific response path.
+
+### F · Voice
+
+Open Desktop tools, choose **Enroll**, approve, then record three separate
+mic samples. A save failure leaves only the current session active. Check
+**Voice ID** for status and the latest cosine similarity. This value is not
+a probability. The filter gates quiet frames and suppresses recent matching
+playback transcripts. It does not provide acoustic echo cancellation. Speech
+can start at a sentence boundary during local streaming. Use Escape to cancel.
+
+### G · Pilot and displays
+
+| Command | Result |
+|---|---|
+| `pilot discover Save` | Find accessible named controls across up to 20 windows |
+| `pilot inspect TITLE` then `click Save` | Reuse the inspected window title in a separately reviewed request |
+| `pilot tab TITLE \| TAB` or `pilot scroll TITLE \| down` | Select an accessible browser tab or scroll one visible document |
+| `list monitors`, `monitor 2 explain this error` | Select a display by its current number |
+| `active window describe the toolbar` | Switch to the target during the three-second countdown for local vision |
+| `retry step` | Review a failed Pilot target again after checking what happened |
+
+Visual fallback is a manually approved description. It never clicks guessed
+coordinates. Browser support depends on Windows UI Automation. After an
+ambiguous result, inspect the application before repeating an action.
+
+### H · Daily work
+
+- `daily brief Sargodha` requests weather, news, unread subjects, calendar and
+  local tasks. Disabling any required tool blocks the combined request.
+  Unavailable services are marked individually. `morning brief` stays local.
+- `analyze performance`, `disk analysis` and `developer status` inspect RAM,
+  CPU, local volumes, development executables and selected listening ports.
+  A listening port does not prove which service owns it.
+- `startup apps` lists Windows Run entries. `manage startup apps` opens
+  Windows Settings for user-controlled changes.
+- `app usage` reports optional session-only foreground application samples.
+  Counts are estimates. Disabling sampling clears the totals.
+- `review cleanup` previews up to 30 top-level temporary .tmp files older
+  than seven days. Nina checks identities again before sending approved files
+  to the Recycle Bin. It skips links and leaves nested directories alone.
+
+### I · Desktop modes
+
+Enable close-to-tray to keep reminders running. Choose **Quit Nina** from
+the tray to exit. The optional global **Ctrl+Alt+N** opens Desktop tools.
+Windows sign-in startup uses a current-user entry pointing to this checkout.
+Disable it before moving the folder. Click the animated orb to open tools.
+Exit the full-screen HUD with Escape. Low power stops the orb animation and
+changes usage sampling from five to thirty seconds. Background operation
+does not enable unattended control or continuous microphone capture.

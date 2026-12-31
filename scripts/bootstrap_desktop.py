@@ -41,7 +41,7 @@ ASSETS = {
 PROBE = """import nina, keyring, webrtcvad, PySide6.QtMultimedia, PySide6.QtQuick
 import psutil, httpx, ddgs, googleapiclient.discovery, google_auth_oauthlib.flow
 import sherpa_onnx, numpy, mediapipe, cv2, pywinauto, pycaw.pycaw
-import screen_brightness_control, winotify
+import screen_brightness_control, winotify, win32crypt, send2trash, PySide6.QtWidgets
 assert mediapipe.tasks.vision.GestureRecognizer and sherpa_onnx.SpeakerEmbeddingExtractor
 """
 

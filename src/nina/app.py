@@ -155,8 +155,9 @@ def create_engine(app, controller=None, conversations=None, settings=None):
     ctx.setContextProperty("Workspace", Workspace(settings, app))
     planner = Planner(settings.dataFolder, engine, settings=settings)
     ctx.setContextProperty("Planner", planner)
-    from nina.application.everyday import DesktopTools
-    desktop = DesktopTools(controller, planner, Workspace(settings, engine), engine)
+    from nina.application.assistant_tools import AssistantTools
+    desktop = AssistantTools(controller, planner, Workspace(settings, engine), engine)
+    engine.desktop = desktop
     ctx.setContextProperty("DesktopTools", desktop)
     from nina.application.desktop_chat import DesktopChatProvider
     if isinstance(getattr(controller, "_ai", None), DesktopChatProvider):
@@ -184,16 +185,19 @@ def create_engine(app, controller=None, conversations=None, settings=None):
 
 def main(argv=None) -> int:
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QApplication
 
-    app = QGuiApplication(argv if argv is not None else sys.argv)
+    app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("Nina")
     app.setOrganizationName("Nina")
     load_fonts()
     engine = create_engine(app)
     if not engine.rootObjects():
         return 1
+    from nina.application.tray import Tray
+    tray=Tray(app,engine.rootObjects()[0],engine.desktop)
     rc = app.exec()
+    tray.shutdown()
     # Destroy the QML engine while the backend objects are still alive, so no
     # binding ever evaluates against a deleted object during shutdown.
     import shiboken6

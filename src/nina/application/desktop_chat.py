@@ -3,7 +3,10 @@
 import re
 import sqlite3
 
+from PySide6.QtCore import Signal
+
 from nina.core.demo import DemoProvider
+from nina.sps.layers.governance.modules.approval_gates.privacy import redact
 from nina.core.interfaces import AIProvider
 from nina.sps.layers.knowledge.modules.context_retrieval.personal_memory.recall import recall
 from nina.sps.layers.software_dna.modules.system_identity import IDENTITY, answer_identity
@@ -98,6 +101,8 @@ def conversation_prompt(prefs, question="", *, spoken=False, recalled=()):
 
 
 class DesktopChatProvider(AIProvider):
+    token = Signal(str)
+
     def __init__(self, settings, parent=None, *, conversations=None):
         super().__init__(parent)
         self._settings = settings
@@ -113,9 +118,14 @@ class DesktopChatProvider(AIProvider):
         self._auto.answered.connect(lambda answer, _model: self.reply.emit(answer))
         self._auto.failed.connect(self.failed)
         self._demo = DemoProvider(self)
+        self._transport.token.connect(self._token)
         self._transport.done.connect(self._on_response)
         self._transport.failed.connect(self._on_failure)
         self._demo.reply.connect(self.reply)
+
+    def _token(self, text):
+        self._backup = None
+        self.token.emit(text)
 
     def set_context(self, messages):
         self._prior = messages
@@ -141,6 +151,11 @@ class DesktopChatProvider(AIProvider):
             return
         prefs = self._settings.values
         task = "chat"
+        if prefs["ai.providerId"]=="ollama" and not spoken:
+            if re.search(r"\b(debug|traceback|refactor|python code|flutter code|unit tests?)\b",text,re.I):
+                task="coding"
+            elif spoken_language(text)=="ur":
+                task="urdu"
         if spoken and prefs["ai.providerId"] in {"ollama", "colibri"}:
             if greeting := quick_reply(text):
                 self.reply.emit(greeting)
@@ -172,6 +187,8 @@ class DesktopChatProvider(AIProvider):
             *self._prior,
             {"role": "user", "content": text},
         ]
+        if prefs["ai.providerId"] not in {"ollama", "colibri"}:
+            messages=[{**row,"content":redact(row["content"])} for row in messages]
         if prefs["ai.providerId"] == "cloud_auto":
             self._auto.start(messages)
             return
@@ -188,6 +205,8 @@ class DesktopChatProvider(AIProvider):
                 route.payload["keep_alive"] = "90s"
             route.payload["options"].update(num_predict=96, temperature=0.25)
         self._turn_provider = route.provider
+        if route.provider in {"ollama","colibri"} and tools:
+            route.payload["stream"]=True
         backup = self._settings.values["ai.localBackup"]
         if (
             route.provider == "ollama"

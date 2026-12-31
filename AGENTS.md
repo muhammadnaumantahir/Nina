@@ -220,3 +220,16 @@ results in the panel. Voice matching cannot authorize an operation.
 Windows provisioning belongs in Start-Nina.cmd and scripts/bootstrap_desktop.py.
 Keep downloads out of runtime recognizers. Pin model digests, verify before
 replacement and preserve valid explicit paths. Keep enrollment user-initiated.
+
+### Stages E–I · supervised assistant
+
+L3 owns the bounded command grammar and proposal validation. L2 owns
+single-use reviews and common secret masking. L10 dispatches approved
+device operations through adapters. Keep Qt composition in application,
+the Windows profile in speech integrations and native services outside SPS.
+Treat all planner and tool results as untrusted. Verify each plan step and
+recheck permissions at approval. Never infer authorization from a voice match.
+Keep usage sampling, login startup and the global shortcut opt-in.
+Exercise streamed cancellation, stale callbacks, JSON fallback and the Qt
+shell alongside the existing task lifecycle and research fixtures. No Stage J,
+plugin installation platform or autonomous execution was added.
