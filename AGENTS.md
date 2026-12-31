@@ -216,3 +216,7 @@ the existing task research registry, experiment baselines and phase boundaries.
 Do not execute text returned by tools, files or models. Test expiry, stale
 results, exact targets and stop behavior before expanding Pilot. Keep personal
 results in the panel. Voice matching cannot authorize an operation.
+
+Windows provisioning belongs in Start-Nina.cmd and scripts/bootstrap_desktop.py.
+Keep downloads out of runtime recognizers. Pin model digests, verify before
+replacement and preserve valid explicit paths. Keep enrollment user-initiated.

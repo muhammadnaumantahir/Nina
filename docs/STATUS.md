@@ -301,3 +301,14 @@ Limits: one key per provider; reliability scores are per session.
   media keys, notifications, live Google consent, DDGS/weather, real voice
   enrollment and false matches, camera gestures and local vision latency.
   Google and weather checks used doubles. See README for setup and limits.
+
+### 2026-12-31 · Windows launcher setup
+
+- Start-Nina.cmd and scripts/bootstrap_desktop.py provision Python, VC++
+  when missing, the desktop/AI/everyday extras and four digest-checked local
+  assets. Valid user overrides are retained. No automatic enrollment or camera use.
+- Linux verification covered 79 passing focused tests, one Windows SAPI skip,
+  archive extraction and offline reuse. Real model smoke checks produced a
+  512-value speaker embedding on synthetic audio and no gestures on a blank image.
+  Windows installer, CMD execution, device accuracy and live enrollment remain
+  unverified.

@@ -165,8 +165,18 @@ for the exact limitations, verification state, and research work still pending.
 
 ## Get started on Windows
 
-Double-click `Start-Nina.cmd` from the repository; first launch creates a local
-virtual environment and installs dependencies online. Later launches reuse it.
+On Windows x64, double-click `Start-Nina.cmd`. First launch needs internet.
+The launcher reuses compatible 64-bit Python 3.11–3.13 or installs Python
+3.12 for the current user. Windows may ask for approval to install the
+Microsoft Visual C++ runtime. The launcher creates or updates a local
+environment with desktop, AI and everyday packages. It downloads and
+checks SHA-256 digests for the CAMPPlus Voice ID model, MediaPipe Gesture
+Recognizer, whisper.cpp CLI and multilingual Whisper base model under
+`%LOCALAPPDATA%\Nina\models`. Later launches reuse verified files.
+A failed download can be retried by starting Nina again. No manual model
+paths are required. Enroll your own voice with `learn my voice` each session.
+Google sign-in, optional Piper voices and an AI provider remain separate.
+
 Manual setup (PowerShell):
 
 ```powershell
@@ -212,7 +222,7 @@ unimplemented.
 
 ### Voice, memory and vision
 
-Install whisper.cpp and place `whisper-cli` on PATH or set
+For manual setup without the launcher, install whisper.cpp and place `whisper-cli` on PATH or set
 `NINA_WHISPER_EXECUTABLE`. Configure a compatible local GGML Whisper .bin in
 Settings → Voice & Audio → Offline speech model, or `NINA_WHISPER_MODEL`, and
 restart. Use a multilingual model for English/Urdu. Optional Piper neural
@@ -381,7 +391,7 @@ task, module and project workflows and recent research evidence.
 
 ## Desktop tools · Windows
 
-Install the optional adapters in the same Python environment as Nina with
+The Windows launcher installs the adapters. For manual setup use
 `python -m pip install -e ".[desktop,ai,everyday]"`. No OpenUltron installation,
 server or shared data is used. Open **Ctrl+Shift+D** after onboarding, or ask
 for **desktop tools** in chat. The floating window accepts commands directly
@@ -416,12 +426,12 @@ Edge, Firefox or Brave. No unattended browsing or generated scripts.
 
 ### Optional local models and accounts
 
-- Set `NINA_SPEAKER_MODEL` to a local sherpa-onnx speaker embedding model.
+- To override the automatic download, set `NINA_SPEAKER_MODEL` to a local sherpa-onnx speaker embedding model.
   Choose `learn my voice` and record three samples using the configured
   Whisper microphone. Dismiss each sample notice. The session filter
   applies to local microphone and wake recognition until restart or
   `forget my voice`. It is a convenience filter and grants no permissions.
-- Set `NINA_GESTURE_MODEL` to a compatible MediaPipe Gesture Recognizer
+- To override the automatic download, set `NINA_GESTURE_MODEL` to a compatible MediaPipe Gesture Recognizer
   .task file. Approve `watch for open palm` for a 30-second local camera
   session. An open palm stops speech. Use Stop to end monitoring early.
 - Enable Gmail and Calendar APIs for your Google desktop OAuth client.
