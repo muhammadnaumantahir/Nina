@@ -29,18 +29,26 @@ def test_desktop_navigation(qapp, tmp_path, monkeypatch):
         navigate("Voice")
         assert loader.property("item").objectName()=="voiceScreen"
         assert engine.rootContext().contextProperty("Assistant").state != "listening"
-        navigate("Tools")
-        assert loader.property("item").objectName()=="toolHub"
-        loader.property("item").openTab.emit("tasks")
-        assert loader.property("item").property("initialTab")=="tasks"
-        assert win.property("chatDraft")=="keep me"
+        assert all(c.property("label") != "Tools" for c in sidebar.findChildren(QObject))
         navigate("Nina Core")
+        loader.property("item").workspace.emit()
+        assert loader.property("item").property("initialTab")=="developer"
+        assert win.property("chatDraft")=="keep me"
+        win.setProperty("page","core")
         core=loader.property("item")
         core.setProperty("tab",3)
         assert core.findChild(QObject,"skillReview").isVisible()
+        win.setProperty("page","home")
+        win.requestActivate()
+        QTest.qWait(100)
         engine.desktop.route("analyze performance")
         assert engine.desktop.view["pending"]
-        engine.desktop.stop()
+        QTest.qWait(50)
+        popup=win.findChild(QObject,"actionReview")
+        assert popup.property("visible")
+        QTest.keyClick(win, Qt.Key_Escape)
+        QTest.qWait(50)
+        assert not popup.property("visible")
         assert not engine.desktop.view["pending"]
     finally:
         shiboken6.delete(engine)

@@ -78,7 +78,7 @@ Item {
                 ColumnLayout {
                     anchors.fill: parent; anchors.margins: 12
                     Heading { text: "Revision timeline" }
-                    Copy { Layout.fillWidth: true; text: "No frozen research baseline yet. Use Tools → Tasks → Prioritize tasks."; visible: !SPSResearch.timeline.length }
+                    Copy { Layout.fillWidth: true; text: "No frozen research baseline yet. Use Nina Core → Workspace → Tasks → Prioritize tasks."; visible: !SPSResearch.timeline.length }
                     ListView {
                         id: timeline
                         Layout.fillWidth: true; Layout.fillHeight: true

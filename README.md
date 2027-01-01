@@ -263,7 +263,7 @@ vision model. Hide private information before capture.
 - Evolution: use disposable copies of `examples/evolution/wake_before.py` +
   `examples/evolution/check_wake.py` or `examples/project_evolution` and
   `examples/nested_evolution`. Configure local coding model and Docker with
-  `docker pull python:3.12-slim`. Tools → Evolution or Project compares baseline
+  `docker pull python:3.12-slim`. Nina Core → Workspace → Evolution or Project compares baseline
   and up to three model candidates against the same immutable suite in a fresh
   container. Review changes before explicit approval; file content hashes block
   stale writes. Project snapshot: <=96 Python files, 256 KiB total, 32 KiB/file;
@@ -296,7 +296,7 @@ snapshot of source, graph, manifest, active task registry and acceptance results
 in the selected local directory. Run it before an evolution trial; repeat calls
 return the original snapshot. No model or private task data is used by this
 baseline. The existing task UI dispatches nine registered baseline operations.
-Tools → Tasks → Prioritize tasks now performs a real registered capability
+Nina Core → Workspace → Tasks → Prioritize tasks now performs a real registered capability
 lookup/dispatch. When the priority capability is absent, Nina records the
 witnessed gap, alternatives, decision, baseline link and unchanged active
 registry in a local append-only hash-chained research ledger. No task titles
@@ -355,12 +355,13 @@ your provider account.
 
 ## Desktop layout
 
-The sidebar opens New chat, All chats, Voice, Tools, Nina Core and Settings.
-Voice starts listening only on request. Leaving Voice cancels unfinished capture.
-Tools groups everyday actions first. Expand Developer & research tools for
-advanced workflows. In Nina Core, choose Skills to create and review text
-skills. Changes still require approval in Desktop tools. Enable Reduce motion
-or Low power to pause the chat and voice orb.
+The sidebar opens New chat, Search chats, Voice, Nina Core and Settings.
+Speak captures one message. Voice opens a dedicated view with captions.
+Use Quick actions for common commands. When Nina is active, the same review
+panel opens inside the app for chat and voice. The tray can open it separately
+when Nina is in the background. Escape dismisses review and cancels pending
+work. Results stay in the panel. Settings groups voice enrollment under
+Voice & Audio and tool permissions under Permissions.
 
 **+ Attach** sends the text of one PDF or text file with your next message
 (up to 14,000 characters; the composer says when only part of a file was read, and
@@ -368,8 +369,10 @@ names the provider if it will leave this computer). Chat history keeps the file
 name, not its contents, so attach it again for a follow-up about the file.
 
 **Nina Core** is a three-step walkthrough built only from recorded evidence:
-Evolution (day by day), Capabilities and Code Graph. Tools and tasks, Memory and
-brain, and Research evidence are under Settings → More.
+Evolution (day by day), Capabilities and Code Graph. Open Workspace there for
+tasks, file and screen inspection, desktop controls and developer workflows.
+Research evidence and Text skills are also in Nina Core. Memory and brain
+stays in Settings.
 
 ## Memory and brain
 
@@ -391,7 +394,7 @@ response style creates a revision. Restore creates a new revision from a previou
 style. **Brain** shows Nina Auto attempts, timing and helpfulness ratings for
 general, coding and Urdu prompts. Balanced routing ranks available models using
 the last ten matching samples within the latest 100 attempts. The database keeps
-up to 500 attempts containing routing metadata. **Skills** shows the active
+up to 500 attempts containing routing metadata. **Task skills** shows the active
 task registry and per-revision action counts. **Evolution** opens the supervised
 task, module and project workflows and recent research evidence.
 
@@ -400,7 +403,7 @@ task, module and project workflows and recent research evidence.
 The Windows launcher installs the adapters. For manual setup use
 `python -m pip install -e ".[desktop,ai,everyday]"`. No OpenUltron installation,
 server or shared data is used. Open **Ctrl+Shift+D** after onboarding, or ask
-for **desktop tools** in chat. The floating window accepts commands directly
+for **desktop tools** in chat. Quick actions accepts commands directly
 without adding them to chat history. Ordinary chat and voice commands follow
 the existing conversation history policy. Use the panel for private text.
 
@@ -479,7 +482,7 @@ Cloud chat retains the provider-specific response path.
 
 ### F · Voice
 
-Open Desktop tools, choose **Enroll**, approve, then record three separate
+Open Settings → Voice & Audio, choose **Enroll voice**, approve, then record three separate
 mic samples. A save failure leaves only the current session active. Check
 **Voice ID** for status and the latest cosine similarity. This value is not
 a probability. The filter gates quiet frames and suppresses recent matching
@@ -580,7 +583,7 @@ Sending needs separate Gmail consent. Check Sent after an uncertain response.
 1. Enter `build skill slugger | slug | Hello World | hello-world`.
 2. Approve `build next`. Explicit operations can be joined with `then`.
    A local model can propose operations for a natural-language goal.
-3. Open **Skill jobs** or enter `review job 1` using the displayed ID.
+3. Open **Nina Core → Text skills** or enter `review job 1` using the displayed ID.
 4. Approve `activate skill 1`, then try `use skill slugger | My Article`.
 5. Use `rollback skill slugger` to restore the previous version or remove
    the first activation. Use `cancel job 1` for pending work.

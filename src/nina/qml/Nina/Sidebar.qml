@@ -34,10 +34,9 @@ Rectangle {
             enabled: Assistant.state === "idle" || Assistant.state === "error"
             onClicked: root.newChat()
         }
-        NavItem { Layout.fillWidth: true; glyph: "history"; label: "All chats"; selected: root.page === "history"; onClicked: root.navigate("history") }
+        NavItem { Layout.fillWidth: true; glyph: "history"; label: "Search chats"; selected: root.page === "history"; onClicked: root.navigate("history") }
         NavItem { Layout.fillWidth: true; glyph: "mic"; label: "Voice"; selected: root.page === "voice"; onClicked: root.navigate("voice") }
-        NavItem { Layout.fillWidth: true; glyph: "tools"; label: "Tools"; selected: root.page === "tools" || root.page === "hub"; onClicked: root.navigate("hub") }
-        NavItem { Layout.fillWidth: true; glyph: "graph"; label: "Nina Core"; selected: root.page === "core"; onClicked: root.navigate("core") }
+        NavItem { Layout.fillWidth: true; glyph: "graph"; label: "Nina Core"; selected: ["core", "tools", "spsResearch"].includes(root.page); onClicked: root.navigate("core") }
         Text {
             Layout.leftMargin: 15; Layout.topMargin: 10; Layout.bottomMargin: 4
             visible: recent.count > 0; text: "Recent"; color: Theme.t3
@@ -65,7 +64,7 @@ Rectangle {
 
         NavItem {
             Layout.fillWidth: true; glyph: "settings"; label: "Settings"
-            selected: ["settings", "memory", "spsResearch"].indexOf(root.page) >= 0
+            selected: ["settings", "memory"].indexOf(root.page) >= 0
             onClicked: root.navigate("settings")
         }
         Rectangle { Layout.fillWidth: true; Layout.topMargin: 2; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.card }

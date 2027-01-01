@@ -5,9 +5,27 @@ import Nina
 
 ApplicationWindow {
     id: win
-    DesktopPanel { id: desktopPanel; tools: DesktopTools; assistant: Assistant }
+    DesktopPanel {
+        id: desktopPanel
+        tools: DesktopTools
+        assistant: Assistant
+        host: review
+        useHost: win.active && !win.onboarding
+    }
+    ToolHub { id: review; panel: desktopPanel }
+    property string returnPage: "home"
+    function workspace(tab) {
+        returnPage = page
+        toolTab = tab
+        page = "tools"
+    }
+    function research() {
+        returnPage = page
+        page = "spsResearch"
+    }
     property bool trayReady: false
     onClosing: function(event) {
+        if (review.visible) desktopPanel.dismiss()
         desktopPanel.close()
         if (trayReady && DesktopTools.options.flags.background) {
             event.accepted = false
@@ -17,7 +35,7 @@ ApplicationWindow {
     Companion { tools: DesktopTools; assistant: Assistant; enabledView: !win.onboarding }
     Shortcut {
         sequence: "Ctrl+Shift+D"
-        enabled: !win.onboarding
+        enabled: !review.visible && !win.onboarding
         onActivated: DesktopTools.route("desktop tools")
     }
     width: 1280
@@ -61,7 +79,7 @@ ApplicationWindow {
     // Nina Core is a full-window walkthrough with its own way back.
     readonly property bool fullPage: page === "core" || page === "graph"
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ hub: "Tools", voice: "Voice", home: "Chat", core: "Nina Core", tools: "Tools", memory: "Memory and brain", history: "All chats", graph: "Code Graph", spsResearch: "Research evidence", settings: "Settings" })
+    readonly property var titles: ({ voice: "Voice", home: "Chat", core: "Nina Core", tools: "Workspace", memory: "Memory and brain", history: "All chats", graph: "Code Graph", spsResearch: "Research evidence", settings: "Settings" })
     readonly property bool subPage: ["tools", "memory", "spsResearch"].indexOf(page) >= 0
 
     Component.onCompleted: {
@@ -71,13 +89,6 @@ ApplicationWindow {
 
     Rectangle { anchors.fill: parent; color: Theme.bg0 }
 
-    Component {
-        id: hubComp
-        ToolHub {
-            onOpenTab: function(tab) { win.toolTab = tab; win.page = "tools" }
-            onNavigate: function(target) { win.page = target }
-        }
-    }
     Component { id: voiceComp; VoiceScreen { onBack: win.page = "home"; onSetup: win.openSettings("voice") } }
     Sidebar {
         id: sidebar
@@ -102,14 +113,14 @@ ApplicationWindow {
             visible: win.subPage
             anchors { left: parent.left; leftMargin: 24; top: parent.top; topMargin: bar.height + 8 }
             implicitHeight: 32
-            text: win.page === "tools" ? "← Tools" : "← Settings"
-            onClicked: { if (win.page === "tools") win.page = "hub"; else win.openSettings("general") }
+            text: "← " + (win.page === "memory" ? "Settings" : win.titles[win.returnPage])
+            onClicked: { if (win.page === "memory") win.openSettings(win.settingsTab); else win.page = win.returnPage }
         }
         Loader {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: bar.height + (win.subPage ? 44 : 0) }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "hub" ? hubComp : win.page === "voice" ? voiceComp : win.page === "home" ? homeComp : win.page === "core" ? coreComp : win.page === "graph" ? graphComp : win.page === "memory" ? memoryComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "voice" ? voiceComp : win.page === "home" ? homeComp : win.page === "core" ? coreComp : win.page === "graph" ? graphComp : win.page === "memory" ? memoryComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -126,7 +137,7 @@ ApplicationWindow {
     Component {
         id: homeComp
         HomeScreen {
-            onInspect: { win.toolTab = "inspect"; win.page = "tools" }
+            onInspect: win.workspace("inspect")
             initialDraft: win.chatDraft
             onDraftEdited: function (value) { win.chatDraft = value }
             onOpenModelSetup: win.openSettings("ai")
@@ -145,17 +156,20 @@ ApplicationWindow {
     }
     Component {
         id: coreComp
-        NinaCoreScreen { onBack: win.page = "home" }
+        NinaCoreScreen {
+            onBack: win.page = "home"
+            onWorkspace: win.workspace("developer")
+            onEvidence: win.research()
+        }
     }
     Component {
         id: graphComp
-        NinaCoreScreen { tab: 2; onBack: win.page = "home" }
+        NinaCoreScreen { tab: 2; onBack: win.page = "home"; onWorkspace: win.workspace("developer"); onEvidence: win.research() }
     }
     Component {
         id: memoryComp
         CoreScreen {
-            onOpenTools: function(tab) { win.toolTab = tab; win.page = "tools" }
-            onOpenResearch: win.page = "spsResearch"
+            onOpenTools: function(tab) { win.workspace(tab) }
             onOpenModels: win.openSettings("ai")
         }
     }
@@ -167,7 +181,13 @@ ApplicationWindow {
         id: settingsComp
         SettingsScreen {
             tab: win.settingsTab
-            onOpenPage: function (name) { win.toolTab = "inspect"; win.page = name }
+            onOpenPage: function (name) {
+                win.settingsTab = tab
+                if (name === "permissions") {
+                    DesktopTools.showPanel()
+                    desktopPanel.preferences = true
+                } else win.page = name
+            }
         }
     }
     Component {
@@ -178,7 +198,7 @@ ApplicationWindow {
     // keyboard model (spec: Space talk · Esc stop · Ctrl+K type)
     Shortcut {
         sequence: "Space"
-        enabled: win.page === "home" && !win.onboarding && !Assistant.voicePreviewOnly
+        enabled: !review.visible && win.page === "home" && !win.onboarding && !Assistant.voicePreviewOnly
                  && (!win.activeFocusItem || !(win.activeFocusItem instanceof Control
                     || win.activeFocusItem instanceof NavItem || win.activeFocusItem instanceof AppButton))
                  && !(win.activeFocusItem && (win.activeFocusItem instanceof TextInput || win.activeFocusItem instanceof TextEdit))
@@ -186,6 +206,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Escape"
+        enabled: !review.visible
         onActivated: {
             if (Wake.active) Wake.setActive(false)
             if (Assistant.state === "listening" || Assistant.state === "thinking") Assistant.cancel()
@@ -195,13 +216,13 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+K"
-        enabled: !win.onboarding
+        enabled: !review.visible && !win.onboarding
         onActivated: { win.page = "home"; if (pageLoader.item && pageLoader.item.focusInput) pageLoader.item.focusInput() }
     }
 
     Shortcut {
         sequence: "Ctrl+N"
-        enabled: !win.onboarding && (Assistant.state === "idle" || Assistant.state === "error")
+        enabled: !review.visible && !win.onboarding && (Assistant.state === "idle" || Assistant.state === "error")
         onActivated: { win.page = "home"; pageLoader.item.startNewChat() }
     }
 

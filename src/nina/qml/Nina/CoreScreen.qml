@@ -5,7 +5,6 @@ import QtQuick.Layouts
 Item {
     id: root
     signal openTools(string tab)
-    signal openResearch()
     signal openModels()
     property string tab: "Memory"
     property string kind: "personal"
@@ -119,7 +118,7 @@ Item {
         }
         Segmented {
             current: root.tab
-            options: ["Memory","Graph","DNA","Brain","Skills","Evolution"].map(function(t) { return {value:t,label:t} })
+            options: ["Memory","Graph","DNA","Brain","Skills","Evolution"].map(function(t) { return {value:t,label:({Skills:"Task skills",Graph:"Relations",Evolution:"Activity",Brain:"Routing"})[t] || t} })
             onPicked: function(t) { root.tab = t; scroll.contentItem.contentY = 0 }
         }
         ScrollView {
@@ -358,21 +357,11 @@ Item {
                     }
                 }
                 Card {
-                    visible: root.tab === "Evolution" || root.tab === "Skills"
+                    visible: root.tab === "Skills"
                     Header { text: "Task prioritization" }
                     Copy { text: Planner.priorityResearch.active ? "Active revision " + Planner.priorityResearch.revision : "No generated priority revision active." }
                     RowLayout {
                         AppButton { primary: true; text: "Review task skills"; onClicked: root.openTools("tasks") }
-                        AppButton { text: "Research evidence"; onClicked: root.openResearch() }
-                    }
-                }
-                Card {
-                    visible: root.tab === "Evolution"
-                    Header { text: "Supervised changes" }
-                    Copy { text: "Choose a target, run its checks and review the proposed change before approval." }
-                    RowLayout {
-                        AppButton { text: "Module evolution"; onClicked: root.openTools("evolution") }
-                        AppButton { text: "Project evolution"; onClicked: root.openTools("project") }
                     }
                 }
                 Repeater {

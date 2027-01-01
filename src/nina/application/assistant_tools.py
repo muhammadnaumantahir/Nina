@@ -196,7 +196,7 @@ class AssistantTools(DesktopTools):
         else:
             self.queue = steps
             self.nextStep()
-        return "Review in Desktop tools."
+        return "Review the action." if self.review.pending else "Opened the action panel."
 
     @Slot()
     def nextStep(self):

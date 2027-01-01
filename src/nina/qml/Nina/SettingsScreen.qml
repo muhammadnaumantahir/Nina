@@ -99,9 +99,8 @@ Item {
             Tab { key: "ai"; label: "Models & API"; icon: "chat" }
             Tab { key: "general"; label: "General"; icon: "settings" }
             Text { text: "More"; color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 12; topPadding: 14; leftPadding: 14; bottomPadding: 4 }
-            NavItem { width: parent.width; label: "Tools and tasks"; onClicked: root.openPage("tools") }
+            NavItem { width: parent.width; label: "Permissions"; onClicked: root.openPage("permissions") }
             NavItem { width: parent.width; label: "Memory and brain"; onClicked: root.openPage("memory") }
-            NavItem { width: parent.width; label: "Research evidence"; onClicked: root.openPage("spsResearch") }
         }
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line1 }
     }
@@ -129,6 +128,13 @@ Item {
                 width: parent.width
                 spacing: 0
                 Text { text: "Voice & Audio"; color: Theme.t1; font.family: Theme.fontDisplay; font.pixelSize: 28; bottomPadding: 14 }
+                Row {
+                    spacing: 8
+                    bottomPadding: 14
+                    AppButton { text: "Voice ID"; onClicked: DesktopTools.route("voice status") }
+                    AppButton { text: "Enroll voice"; onClicked: DesktopTools.route("learn my voice") }
+                    AppButton { text: "Forget voice"; danger: true; onClicked: DesktopTools.route("forget my voice") }
+                }
                 property bool invalidModel: false
                 Dialogs.FileDialog {
                     id: speechPicker

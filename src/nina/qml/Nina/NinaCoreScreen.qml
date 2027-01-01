@@ -10,6 +10,8 @@ Item {
     property int dayIndex: 0
     property bool showTests: false
     signal back()
+    signal workspace()
+    signal evidence()
     readonly property var days: SPSResearch.days
     readonly property var day: days.length ? days[Math.min(dayIndex, days.length - 1)] : null
     readonly property var abilities: SPSResearch.abilities
@@ -51,8 +53,10 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Link { objectName: "coreBack"; Layout.leftMargin: -6; text: "← Chat / Nina Core"; font.pixelSize: 15; onClicked: root.back() }
+            Link { objectName: "coreBack"; Layout.leftMargin: -6; text: "← Chat"; font.pixelSize: 15; onClicked: root.back() }
             Item { Layout.fillWidth: true }
+            Link { objectName: "workspaceLink"; text: "Workspace"; onClicked: root.workspace() }
+            Link { text: "Research evidence"; onClicked: root.evidence() }
             Link {
                 visible: root.tab === 2 && !CodeGraph.revisionLabel
                 text: graph.treeMode ? "All files" : "SPS tree"
@@ -67,7 +71,7 @@ Item {
         RowLayout {
             spacing: 8
             Repeater {
-                model: ["1. Evolution", "2. Capabilities", "3. Code Graph", "Skills"]
+                model: ["1. Evolution", "2. Capabilities", "3. Code Graph", "Text skills"]
                 AppButton {
                     required property int index
                     required property string modelData
@@ -106,7 +110,7 @@ Item {
                     Body { text: "Nothing recorded yet"; font.pixelSize: 17; font.weight: Font.DemiBold }
                     Muted {
                         Layout.fillWidth: true
-                        text: "Day 0 is recorded the first time you run Prioritize tasks (Settings → Tools and tasks → Tasks)."
+                        text: "Day 0 is recorded the first time you run Prioritize tasks (Nina Core → Workspace → Tasks)."
                     }
                 }
             }

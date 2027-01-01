@@ -1,6 +1,6 @@
 # Nina — living development status
 
-Last reconciled 2027-01-01 against pre-change main `93b58c9` for the desktop redesign.
+Last reconciled 2027-01-01 against pre-change main `4fa96b4` for navigation cleanup.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
@@ -390,3 +390,15 @@ skip and one third-party deprecation warning. Rendered at 1280×800 and
 960×640. After separating the form from skill details on compact screens,
 reran navigation and research dashboard tests (3 passed). Windows DPI,
 live audio and GPU performance still need native verification.
+
+### 2027-01-01 · Consolidated navigation
+
+Removed the separate Tools landing page and second job list. Nina Core owns
+Workspace, Research evidence and Text skills. Voice ID lives in Voice & Audio.
+Memory labels distinguish task skills and relationships from text skills
+and the code graph. Active Nina uses the same review controls in an in-app
+dialog that background entry points use in a standalone window. Escape
+cancels pending review. Results remain separate from conversation history.
+Verified 100 targeted tests on Linux/offscreen, with a pytest plugin warning.
+Inspected 960×640 and 1280×800 layouts. Native Windows focus, audio and tray
+behavior still need target-machine checks.

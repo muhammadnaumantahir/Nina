@@ -194,8 +194,8 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 visible: !transcript.count && root.s === "idle" && !prompt.text && !Attachment.name && root.height>500
                 spacing: 10
-                AppButton { text: "Morning brief"; outline: true; icon: "history"; onClicked: DesktopTools.route("morning brief") }
-                AppButton { text: "Inspect a file"; outline: true; icon: "square"; onClicked: root.inspect() }
+                AppButton { text: "Quick actions"; outline: true; icon: "history"; onClicked: DesktopTools.route("desktop tools") }
+                AppButton { text: "Inspect screen or file"; outline: true; icon: "square"; onClicked: root.inspect() }
                 AppButton { text: "Check my PC"; outline: true; icon: "tools"; onClicked: DesktopTools.route("analyze performance") }
             }
             RowLayout {
@@ -316,7 +316,7 @@ Item {
                         icon: "mic"
                         implicitHeight: 44
                         enabled: root.voiceUnavailable || root.voiceActionAvailable
-                        text: root.s === "listening" ? "Finish voice" : (root.s === "speaking" || root.s === "thinking") && !root.voiceUnavailable ? "Interrupt" : "Voice"
+                        text: root.s === "listening" ? "Finish voice" : (root.s === "speaking" || root.s === "thinking") && !root.voiceUnavailable ? "Interrupt" : root.voiceUnavailable ? "Set up mic" : "Speak"
                         onClicked: root.voiceUnavailable ? root.openVoiceSettings() : Assistant.toggleMicrophone()
                     }
                     AppButton {
