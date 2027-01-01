@@ -78,7 +78,10 @@ class DesktopTools(QObject):
 
     @Property("QVariantMap", notify=changed)
     def view(self):
-        return dict(note=self.note, pending=bool(self.review.pending), busy=self.working)
+        return dict(
+            helpVisible=self.note == HELP, note=self.note,
+            pending=bool(self.review.pending), busy=self.working,
+        )
 
     def notify(self):
         if not self.planner.alert:

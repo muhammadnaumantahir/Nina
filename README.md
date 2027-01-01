@@ -355,8 +355,14 @@ your provider account.
 
 ## Desktop layout
 
-The sidebar holds New chat, Nina Core, the three most recent chats, All chats and
-Settings. **+ Attach** sends the text of one PDF or text file with your next message
+The sidebar opens New chat, All chats, Voice, Tools, Nina Core and Settings.
+Voice starts listening only on request. Leaving Voice cancels unfinished capture.
+Tools groups everyday actions first. Expand Developer & research tools for
+advanced workflows. In Nina Core, choose Skills to create and review text
+skills. Changes still require approval in Desktop tools. Enable Reduce motion
+or Low power to pause the chat and voice orb.
+
+**+ Attach** sends the text of one PDF or text file with your next message
 (up to 14,000 characters; the composer says when only part of a file was read, and
 names the provider if it will leave this computer). Chat history keeps the file
 name, not its contents, so attach it again for a follow-up about the file.

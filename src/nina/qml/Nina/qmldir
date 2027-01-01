@@ -38,3 +38,8 @@ ProjectEvolutionPanel 1.0 ProjectEvolutionPanel.qml
 ResearchDashboard 1.0 ResearchDashboard.qml
 ModelHubPanel 1.0 ModelHubPanel.qml
 NinaCoreScreen 1.0 NinaCoreScreen.qml
+
+PulseOrb 1.0 PulseOrb.qml
+VoiceScreen 1.0 VoiceScreen.qml
+SkillReview 1.0 SkillReview.qml
+ToolHub 1.0 ToolHub.qml

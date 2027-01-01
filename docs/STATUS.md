@@ -1,6 +1,6 @@
 # Nina — living development status
 
-Last reconciled 2027-01-01 against pre-change main `cb78fcf` for Stages K–N.
+Last reconciled 2027-01-01 against pre-change main `93b58c9` for the desktop redesign.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
@@ -377,3 +377,16 @@ ten-layer SPS architecture and has no runtime dependency on OpenUltron.
   Pytest reported plugin/config warnings. Full checkout unavailable.
 - Windows first installation, device controls, real speech, production
   model endpoints and live Gmail/OAuth remain unverified. No mail sent.
+
+### 2027-01-01 · Desktop navigation and visual refresh
+
+Chat and Voice share a motion-aware canvas. Tools groups everyday tasks
+and hides developer destinations until expanded. Desktop adds quick actions
+and permission filtering. Nina Core adds a Skills view with a guided request
+form and operations list. Actions use the existing review flow. Detailed
+tool editors and research views retain their existing structure.
+Linux offscreen subset verification yielded 317 passes, one Windows SAPI
+skip and one third-party deprecation warning. Rendered at 1280×800 and
+960×640. After separating the form from skill details on compact screens,
+reran navigation and research dashboard tests (3 passed). Windows DPI,
+live audio and GPU performance still need native verification.

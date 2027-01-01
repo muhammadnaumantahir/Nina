@@ -29,6 +29,7 @@ Item {
     property bool renaming: false
     property bool confirmingDelete: false
     signal draftEdited(string value)
+    signal inspect()
     signal openModelSetup()
     signal openVoiceSettings()
     function focusInput() { prompt.forceActiveFocus() }
@@ -166,21 +167,37 @@ Item {
                     visible: transcript.count === 0
                     anchors.centerIn: parent
                     width: parent.width - 32
-                    spacing: 8
+                    spacing: 13
+                    PulseOrb {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(280, Math.max(0, transcript.height - 162))
+                        height: width
+                        visible: width > 72
+                    }
                     Text {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: "How can I help?"
-                        color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 28; font.weight: Font.DemiBold
+                        textFormat: Text.PlainText; elide: Text.ElideRight
+                        readonly property int hour: new Date().getHours()
+                        text: (hour<12 ? "Good morning" : hour<18 ? "Good afternoon" : "Good evening") + (Assistant.userName ? ", " + Assistant.userName : "")
+                        color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: root.width > 900 ? 40 : 32; font.weight: Font.DemiBold
                     }
                     Text {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                         text: root.preview ? "Demo preview: replies are samples until you set up AI."
-                            : "Type a message, attach a file or use your voice."
+                            : "What can I help you with?"
                         color: Theme.t3; font.family: Theme.fontUi; font.pixelSize: 14
                     }
                 }
             }
 
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                visible: !transcript.count && root.s === "idle" && !prompt.text && !Attachment.name && root.height>500
+                spacing: 10
+                AppButton { text: "Morning brief"; outline: true; icon: "history"; onClicked: DesktopTools.route("morning brief") }
+                AppButton { text: "Inspect a file"; outline: true; icon: "square"; onClicked: root.inspect() }
+                AppButton { text: "Check my PC"; outline: true; icon: "tools"; onClicked: DesktopTools.route("analyze performance") }
+            }
             RowLayout {
                 visible: root.coreStatus !== "" && root.s !== "initializing"
                 Layout.fillWidth: true
@@ -241,10 +258,10 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(66, Math.min(132, prompt.implicitHeight + 26))
+                Layout.preferredHeight: Math.max(80, Math.min(132, prompt.implicitHeight + 26))
                 radius: 16
                 color: Theme.s1
-                border.color: prompt.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.6) : Theme.s3
+                border.color: prompt.activeFocus ? Qt.rgba(0.21, 0.81, 0.93, 0.9) : "#315975"
                 RowLayout {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
                     spacing: 14
@@ -260,7 +277,7 @@ Item {
                             objectName: "homeTextComposer"
                             enabled: root.s !== "initializing"
                             onTextChanged: root.draftEdited(text)
-                            placeholderText: "Message Nina…"
+                            placeholderText: "Ask Nina anything…"
                             placeholderTextColor: Theme.t3
                             color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: 14
                             textFormat: TextEdit.PlainText
@@ -296,6 +313,7 @@ Item {
                     }
                     AppButton {
                         objectName: "ninaCoreAction"
+                        icon: "mic"
                         implicitHeight: 44
                         enabled: root.voiceUnavailable || root.voiceActionAvailable
                         text: root.s === "listening" ? "Finish voice" : (root.s === "speaking" || root.s === "thinking") && !root.voiceUnavailable ? "Interrupt" : "Voice"

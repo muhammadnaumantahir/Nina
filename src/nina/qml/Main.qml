@@ -61,7 +61,7 @@ ApplicationWindow {
     // Nina Core is a full-window walkthrough with its own way back.
     readonly property bool fullPage: page === "core" || page === "graph"
     readonly property bool onboarding: !Settings.values["general.onboardingDone"]
-    readonly property var titles: ({ home: "Chat", core: "Nina Core", tools: "Tools", memory: "Memory and brain", history: "All chats", graph: "Code Graph", spsResearch: "Research evidence", settings: "Settings" })
+    readonly property var titles: ({ hub: "Tools", voice: "Voice", home: "Chat", core: "Nina Core", tools: "Tools", memory: "Memory and brain", history: "All chats", graph: "Code Graph", spsResearch: "Research evidence", settings: "Settings" })
     readonly property bool subPage: ["tools", "memory", "spsResearch"].indexOf(page) >= 0
 
     Component.onCompleted: {
@@ -71,6 +71,14 @@ ApplicationWindow {
 
     Rectangle { anchors.fill: parent; color: Theme.bg0 }
 
+    Component {
+        id: hubComp
+        ToolHub {
+            onOpenTab: function(tab) { win.toolTab = tab; win.page = "tools" }
+            onNavigate: function(target) { win.page = target }
+        }
+    }
+    Component { id: voiceComp; VoiceScreen { onBack: win.page = "home"; onSetup: win.openSettings("voice") } }
     Sidebar {
         id: sidebar
         visible: !win.onboarding && !win.fullPage
@@ -94,14 +102,14 @@ ApplicationWindow {
             visible: win.subPage
             anchors { left: parent.left; leftMargin: 24; top: parent.top; topMargin: bar.height + 8 }
             implicitHeight: 32
-            text: "← Settings"
-            onClicked: win.openSettings("general")
+            text: win.page === "tools" ? "← Tools" : "← Settings"
+            onClicked: { if (win.page === "tools") win.page = "hub"; else win.openSettings("general") }
         }
         Loader {
             id: pageLoader
             objectName: "pageLoader"
             anchors { fill: parent; topMargin: bar.height + (win.subPage ? 44 : 0) }
-            sourceComponent: win.onboarding ? onboardingComp : win.page === "home" ? homeComp : win.page === "core" ? coreComp : win.page === "graph" ? graphComp : win.page === "memory" ? memoryComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
+            sourceComponent: win.onboarding ? onboardingComp : win.page === "hub" ? hubComp : win.page === "voice" ? voiceComp : win.page === "home" ? homeComp : win.page === "core" ? coreComp : win.page === "graph" ? graphComp : win.page === "memory" ? memoryComp : win.page === "tools" ? toolsComp : win.page === "history" ? historyComp : win.page === "spsResearch" ? spsResearchComp : win.page === "settings" ? settingsComp : placeholderComp
         }
         TitleBar {
             id: bar
@@ -118,6 +126,7 @@ ApplicationWindow {
     Component {
         id: homeComp
         HomeScreen {
+            onInspect: { win.toolTab = "inspect"; win.page = "tools" }
             initialDraft: win.chatDraft
             onDraftEdited: function (value) { win.chatDraft = value }
             onOpenModelSetup: win.openSettings("ai")

@@ -67,7 +67,7 @@ Item {
         RowLayout {
             spacing: 8
             Repeater {
-                model: ["1. Evolution", "2. Capabilities", "3. Code Graph"]
+                model: ["1. Evolution", "2. Capabilities", "3. Code Graph", "Skills"]
                 AppButton {
                     required property int index
                     required property string modelData
@@ -80,7 +80,9 @@ Item {
                 }
             }
         }
+        SkillReview { visible: root.tab === 3; Layout.fillWidth: true; Layout.fillHeight: true }
         Muted {
+
             visible: !!SPSResearch.error
             Layout.fillWidth: true
             text: SPSResearch.error; color: Theme.err
@@ -268,10 +270,11 @@ Item {
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.card }
         Link {
             objectName: "coreNext"
+            visible: root.tab < 3
             Layout.alignment: Qt.AlignRight
             Layout.rightMargin: -6
             font.pixelSize: 15
-            text: ["Next: what can Nina do now? →", "Next: where is it in the code? →", "End of walkthrough"][root.tab]
+            text: ["Next: what can Nina do now? →", "Next: where is it in the code? →", "End of walkthrough", ""][root.tab]
             enabled: root.tab < 2
             onClicked: root.show(root.tab + 1)
         }

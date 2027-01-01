@@ -4,6 +4,7 @@ import QtQuick
 // 24×24 stroke icons (rounded caps/joins). Filled icons: stop, pause, play.
 QtObject {
     readonly property var paths: ({
+        "tools": "M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17",
         "home": "M3 11l9-8 9 8 M5 10v10h14V10 M10 20v-6h4v6",
         "chat": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z",
         "graph": "M8 8l8 4 M8 16l8-4 M8 8v8 M8 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M8 14a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M18 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4",

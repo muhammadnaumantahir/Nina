@@ -15,11 +15,11 @@ Rectangle {
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.card }
 
     ColumnLayout {
-        anchors { fill: parent; margins: 16; topMargin: 28; bottomMargin: 32 }
+        anchors { fill: parent; margins: 16; topMargin: 17; bottomMargin: 16 }
         spacing: 6
 
         Text {
-            Layout.leftMargin: 14; Layout.bottomMargin: 20
+            Layout.leftMargin: 14; Layout.bottomMargin: 9
             textFormat: Text.StyledText
             text: "<font color='" + Theme.cyan + "'>N</font>ina"
             color: Theme.t1
@@ -29,40 +29,43 @@ Rectangle {
         AppButton {
             objectName: "sidebarNewChat"
             Layout.fillWidth: true
-            primary: true
+            outline: true; border.color: Theme.cyan
             text: "+ New chat"
             enabled: Assistant.state === "idle" || Assistant.state === "error"
             onClicked: root.newChat()
         }
-        NavItem { Layout.fillWidth: true; Layout.topMargin: 6; label: "Nina Core"; selected: root.page === "core"; onClicked: root.navigate("core") }
+        NavItem { Layout.fillWidth: true; glyph: "history"; label: "All chats"; selected: root.page === "history"; onClicked: root.navigate("history") }
+        NavItem { Layout.fillWidth: true; glyph: "mic"; label: "Voice"; selected: root.page === "voice"; onClicked: root.navigate("voice") }
+        NavItem { Layout.fillWidth: true; glyph: "tools"; label: "Tools"; selected: root.page === "tools" || root.page === "hub"; onClicked: root.navigate("hub") }
+        NavItem { Layout.fillWidth: true; glyph: "graph"; label: "Nina Core"; selected: root.page === "core"; onClicked: root.navigate("core") }
         Text {
-            Layout.leftMargin: 15; Layout.topMargin: 18; Layout.bottomMargin: 4
-            text: "Recent"; color: Theme.t3
+            Layout.leftMargin: 15; Layout.topMargin: 10; Layout.bottomMargin: 4
+            visible: recent.count > 0; text: "Recent"; color: Theme.t3
             font.family: Theme.fontUi; font.pixelSize: 12
         }
         ListView {
             objectName: "recentChats"
+            id: recent
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(count, 3) * 49 - (count > 0 ? 6 : 0)
-            interactive: false
+            interactive: height < contentHeight
             clip: true
             spacing: 6
             model: Conversations.conversations
             delegate: NavItem {
-                visible: index < 3
                 width: ListView.view.width
-                label: model.title
+                glyph: "chat"; label: model.title
                 selected: root.page === "home" && model.convId === Conversations.currentId
                 onClicked: root.openChat(model.convId)
             }
         }
-        NavItem { Layout.fillWidth: true; label: "All chats"; selected: root.page === "history"; onClicked: root.navigate("history") }
+
 
         Item { Layout.fillHeight: true }
 
         NavItem {
-            Layout.fillWidth: true; label: "Settings"
-            selected: ["settings", "tools", "memory", "spsResearch"].indexOf(root.page) >= 0
+            Layout.fillWidth: true; glyph: "settings"; label: "Settings"
+            selected: ["settings", "memory", "spsResearch"].indexOf(root.page) >= 0
             onClicked: root.navigate("settings")
         }
         Rectangle { Layout.fillWidth: true; Layout.topMargin: 2; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.card }

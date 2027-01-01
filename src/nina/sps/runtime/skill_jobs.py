@@ -67,9 +67,9 @@ class Jobs:
     def rows(self):
         with self.lock:
             return [
-                dict(r)
+                dict(r, operations=json.loads(r["steps"] or "[]"))
                 for r in self.db.execute(
-                    "SELECT id,name,stage,goal FROM jobs ORDER BY id DESC LIMIT 40"
+                    "SELECT id,name,stage,goal,steps FROM jobs ORDER BY id DESC LIMIT 40"
                 )
             ]
 

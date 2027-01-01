@@ -49,6 +49,8 @@ infrastructure, **outside** L1–L10. Other subsystems (paths relative to `src/n
   conversation/history/store, Qt models. `audio/`, `integrations/speech/` own
   device/service adapters. `platform/security/secret_store/` owns secure secrets.
 - Native `qml/` and `interfaces/desktop/`: presentation only, QML signals/slots
+  only. Keep microphone capture explicit, advanced tools collapsible and skill
+  changes behind Desktop review. Use shared tokens
   and theme. Current `qml/Nina/CodeGraphScreen.qml` uses read-only Python
   graph controller; extend it, do not duplicate L4. Use existing Qt/QML theme,
   Lumen Ribbons and low-motion preference. The current Canvas ribbon visualization
