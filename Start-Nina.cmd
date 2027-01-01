@@ -39,7 +39,8 @@ if errorlevel 1 goto problem
 "%BOOT_PY%" -m venv "%NINA_ENV%"
 if errorlevel 1 goto problem
 :setup
-echo Nina - checking desktop tools, voice profiles, system tray and models...
+if not defined PLAYWRIGHT_BROWSERS_PATH set "PLAYWRIGHT_BROWSERS_PATH=%LOCALAPPDATA%\Nina\runtime\browsers"
+echo Nina - checking desktop tools, browser, Git worktrees, voice profiles and models...
 "%NINA_PY%" scripts\bootstrap_desktop.py
 if errorlevel 1 goto problem
 popd

@@ -520,3 +520,66 @@ Disable it before moving the folder. Click the animated orb to open tools.
 Exit the full-screen HUD with Escape. Low power stops the orb animation and
 changes usage sampling from five to thirty seconds. Background operation
 does not enable unattended control or continuous microphone capture.
+
+## Supervised desktop commands · K–N
+
+Run `Start-Nina.cmd` on Windows x64. It installs Playwright, uses Edge or
+Chrome if available and downloads Chromium otherwise. If Git is missing it
+installs checksum-verified MinGit for Nina under local app data. First setup
+needs internet access. No OpenUltron installation or service is required.
+
+### K · Dedicated browser and Windows
+
+Use `browser open https://example.org`, then `browser read`. The separate
+persistent profile keeps cookies between sessions. Use `browser tabs` before
+`browser tab 2`. Other commands include `browser table`, `browser click Save`,
+`browser fill City | Sargodha`, `browser select Country | Pakistan`,
+`browser download Export` and `browser close`. Review exact labels and the
+site before acting. Enter passwords and payment information yourself.
+Downloads stay under Nina's data directory. Inspect them before opening.
+
+Use `list apps`, `launch app NAME`, `close window EXACT TITLE` and
+`move file ABSOLUTE PATH | DESTINATION FOLDER`. Moves use Desktop,
+Documents or Downloads and reject conflicts. Save work before approving
+`lock computer`, `sleep computer`, `restart computer` or `shut down computer`.
+
+### L · Guided actions
+
+Ask for weather, unread mail, the next meeting or current prices to review
+a corresponding lookup. `guide browser GOAL` sends page text to a local
+model for one proposed step. Review each step, inspect the result and use
+`replan` for a fresh observation. Nina limits each session to five rounds
+and rejects duplicate proposals for the same page state. A changed page
+does not prove a transaction succeeded. Verify before retrying.
+`browser visual` and `locate on page LABEL` use a local Ollama vision model.
+Inputs are masked but other private page content may remain visible.
+`provider health` reports observed direct chat latency and errors in this session.
+
+### M · Personal settings and mail
+
+Try `learn word get hub | GitHub`, `pronounce Nina | Neena`, `show vocabulary`,
+`forget word Nina`, `voice sensitivity 0.60`, `voice status`, `focus mode on`
+or `focus mode off`. With memory enabled, try `remember fact Nina | runs on | Windows`.
+`schedule daily brief 08:30 Sargodha` offers a review while Nina is idle
+and running during that minute. Use `cancel daily brief` to stop it.
+
+After Google setup, use `mail search is:unread`, `mail read ID` or
+`mail thread ID`. Nina displays plain text and attachment names and sizes.
+`suggest reply` generates local draft text. To send a separate message,
+enter `mail send recipient@example.org | Subject | Body` and check the review.
+Sending needs separate Gmail consent. Check Sent after an uncertain response.
+
+### N · Reviewed text skills
+
+1. Enter `build skill slugger | slug | Hello World | hello-world`.
+2. Approve `build next`. Explicit operations can be joined with `then`.
+   A local model can propose operations for a natural-language goal.
+3. Open **Skill jobs** or enter `review job 1` using the displayed ID.
+4. Approve `activate skill 1`, then try `use skill slugger | My Article`.
+5. Use `rollback skill slugger` to restore the previous version or remove
+   the first activation. Use `cancel job 1` for pending work.
+
+Examples persist locally. Avoid sensitive data. The isolated Git worktree
+stores a JSON recipe with up to six built-in text operations. Schema,
+determinism, user examples and inherited regression cases are checked before
+activation. Jobs cannot install dependencies or execute generated Python.

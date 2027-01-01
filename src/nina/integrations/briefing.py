@@ -61,6 +61,7 @@ def lookup(kind, arg):
 
 
 SCOPES = {
+    "mail_send":"gmail.send",
     "gmail": "gmail.readonly",
     "draft": "gmail.compose",
     "calendar": "calendar.events.readonly",
@@ -88,6 +89,9 @@ def google(kind, arg, stop):
             if backend.get_password(service, name):
                 backend.delete_password(service, name)
         return "Local credentials removed. Revoke access separately in your Google account."
+    action=kind
+    if kind in {"mail_search","mail_message","mail_thread"}:
+        kind="gmail"
     scopes = ["https://www.googleapis.com/auth/" + SCOPES[kind]]
     saved = backend.get_password(service, kind)
     if saved:
@@ -100,8 +104,11 @@ def google(kind, arg, stop):
     if stop.is_set():
         return "Cancelled."
     backend.set_password(service, kind, creds.to_json())
-    if kind in ("gmail", "draft"):
+    if kind in ("gmail", "draft", "mail_send"):
         api = build("gmail", "v1", credentials=creds, cache_discovery=False).users()
+        if action.startswith("mail_"):
+            from .mail_tools import run
+            return run(api,action,arg,stop)
         if kind == "gmail":
             inbox = api.messages()
             rows = inbox.list(userId="me", q="is:unread in:inbox", maxResults=5).execute()

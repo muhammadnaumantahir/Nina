@@ -4,8 +4,10 @@ import json
 import re
 
 from .everyday import ALIASES, PREFIX, parse
+from .expanded import ARGUMENTS,FIXED,MANUAL,live_intent
 
 COMMANDS = {
+    **FIXED,
     "performance": "analyze performance",
     "disk": "disk analysis",
     "developer": "developer status",
@@ -18,6 +20,7 @@ COMMANDS = {
     "summary": "summarize results",
 }
 ARGS = {
+    **ARGUMENTS,
     "active": "active window",
     "monitor": "monitor",
     "discover": "pilot discover",
@@ -26,6 +29,7 @@ ARGS = {
     "plan": "plan",
 }
 EXCLUDED = {
+    *MANUAL,
     "plan",
     "cleanup",
     "disconnect",
@@ -71,12 +75,16 @@ def interpret(text, previous=""):
         r"(?:set )?(volume|brightness|awaaz) (?:to )?(\d{1,3})(?: percent|%)?(?: kar do)?", key
     ):
         return parse(match[1] + " " + match[2])
-    return parse(clean)
+    return parse(clean) or live_intent(clean)
 
 
 def sequence(text, previous=None):
     if len(text) > 500 or not text.isprintable():
         return []
+    if any(text.lower().startswith(arg+" ") for arg in ARGUMENTS.values()):
+        direct=interpret(text,previous)
+        if direct and direct[0] in MANUAL:
+            return [direct]
     pieces = re.split(r"\s+(?:and then|then|us ke baad|phir|aur phir)\s+", text, flags=re.I)
     if len(pieces) > 5:
         return []

@@ -39,7 +39,7 @@ ASSETS = {
     ),
 }
 PROBE = """import nina, keyring, webrtcvad, PySide6.QtMultimedia, PySide6.QtQuick
-import psutil, httpx, ddgs, googleapiclient.discovery, google_auth_oauthlib.flow
+import playwright.sync_api, psutil, httpx, ddgs, googleapiclient.discovery, google_auth_oauthlib.flow
 import sherpa_onnx, numpy, mediapipe, cv2, pywinauto, pycaw.pycaw
 import screen_brightness_control, winotify, win32crypt, send2trash, PySide6.QtWidgets
 assert mediapipe.tasks.vision.GestureRecognizer and sherpa_onnx.SpeakerEmbeddingExtractor
@@ -173,6 +173,37 @@ def dependencies():
     marker.write_text(stamp, encoding="utf-8")
 
 
+def provision_tools(env):
+    """Prefer existing Windows tools. Install missing runtimes in user storage."""
+    from nina.integrations.browser_session import binary
+    if not binary():
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as driver:
+            needed=not Path(driver.chromium.executable_path).is_file()
+        if needed:
+            subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True)
+    if shutil.which("git"):
+        return
+    folder=Path(env["LOCALAPPDATA"])/"Nina"/"runtime"
+    folder.mkdir(parents=True,exist_ok=True)
+    target=folder/"MinGit-2.53.0"
+    if not (target/"cmd"/"git.exe").is_file():
+        archive=fetch(folder,("MinGit-2.53.0-64-bit.zip",
+             "https://github.com/git-for-windows/git/releases/download/v2.53.0.windows.1/"
+             "MinGit-2.53.0-64-bit.zip",
+             "82b562c918ec87b2ef5316ed79bb199e3a25719bb871a0f10294acf21ebd08cd"))
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:
+            staging=Path(tmp)/"git"
+            with zipfile.ZipFile(archive) as bundle:
+                bundle.extractall(staging)
+            if not (staging/"cmd"/"git.exe").is_file():
+                raise ValueError("Missing git.exe in MinGit.")
+            if target.exists():
+                target.rename(folder/("damaged-"+str(time.time_ns())))
+            staging.rename(target)
+    env["PATH"]=str(target/"cmd")+os.pathsep+env.get("PATH","")
+
+
 def main():
     os.chdir(ROOT)
     if sys.prefix == sys.base_prefix:
@@ -180,6 +211,8 @@ def main():
     windows_runtime()
     dependencies()
     env = os.environ.copy()
+    if os.name=="nt":
+        provision_tools(env)
     configure(Path(env["LOCALAPPDATA"]) / "Nina" / "models", env)
     if env.get("NINA_OLLAMA_EXECUTABLE"):
         subprocess.run([sys.executable, "scripts/start_local_ollama.py"], env=env, check=False)

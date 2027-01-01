@@ -2,6 +2,7 @@
 
 import re
 import sqlite3
+import time
 
 from PySide6.QtCore import Signal
 
@@ -136,6 +137,9 @@ class DesktopChatProvider(AIProvider):
     def request(self, text: str, *, spoken=False) -> None:
         self.cancel()
         tools = getattr(self, "desktop_tools", None)
+        suite=getattr(tools,"suite",None)
+        if suite and spoken:
+            text=suite.correct(text)
         if tools and (answer := tools.route(text)):
             self.reply.emit(answer)
             return
@@ -174,6 +178,8 @@ class DesktopChatProvider(AIProvider):
 
         prompt = conversation_prompt(prefs, text, spoken=spoken, recalled=recalled)
         prompt["content"] += " " + STYLES[core.style]
+        if suite and suite.focus:
+            prompt["content"]+=" Start with the next actionable instruction. Give one step at a time in short, plain sentences. Avoid digressions."
         if prefs["ai.providerId"] in ("ollama", "colibri") and prefs.get("memory.enabled"):
             try:
                 facts = core.find(text)
@@ -205,7 +211,10 @@ class DesktopChatProvider(AIProvider):
                 route.payload["keep_alive"] = "90s"
             route.payload["options"].update(num_predict=96, temperature=0.25)
         self._turn_provider = route.provider
-        if route.provider in {"ollama","colibri"} and tools:
+        self._started=time.monotonic()
+        if tools and (route.provider in {"ollama","colibri"} or route.url.endswith("/chat/completions")):
+            if route.url.endswith("/chat/completions"):
+                route.headers["Accept"]="text/event-stream"
             route.payload["stream"]=True
         backup = self._settings.values["ai.localBackup"]
         if (
@@ -220,7 +229,13 @@ class DesktopChatProvider(AIProvider):
         else:
             self._transport.request(route.url, route.headers, route.payload)
 
+    def _record_health(self,ok):
+        suite=getattr(getattr(self,"desktop_tools",None),"suite",None)
+        if suite and hasattr(self,"_started"):
+            suite.track(self._turn_provider,ok,time.monotonic()-self._started)
+
     def _on_failure(self, message):
+        self._record_health(False)
         retry, self._backup = self._backup, None
         if retry is None:
             self.failed.emit(message)
@@ -235,6 +250,7 @@ class DesktopChatProvider(AIProvider):
             self._on_failure(str(error))
         else:
             self._backup = None
+            self._record_health(True)
             self.reply.emit(result)
 
     def cancel(self) -> None:

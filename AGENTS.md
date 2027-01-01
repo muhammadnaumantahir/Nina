@@ -233,3 +233,15 @@ Keep usage sampling, login startup and the global shortcut opt-in.
 Exercise streamed cancellation, stale callbacks, JSON fallback and the Qt
 shell alongside the existing task lifecycle and research fixtures. No Stage J,
 plugin installation platform or autonomous execution was added.
+
+### K–N · Browser, personalization and reviewed skills
+
+Keep Playwright objects on one worker in a separate profile. Review each
+action and recheck permission, page state and exact targets. Treat mail,
+DOM text and model proposals as untrusted. Keep send, power, file changes
+and skill activation outside model proposals. Never retry uncertain sends.
+Keep skill synthesis in evolution, checks in verification and orchestration
+in the SPS runtime. Worktrees belong to the local data repository. Preserve
+the trusted operation allowlist, inherited examples, digest checks and
+rollback. Keep QML presentation-only and CI manual. Exercise real local
+Git worktrees and a controlled Chromium page alongside Qt approval tests.

@@ -1,13 +1,13 @@
 # Nina — living development status
 
-Last reconciled: 2026-12-31 against pre-change main `8737fbb` and Stages E–I.
+Last reconciled 2027-01-01 against pre-change main `cb78fcf` for Stages K–N.
 See [README](../README.md) for the approved product, scenario and dashboard
 specification and [AGENTS](../AGENTS.md) for architecture/development rules.
 Update this document with every meaningful delivery; inspect source and tests
 on current main before trusting a previous status.
 
 **Current state:** desktop assistant with supported local/cloud chat and
-supervised project code evolution. See the Stages E–I entry below for the latest subset verification and Windows limitations.
+supervised project code evolution. See the Stages K–N entry below for the latest subset verification and Windows limitations.
 Historical 96% was a rough estimate of the earlier scoped desktop implementation,
 not a measured research completion or production-readiness result. Do not use
 that estimate as a claim that the new thesis demonstration is complete.
@@ -349,3 +349,31 @@ Limits: one key per provider; reliability scores are per session.
   microphone and playback quality, tray and global shortcut behavior,
   UI Automation across real browsers, monitor capture and Recycle Bin.
   No live Google accounts or production models were exercised in this run.
+
+### 2027-01-01 · Stages K–N supervised desktop expansion
+
+Reviewed OpenUltron at `881ddba` as a design reference. Nina retains its
+ten-layer SPS architecture and has no runtime dependency on OpenUltron.
+
+- K adds a separate Playwright profile, DOM controls, tables, tabs,
+  downloads, Windows shortcuts, window close requests, power and file moves.
+  The launcher provisions browser and Git fallbacks.
+- L adds live intent routing, reviewed browser replanning, visual descriptions,
+  direct compatible chat streaming and session health observations.
+  Guided execution remains browser-specific. Replanning is user-triggered.
+- M adds speech preferences, focus, reviewed memory and timed briefing
+  prompts. Gmail supports search, message and thread text, attachment
+  metadata, reply suggestions and reviewed single-recipient send. Binary
+  attachments and automatic threaded delivery are outside this implementation.
+- N supports queued text transformations with isolated worktrees, local
+  proposals, independent rules and regression checks, dashboard review,
+  explicit activation and rollback. General source generation, dependency
+  installation and autonomous execution remain outside this workflow.
+- Linux/offscreen subset verification across runs yielded 316 distinct
+  passes, one Windows SAPI skip and no failures. Initial 302 passes and
+  two skips, then all 34 everyday tests passed after Google client setup.
+  All 13 new tests passed including headless Chromium with intercepted HTML,
+  actual Git worktrees, stale approval rejection and a mocked launcher.
+  Pytest reported plugin/config warnings. Full checkout unavailable.
+- Windows first installation, device controls, real speech, production
+  model endpoints and live Gmail/OAuth remain unverified. No mail sent.

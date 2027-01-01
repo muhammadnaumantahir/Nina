@@ -423,6 +423,8 @@ class AssistantController(QObject):
             part = self._segments.pop(0)
             speaker = getattr(self._rec, "speaker_filter", None)
             if speaker:
+                if hasattr(speaker,"pronounce"):
+                    part=speaker.pronounce(part)
                 speaker.remember_output(part)
             self._tts.speak(part)
 

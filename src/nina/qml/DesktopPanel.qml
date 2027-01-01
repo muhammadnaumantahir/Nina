@@ -16,11 +16,16 @@ Window {
     property var stateData: tools.view
     readonly property bool extendedTools: tools && tools.options !== undefined
     property bool preferences: false
-    onClosing: { preferences = false; tools.stop() }
+    property bool labOpen: false
+    readonly property bool labAvailable: panel.extendedTools && panel.tools.jobs !== undefined
+    Timer { interval: 800; repeat: true; running: panel.visible && panel.labOpen; onTriggered: panel.tools.refreshJobs() }
+
+    onClosing: { labOpen = false; preferences = false; tools.stop() }
     Connections {
         target: panel.tools
         function onShowPanel() {
             panel.preferences = false
+            panel.labOpen = false
             panel.showNormal()
             panel.raise()
             panel.requestActivate()
@@ -40,8 +45,35 @@ Window {
                 Layout.fillWidth: true
             }
             Label { text: panel.assistant.state; color: "#7dded4" }
+            Button { visible: panel.labAvailable; text: panel.labOpen ? "Hide jobs" : "Skill jobs"; onClicked: { panel.preferences=false; panel.labOpen=!panel.labOpen } }
             Button { text: panel.preferences ? "Back" : "Preferences"; visible: panel.extendedTools; onClicked: panel.preferences = !panel.preferences }
             BusyIndicator { running: stateData.busy; implicitWidth: 24; implicitHeight: 24 }
+        }
+        Rectangle {
+            visible: panel.labOpen && !panel.preferences
+            Layout.fillWidth: true
+            Layout.preferredHeight: 128
+            radius: 10
+            color: "#162a3e"
+            ListView {
+                id: jobs
+                anchors.fill: parent
+                anchors.margins: 8
+                clip: true
+                model: panel.labAvailable && panel.labOpen ? panel.tools.jobs : []
+                Label { visible: jobs.count===0; text: "Queue a skill with build skill name | goal | input | expected"; color:"#cfe8ff"; width:parent.width; wrapMode:Text.Wrap }
+                delegate: ItemDelegate {
+                    required property var modelData
+                    width: jobs.width
+                    height: 36
+                    contentItem: Label {
+                        color: modelData.stage==="active" ? "#70efce" : "#e0eafa"
+                        textFormat: Text.PlainText; elide: Text.ElideRight
+                        text: "#" + modelData.id + "   " + modelData.name + "   ·   " + modelData.stage + "   ·   " + modelData.goal
+                    }
+                    onClicked: panel.tools.route("review job "+modelData.id)
+                }
+            }
         }
         ScrollView {
             visible: panel.preferences

@@ -10,6 +10,7 @@ class SpeakerFilter:
     def __init__(self, profile=None):
         self.lock = threading.Lock()
         self.profile = profile
+        self.threshold = .55
         self.samples = []
         self.enrolling = False
         self.generation = object()
@@ -111,6 +112,6 @@ class SpeakerFilter:
                 )
             score = sum(sum(a * b for a, b in zip(v, vec, strict=True)) for v in self.samples) / 3
             self.confidence = score
-            return "" if score >= 0.55 else "Speaker did not match."
+            return "" if score >= self.threshold else "Speaker did not match."
         except Exception:
             return "Voice filter unavailable. Check model and audio or forget my voice."

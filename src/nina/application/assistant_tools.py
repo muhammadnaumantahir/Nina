@@ -26,6 +26,7 @@ from nina.sps.layers.governance.modules.approval_gates.privacy import redact
 from .everyday import PILOT, DesktopTools
 from .model_selection import desktop_chat_reply, desktop_chat_request
 from .model_transport import JsonTransport
+from .tool_suite import EXTENSIONS,ToolSuite
 
 INVENTORY = {"performance", "disk", "developer", "startup", "cleanup", "daily"}
 VISION = {"active", "monitor"}
@@ -59,6 +60,9 @@ class AssistantTools(DesktopTools):
         self.usage = Counter()
         self.sample = QTimer(self)
         self.sample.timeout.connect(self.observe)
+        self.suite=ToolSuite(self,folder)
+        self.destroyed.connect(self.suite.browser.shutdown)
+        self.speaker.pronounce=self.suite.spoken
         self.apply_options()
         self.note = (
             "Try plan check my PC, monitor 2 explain this, or daily brief Sargodha.\n" + self.note
@@ -101,6 +105,14 @@ class AssistantTools(DesktopTools):
         self.prefs.sync()
         self.apply_options()
 
+    @Property("QVariantList",notify=stepsChanged)
+    def jobs(self):
+        return self.suite.lab.rows()
+
+    @Slot()
+    def refreshJobs(self):
+        self.stepsChanged.emit()
+
     def observe(self):
         try:
             self.usage[workstation.foreground_name()] += self.sample.interval() / 1000
@@ -115,6 +127,10 @@ class AssistantTools(DesktopTools):
         kind = cmd[0]
         return (
             kind in self.blocked
+            or (kind in {"adaptive","replan"} and bool({"browser_read","plan","adaptive"} & self.blocked))
+            or (kind in {"visual_target","browser_visual"} and bool({"screen","browser_read"} & self.blocked))
+            or (kind.startswith("mail_") and "gmail" in self.blocked)
+            or (kind=="reply_suggestion" and "gmail" in self.blocked)
             or (kind == "daily" and bool(BRIEF & self.blocked))
             or (kind in VISION and "screen" in self.blocked)
         )
@@ -173,6 +189,8 @@ class AssistantTools(DesktopTools):
         self.last = None
         if steps[0][0] != "summary":
             self.results = []
+        if steps[0][0] not in {"mail_thread","mail_message","reply_suggestion","summary"}:
+            self.suite.last_result=""
         if any(self.denied(c) for c in steps):
             self.display("A requested tool is disabled in Permissions.")
         else:
@@ -203,6 +221,11 @@ class AssistantTools(DesktopTools):
             self.changed.emit()
             return
         message = f"Review · {kind}  {arg}\n"
+        if kind in EXTENSIONS:
+            try:
+                message+=self.suite.preview(kind,arg)
+            except (ValueError,KeyError,TypeError,OSError) as error:
+                return self.failure(str(error) if isinstance(error,ValueError) else "Cannot preview the requested target.")
         if kind == "monitor":
             self.expected_screens = list(QGuiApplication.screens())
         if kind == "cleanup":
@@ -286,6 +309,8 @@ class AssistantTools(DesktopTools):
             kind, arg = command
             self.last = command
             self.review_timer.stop()
+            if kind in EXTENSIONS:
+                return self.suite.start(command)
             if kind in {"plan", "summary"}:
                 return self.request_model(kind, arg)
             if kind == "profile":
@@ -348,6 +373,8 @@ class AssistantTools(DesktopTools):
                 return
             self.review.stage(command)
             super().approve()
+        except ValueError as exc:
+            self.failure(str(exc))
         except Exception as exc:
             self.failure("Could not run the reviewed step: " + type(exc).__name__)
 
@@ -437,6 +464,7 @@ class AssistantTools(DesktopTools):
 
     @Slot()
     def stop(self):
+        self.suite.reset()
         if self.working and self.last and self.last[0] in {"plan", "summary"}:
             self.model.cancel()
         self.queue = []
